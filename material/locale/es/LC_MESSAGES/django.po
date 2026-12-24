@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-material\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 11:06+0000\n"
+"POT-Creation-Date: 2026-12-24 18:00+0500\n"
 "PO-Revision-Date: 2026-12-24 11:06+0000\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -152,6 +152,9 @@ msgstr "paso anterior"
 
 msgid "first step"
 msgstr "primer paso"
+
+msgid "Loading…"
+msgstr "Cargando…"
 
 msgid "Main menu"
 msgstr "Menú principal"

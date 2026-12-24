@@ -34,7 +34,7 @@ class Admin(AppMenuMixin, Application):
 
     title = _("Administration")
     icon = Icon("build")
-    turbo_disabled = True
+    boost_disabled = True
 
     def __init__(self, *, admin_site=None, **kwargs):
         self.admin_site = admin_site or admin.site

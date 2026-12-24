@@ -329,6 +329,9 @@ msgstr "番号付きリスト"
 msgid "No more forms can be added"
 msgstr "これ以上フォームを追加できません"
 
+msgid "No connection to the server"
+msgstr "サーバーに接続できません"
+
 msgid "The file is not an image"
 msgstr "ファイルは画像ではありません"
 

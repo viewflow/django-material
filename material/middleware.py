@@ -58,19 +58,3 @@ class SiteMiddleware(object):
                 else:
                     response.context_data[key] = value
         return response
-
-
-def HotwireTurboMiddleware(get_response):
-    def middleware(request):
-        response = get_response(request)
-        if (
-            request.method == "POST"
-            and request.META.get("HTTP_X_REQUEST_FRAMEWORK") == "Turbo"
-        ):
-            if response.status_code == 200:
-                response.status_code = 422
-            elif response.status_code == 301:
-                response.status_code = 303
-        return response
-
-    return middleware

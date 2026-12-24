@@ -329,6 +329,9 @@ msgstr "Elenco numerato"
 msgid "No more forms can be added"
 msgstr "Non è possibile aggiungere altri moduli"
 
+msgid "No connection to the server"
+msgstr "Nessuna connessione al server"
+
 msgid "The file is not an image"
 msgstr "Il file non è un'immagine"
 

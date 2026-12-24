@@ -37,10 +37,7 @@ class TestSettings(TestCase):  # noqa: D101
 class TestAppConfig(TestCase):
     """The app adds the middleware the pages need."""
 
-    middleware = [
-        "material.middleware.SiteMiddleware",
-        "material.middleware.HotwireTurboMiddleware",
-    ]
+    middleware = "material.middleware.SiteMiddleware"
 
     def ready(self, autoregister=True):
         config = apps.get_app_config("material")
@@ -50,11 +47,11 @@ class TestAppConfig(TestCase):
 
     def test_middleware_is_added_once(self):
         with override_settings(MIDDLEWARE=["first"]):
-            self.assertEqual(self.ready(), ["first", *self.middleware])
-            self.assertEqual(self.ready(), ["first", *self.middleware])
+            self.assertEqual(self.ready(), ["first", self.middleware])
+            self.assertEqual(self.ready(), ["first", self.middleware])
 
     def test_middleware_order_of_the_project_is_kept(self):
-        middleware = [*reversed(self.middleware), "last"]
+        middleware = [self.middleware, "last"]
         with override_settings(MIDDLEWARE=middleware):
             self.assertEqual(self.ready(), middleware)
 

@@ -6,7 +6,7 @@
   {% endif %}
   {% for item in app.menu_items %}{% if item|has_perm:request.user %}
     {% if item.url_name %}{% current_viewset_reverse app item.url_name as item_url %}{% else %}{% current_viewset_reverse item 'index' as item_url %}{% endif %}
-    {% if item_url %}<material-navigation-item icon="{{ item.icon.icon_name|default:'view_carousel' }}" label="{{ item.title }}" href="{{ item_url }}"{% if item == viewset or item == viewset.parent or item.url_name and item.url_name == request.resolver_match.url_name %} active{% endif %}{% if app.turbo_disabled or item.turbo_disabled %} data-turbo="false"{% endif %}></material-navigation-item>{% endif %}
+    {% if item_url %}<material-navigation-item icon="{{ item.icon.icon_name|default:'view_carousel' }}" label="{{ item.title }}" href="{{ item_url }}"{% if item == viewset or item == viewset.parent or item.url_name and item.url_name == request.resolver_match.url_name %} active{% endif %}{% if app.boost_disabled or item.boost_disabled %} hx-boost="false"{% endif %}></material-navigation-item>{% endif %}
   {% endif %}{% empty %}{% block viewset_links_notfound %}
     <p>No viewsets found. Please point `.menu_template_name` attribute of the Application class to custom menu template, or set `menu_template_name=None`</p>
   {% endblock %}{% endfor %}

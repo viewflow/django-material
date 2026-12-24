@@ -31,7 +31,7 @@ INSTALLED_APPS = [
 ]
 ```
 
-The package adds its two middleware classes to the end of `MIDDLEWARE` itself.
+The package adds its middleware to the end of `MIDDLEWARE` itself.
 
 ## First pages
 
@@ -166,6 +166,11 @@ page. To change one list or form page, put a template next to your app:
 `atlas/city_list.html`, `city_form.html`, `city_detail.html` or
 `city_confirm_delete.html`. Extend the original from `material/views/` and
 override only the block you need.
+
+Links and forms open the next page with [htmx 4](https://four.htmx.org/), without
+a full reload, and your own `hx-*` attributes work on every page. Put
+`hx-boost="false"` on a link or a form to leave it to the browser. For the menu
+link of a viewset or an application set `boost_disabled = True`.
 
 To add your own pages to the menu, use `menu_path` instead of `path` in the
 `urlpatterns` of an application.

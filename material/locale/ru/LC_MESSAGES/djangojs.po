@@ -331,6 +331,9 @@ msgstr "Нумерованный список"
 msgid "No more forms can be added"
 msgstr "Больше добавить нельзя"
 
+msgid "No connection to the server"
+msgstr "Нет связи с сервером"
+
 msgid "The file is not an image"
 msgstr "Файл не является изображением"
 

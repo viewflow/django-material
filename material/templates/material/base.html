@@ -4,15 +4,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  {% block turbo-cache-control %}<meta name="turbo-cache-control" content="no-cache">{% endblock %}
   <title>{% block title %}{% if view.object.pk %}{{ view.object }} - {% elif viewset.title %}{{ viewset.title }} - {% endif %}{{ site.title|default:'Django Material' }}{% endblock %}</title>
   {% block favicon %}<link rel="icon" href="{% static 'material/img/favicon.png' %}" type="image/png">{% endblock %}
   {% block css %}{% include 'material/includes/css.html' %}{% endblock css %}
-  {% block theme %}{% if site.theme_css %}<style>{{ site.theme_css }}</style>{% endif %}{% endblock theme %}
+  {% block theme %}{% if site.theme_css %}<style data-track>{{ site.theme_css }}</style>{% endif %}{% endblock theme %}
   {% block js %}{% include 'material/includes/js.html' %}{% endblock js %}
   {% block extrahead %}{% endblock %}
 </head>
-<body>
+<body hx-boost:inherited="swap:outerSync" hx-indicator:inherited=".mf-progress">
+  <material-linear-progress class="mf-progress" label="{% trans 'Loading…' %}"></material-linear-progress>
   {% block body %}{% endblock %}
   {% block snackbar %}{% include 'material/includes/snackbar.html' %}{% endblock %}
 </body>

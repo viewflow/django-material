@@ -329,6 +329,9 @@ msgstr "번호 매기기 목록"
 msgid "No more forms can be added"
 msgstr "더 이상 양식을 추가할 수 없습니다"
 
+msgid "No connection to the server"
+msgstr "서버에 연결할 수 없습니다"
+
 msgid "The file is not an image"
 msgstr "파일이 이미지가 아닙니다"
 

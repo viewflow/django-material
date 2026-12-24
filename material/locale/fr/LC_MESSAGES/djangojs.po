@@ -329,6 +329,9 @@ msgstr "Liste numérotée"
 msgid "No more forms can be added"
 msgstr "Impossible d'ajouter d'autres formulaires"
 
+msgid "No connection to the server"
+msgstr "Pas de connexion au serveur"
+
 msgid "The file is not an image"
 msgstr "Le fichier n'est pas une image"
 

@@ -25,7 +25,9 @@ Use `uv` for Python packages.
 - `material/static/material/css/django-material.css`: the page layout, classes
   start with `mf-`
 - `material/static/material/js/django-material.js`: everything that the
-  components and Turbo don't do. Plain JavaScript, no build
+  components and htmx don't do. Plain JavaScript, no build
+- Pages change by `hx-boost` on `<body>`. The files with `data-track` have to be
+  the same on both pages, otherwise the browser loads the next page in full
 - `material/theme.py`: Google's colour scheme from `Site.primary_color`
 - `demo/`: the example site, `tests/test_demo.py` opens all its pages
 
@@ -39,7 +41,7 @@ Use `uv` for Python packages.
 
 - From `../material`: `cdn/material.min.js`, `css/material.css` and
   `css/theme.css`. Copy them over after a release of the library, change nothing
-- `js/turbo.js` is Turbo 7.3.0
+- `js/htmx.min.js` is htmx 4.0.2, `dist/htmx.min.js` of npm `htmx.org`
 
 ## Translations
 

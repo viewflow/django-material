@@ -18,13 +18,6 @@ class MaterialConfig(AppConfig):
     def ready(self):
         from .conf import settings
 
-        if settings.AUTOREGISTER:
-            for middleware in (
-                "material.middleware.SiteMiddleware",
-                "material.middleware.HotwireTurboMiddleware",
-            ):
-                if middleware not in django_settings.MIDDLEWARE:
-                    django_settings.MIDDLEWARE = [
-                        *django_settings.MIDDLEWARE,
-                        middleware,
-                    ]
+        middleware = "material.middleware.SiteMiddleware"
+        if settings.AUTOREGISTER and middleware not in django_settings.MIDDLEWARE:
+            django_settings.MIDDLEWARE = [*django_settings.MIDDLEWARE, middleware]

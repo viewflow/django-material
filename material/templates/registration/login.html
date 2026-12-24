@@ -6,7 +6,7 @@
 {% block lockscreen-sidebar-header-title %}{% trans 'Log in' %}{% endblock %}
 
 {% block lockscreen-sidebar-content %}
-  <form method="post" data-turbo="false">
+  <form method="post" hx-boost="false">
     {% csrf_token %}
     {% render form %}
     <div class="mf-actions">

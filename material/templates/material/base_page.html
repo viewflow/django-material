@@ -36,7 +36,7 @@
                 {% url 'profile' as profile_url %}{% if profile_url %}<material-menu-item leading-icon="account_circle" data-href="{{ profile_url }}">{% trans 'Profile' %}</material-menu-item>{% endif %}
                 {% url 'logout' as logout_url %}{% if logout_url %}
                   <material-menu-item leading-icon="logout" data-submit="logout">{% trans 'Log out' %}</material-menu-item>
-                  <form id="logout" method="post" action="{{ logout_url }}" data-turbo="false" hidden>{% csrf_token %}</form>
+                  <form id="logout" method="post" action="{{ logout_url }}" hx-boost="false" hidden>{% csrf_token %}</form>
                 {% endif %}
               {% endblock %}
             </material-menu>

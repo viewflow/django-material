@@ -329,6 +329,9 @@ msgstr "编号列表"
 msgid "No more forms can be added"
 msgstr "无法再添加更多表单"
 
+msgid "No connection to the server"
+msgstr "无法连接到服务器"
+
 msgid "The file is not an image"
 msgstr "文件不是图像"
 

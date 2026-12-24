@@ -330,6 +330,9 @@ msgstr "Нумерисана листа"
 msgid "No more forms can be added"
 msgstr "Није могуће додати још образаца"
 
+msgid "No connection to the server"
+msgstr "Нема везе са сервером"
+
 msgid "The file is not an image"
 msgstr "Датотека није слика"
 

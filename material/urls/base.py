@@ -225,7 +225,7 @@ class Viewset(BaseViewset, metaclass=ViewsetMeta):
     """
 
     viewsets = None
-    turbo_disabled = False
+    boost_disabled = False
     urlpatterns = None
 
     def __init__(self, **initkwargs):

@@ -24,7 +24,17 @@ body {
 
 a { color: var(--md-sys-color-primary); }
 
-.turbo-progress-bar { background: var(--md-sys-color-primary); }
+/* While the next page is on its way, after half a second */
+.mf-progress {
+  position: fixed;
+  z-index: 4;
+  inset-block-start: 0;
+  animation: mf-wait 0.5s;
+}
+
+.mf-progress:not(.htmx-request) { display: none; }
+
+@keyframes mf-wait { from, to { visibility: hidden; } }
 
 .mf-page {
   display: flex;

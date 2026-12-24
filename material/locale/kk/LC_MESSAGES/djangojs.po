@@ -329,6 +329,9 @@ msgstr "Нөмірленген тізім"
 msgid "No more forms can be added"
 msgstr "Басқа пішін қосуға болмайды"
 
+msgid "No connection to the server"
+msgstr "Сервермен байланыс жоқ"
+
 msgid "The file is not an image"
 msgstr "Файл сурет емес"
 

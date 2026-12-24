@@ -63,6 +63,11 @@ STATIC_URL = "/static/"
 
 MEDIA_URL = "/media/"
 
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+
 FIXTURE_DIRS = [BASE_DIR / "demo" / "fixtures"]
 
 PASSWORD_HASHERS = [

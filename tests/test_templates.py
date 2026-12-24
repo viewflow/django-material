@@ -47,6 +47,20 @@ class Test(TestCase):
         self.assertTrue("Test Viewset" in response.content.decode())
         self.validator.parse(response.content)
 
+    def test_menu__boost_disabled(self):
+        self.assertTrue(self.client.login(username="admin", password="admin"))
+        # In the menu of the site, and in the menu of the application itself
+        self.assertInHTML(
+            '<material-navigation-item icon="view_module" label="Reports" href="/reports/" hx-boost="false">'
+            "</material-navigation-item>",
+            self.client.get("/pages/").content.decode(),
+        )
+        self.assertInHTML(
+            '<material-navigation-item icon="view_carousel" label="Test Viewset" href="/reports/test/" active hx-boost="false">'
+            "</material-navigation-item>",
+            self.client.get("/reports/test/test/").content.decode(),
+        )
+
     def test_menu_path(self):
         self.assertTrue(self.client.login(username="admin", password="admin"))
         response = self.client.get("/pages/api/")
@@ -104,6 +118,12 @@ urlpatterns = [
             viewsets=[
                 PagesApplication(),
                 Application(title="Test Application", viewsets=[TestViewset()]),
+                Application(
+                    title="Reports",
+                    app_name="reports",
+                    boost_disabled=True,
+                    viewsets=[TestViewset()],
+                ),
             ]
         ).urls,
     )

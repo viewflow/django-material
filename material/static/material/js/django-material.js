@@ -1,6 +1,6 @@
 /*
- * What the pages do around the material-* components: Turbo, lists, forms.
- * Written by hand, no build step. The page loads it in <head> before Turbo and
+ * What the pages do around the material-* components: htmx, lists, forms.
+ * Written by hand, no build step. The page loads it in <head> before htmx and
  * the components.
  */
 (() => {
@@ -36,15 +36,21 @@
     set: (name, value) => sessionStorage.setItem(`mf-${name}`, JSON.stringify(value)),
   };
 
-  /** Go to the address the way a link does: Turbo, `data-turbo` and all. */
+  /** Go to the address the way a link in this place does, `hx-boost` and all. */
   const follow = (href, from = document.body) => {
     const link = document.createElement('a');
     link.href = href;
     link.hidden = true;
-    from.append(link);
-    link.click();
+    link.setAttribute('hx-boost', from.getAttribute('hx-boost')
+      ?? from.closest('[hx-boost\\:inherited]')?.getAttribute('hx-boost:inherited') ?? 'false');
+    document.body.append(link);
+    window.htmx?.process(link);
+    if (link.dataset.htmxPowered) link.click();
+    else location.assign(href);
     link.remove();
   };
+
+  const withKey = ({ctrlKey, metaKey, shiftKey, altKey}) => ctrlKey || metaKey || shiftKey || altKey;
 
   const notify = (message) => customElements.whenDefined('material-snackbar-host')
     .then(() => document.querySelector('material-snackbar-host')?.enqueue(message));
@@ -60,18 +66,18 @@
 
   // The server doesn't know the size of the window. On a narrow one the open
   // navigation and the open filter would cover the page.
-  const prepare = (body) => {
+  const prepare = (body, url = location) => {
     if (!wide.matches) body.querySelector('.mf-rail')?.removeAttribute('expanded');
 
     const filter = body.querySelector('#filter');
     if (filter && wide.matches) {
       const saved = session.get('filter');
-      const open = saved?.path === location.pathname ? saved.open : 'active' in filter.dataset;
+      const open = saved?.path === url.pathname ? saved.open : 'active' in filter.dataset;
       filter.toggleAttribute('open', open);
     }
 
     const list = body.querySelector('.mf-list');
-    if (!list || session.get('selection')?.key !== listKey(list)) session.set('selection', null);
+    if (!list || session.get('selection')?.key !== listKey(list, url)) session.set('selection', null);
     if (list) restoreSelection(list, body);
   };
 
@@ -111,7 +117,7 @@
   });
 
   addEventListener('materialMenuSelect', ({target}) => {
-    if (target.dataset.href) follow(target.dataset.href, target.parentElement);
+    if (target.dataset.href) follow(target.dataset.href, target);
     if (target.dataset.submit) document.getElementById(target.dataset.submit).requestSubmit();
   });
 
@@ -125,25 +131,122 @@
     }
   });
 
-  /* ---------- Turbo ---------- */
+  /* ---------- htmx ---------- */
 
-  // material.middleware.HotwireTurboMiddleware looks for the header to answer
-  // with the codes Turbo wants.
-  addEventListener('turbo:before-fetch-request', ({detail}) => {
-    detail.fetchOptions.headers['X-Request-Framework'] = 'Turbo';
+  // `hx-boost` finds the links of the template, not the ones that the components draw
+  addEventListener('click', (event) => {
+    const link = event.composedPath().find((node) => node.localName === 'a');
+    if (!link?.href || link.dataset.htmxPowered || event.defaultPrevented || withKey(event)
+      || link.target || link.download) return;
+    event.preventDefault();
+    follow(link.getAttribute('href'), document.contains(link) ? link : event.target);
   });
 
-  // An error page can be anything. From there on the browser loads the pages.
-  addEventListener('turbo:before-fetch-response', ({detail}) => {
-    const {status} = detail.fetchResponse.response;
-    if (status > 400 && status !== 422) {
-      window.Turbo.session.drive = false;
-      addEventListener('popstate', () => location.reload());
+  // A click with a key is for the browser, such as a new tab. htmx 4.0.2 cancels it.
+  addEventListener('click', (event) => {
+    if (withKey(event) && event.target.closest?.('a[href]')) event.stopPropagation();
+  }, true);
+
+  /** A link, a form, back and forward. Not the `hx-get` of a template. */
+  const isReturn = ({request: {headers}}) => 'HX-History-Restore-Request' in headers;
+  const isPage = (ctx) => ctx.target === document.body && ('HX-Boosted' in ctx.request.headers || isReturn(ctx));
+
+  /** What has to be the same to change only the body of the page. */
+  const frame = ({documentElement, head, body}) => [
+    documentElement.lang, body.getAttribute('hx-boost:inherited'),
+    ...[...head.querySelectorAll('[data-track]')].map((node) => node.outerHTML),
+  ].join();
+
+  /** The styles and the scripts that only some pages have, such as `form.media`, in their order. */
+  const loadHead = async (head) => {
+    for (const node of head.querySelectorAll('link[rel=stylesheet], style, script')) {
+      if ([...document.head.children].some((loaded) => loaded.isEqualNode(node))) continue;
+      const copy = document.createElement(node.localName);
+      [...node.attributes].forEach(({name, value}) => copy.setAttribute(name, value));
+      copy.textContent = node.textContent;
+      const ready = new Promise((resolve) => { copy.onload = copy.onerror = resolve; });
+      document.head.append(copy);
+      if (copy.src || copy.href) await ready;
     }
+  };
+
+  const leave = (url, {anchor = ''}) => location.assign(Object.assign(new URL(url, location), {hash: anchor}));
+
+  /** The file that a form answers with. */
+  const save = async (response) => {
+    const [, encoded, name] = /filename\*=utf-8''([^;]+)|filename="?([^";]+)/i
+      .exec(response.headers.get('content-disposition')) ?? [];
+    const link = document.createElement('a');
+    link.download = encoded ? decodeURIComponent(encoded) : name ?? '';
+    link.href = URL.createObjectURL(await response.blob());
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  };
+
+  const loadPage = async (url, options, loading) => {
+    const response = await fetch(url, {...options, signal: loading.signal});
+    const isHtml = /html/.test(response.headers.get('content-type'));
+    const html = isHtml ? await response.clone().text() : '';
+    const next = new DOMParser().parseFromString(html, 'text/html');
+    if (frame(next) === frame(document)) {
+      await loadHead(next.head);
+      loading.signal.throwIfAborted();
+      return response;
+    }
+
+    // Not one of these pages, the browser takes over
+    if (response.status !== 204) {
+      if (options.method === 'GET' || response.redirected) {
+        leave(response.url, options);
+      } else if (isHtml) {
+        document.open();
+        document.write(html);
+        document.close();
+        window.htmx.config.history = 'reload';
+        addEventListener('popstate', () => location.reload());
+      } else {
+        await save(response);
+      }
+    }
+    loading.abort();
+    throw loading.signal.reason;
+  };
+
+  let page;
+  addEventListener('htmx:config:request', ({detail: {ctx}}) => {
+    if (!isPage(ctx)) return;
+    const {request} = ctx;
+    // The fields of a form take the place of the query
+    if (request.method === 'GET' && request.form) request.action = request.action.split('?')[0] || location.pathname;
+    request.timeout = 0;
+    page?.abort();
+    const loading = page = new AbortController();
+    ctx.fetch = (url, options) => loadPage(url, options, loading);
   });
 
-  addEventListener('turbo:before-render', ({detail}) => prepare(detail.newBody));
-  addEventListener('turbo:render', () => {
+  addEventListener('htmx:error', ({detail: {ctx}}) => {
+    if (!ctx || !isPage(ctx)) return;
+    if (ctx.request.method === 'GET') leave(ctx.request.action, ctx.request);
+    else notify({message: gettext('No connection to the server')});
+  });
+
+  addEventListener('htmx:before:swap', ({detail: {ctx, tasks}}) => {
+    if (!isPage(ctx)) return;
+    if (!isReturn(ctx)) history.replaceState({...history.state, htmx: true, top: scrollY}, '');
+    const url = new URL(ctx.response.raw.url);
+    // Without a redirect the page has no address of its own, it stays at the
+    // one of the form. The way back leads to the form, if this is another one.
+    const isAnswer = ctx.request.method !== 'GET' && !ctx.response.raw.redirected;
+    const next = isAnswer ? location : url;
+    if (isAnswer && url.pathname !== location.pathname) ctx.push = location.href;
+    else if (next.href === location.href) ctx.push = 'false';
+    prepare(tasks[0].fragment, next);
+  });
+
+  addEventListener('htmx:after:swap', ({detail: {ctx}}) => {
+    if (!isPage(ctx)) return;
+    // Browsers with a transition go back to the place on the page themselves
+    if (isReturn(ctx) && !window.navigation?.transition) scrollTo(0, history.state.top ?? 0);
     start();
     // The navigation was open on the last page too, its title doesn't fade in
     const settle = () => document.querySelector('.mf-rail')?.shadowRoot.getAnimations()
@@ -155,8 +258,8 @@
   /* ---------- Lists ---------- */
 
   /** The same key means the same rows, on any page and in any order. */
-  const listKey = (list) => {
-    const url = new URL(location.href);
+  const listKey = (list, {href} = location) => {
+    const url = new URL(href);
     url.searchParams.delete(list.dataset.page);
     url.searchParams.delete(list.dataset.order);
     return url.pathname + url.search;
@@ -205,8 +308,10 @@
       header.dispatchEvent(new CustomEvent('checkedChange', {bubbles: true}));
       select(list, {all, values: []});
     }
+  });
 
-    // Shift adds the column to the order, reverses it, takes it away.
+  // Shift adds the column to the order, reverses it, takes it away.
+  addEventListener('click', (event) => {
     const link = event.shiftKey && event.target.closest?.('.mf-list th a');
     if (link) {
       event.preventDefault();
@@ -224,7 +329,7 @@
       url.searchParams.set(order, terms.join(','));
       follow(url);
     }
-  });
+  }, true);
 
   addEventListener('materialSearchSubmit', ({target, detail}) => {
     if (!target.matches('.mf-toolbar')) return;
@@ -243,8 +348,14 @@
 
   /* ---------- Forms ---------- */
 
-  // Before Turbo, it reads the form in the same event.
-  addEventListener('submit', ({target: form, submitter}) => {
+  // Before htmx, it reads the form in the same event.
+  addEventListener('submit', (event) => {
+    const {target: form, submitter} = event;
+    // Enter for the second time, the form is on its way already
+    if (form.querySelector('[data-locked]')) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
     if (!form.matches('.mf-bulk')) return;
     const {all, values} = session.get('selection');
     form.setAttribute('action', submitter.closest('[data-action]').dataset.action);
@@ -265,9 +376,11 @@
       }
     });
   };
-  addEventListener('turbo:submit-start', () => setLock(true));
-  ['turbo:submit-end', 'turbo:fetch-request-error', 'turbo:before-cache'].forEach((type) => {
-    addEventListener(type, () => setLock(false));
+  addEventListener('htmx:before:request', ({detail: {ctx}}) => {
+    if (ctx.sourceElement.matches('form')) setLock(true);
+  });
+  addEventListener('htmx:finally:request', ({detail: {ctx}}) => {
+    if (ctx.sourceElement.matches('form')) setLock(false);
   });
 
   addEventListener('click', ({target}) => {
