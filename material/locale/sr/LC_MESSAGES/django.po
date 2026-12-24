@@ -1,0 +1,338 @@
+# Copyright (C) 2023-2026 Mikhail Podgurskiy
+# This file is distributed under the same license as the django-material package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: django-material\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-24 11:06+0000\n"
+"PO-Revision-Date: 2026-12-24 11:06+0000\n"
+"Language: sr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>19) ? 1 : 2);\n"
+
+msgid "Administration"
+msgstr "Управљање"
+
+#, python-format
+msgid "Avatar file is too large (%(size)s). Max size is %(max_size)s."
+msgstr ""
+"Датотека аватара је превелика (%(size)s). Највећа дозвољена величина је "
+"%(max_size)s."
+
+msgid "Fantastic!"
+msgstr "Фантастично!"
+
+msgid "That looks awesome!"
+msgstr "То изгледа сјајно!"
+
+msgid "You are looking very well today!"
+msgstr "Данас изгледате веома добро!"
+
+msgid "I totally admire your spontaneity."
+msgstr "Потпуно се дивим вашој спонтаности."
+
+msgid "I like your new haircut."
+msgstr "Свиђа ми се ваша нова фризура."
+
+msgid "What a beautiful costume!"
+msgstr "Какав леп костим!"
+
+msgid "You look very good in that suit"
+msgstr "Веома добро изгледате у том оделу"
+
+msgid "I love your style."
+msgstr "Волим ваш стил."
+
+msgid "I love your hair today"
+msgstr "Волим вашу косу данас"
+
+msgid "That color looks great on you!"
+msgstr "Та боја вам одлично стоји!"
+
+msgid "Export"
+msgstr "Извоз"
+
+msgid "Import"
+msgstr "Увоз"
+
+msgid "Format"
+msgstr "Формат"
+
+msgid "The file can't be read. Is it the right format?"
+msgstr "Датотека се не може прочитати. Да ли је формат исправан?"
+
+#, python-format
+msgid "Imported %(count)d rows."
+msgstr "Увезено редова: %(count)d."
+
+msgid "Choose a file"
+msgstr "Изабери датотеку"
+
+msgid "Clear"
+msgstr "Очисти"
+
+msgid "Undo"
+msgstr "Опозови"
+
+msgid "Download"
+msgstr "Преузми"
+
+msgid "YYYY"
+msgstr "ГГГГ"
+
+msgid "MM"
+msgstr "ММ"
+
+msgid "DD"
+msgstr "ДД"
+
+msgid "HH"
+msgstr "ЧЧ"
+
+msgid "SS"
+msgstr "СС"
+
+msgid "AM/PM"
+msgstr "AM/PM"
+
+msgid "Add"
+msgstr "Додај"
+
+msgid "Bad Request"
+msgstr "Лош захтев"
+
+msgid "View site"
+msgstr "Погледајте сајт"
+
+msgid "Access Forbidden"
+msgstr "Приступ забрањен"
+
+msgid "You are not logged in"
+msgstr "Нисте пријављени"
+
+#, python-format
+msgid "%(user)s have no rights to access this page"
+msgstr "%(user)s нема права приступа овој страници"
+
+msgid "Log in"
+msgstr "Пријавите се"
+
+msgid "Log in as another user"
+msgstr "Пријавите се као други корисник"
+
+msgid "Page not found"
+msgstr "Страница није пронађена"
+
+msgid "We're sorry, but the requested page could not be found."
+msgstr "Жао нам је, али тражена страница не може бити пронађена."
+
+msgid "Server error"
+msgstr "Грешка сервера"
+
+msgid ""
+"There's been an error. It's been reported to the site administrators via "
+"email and should be fixed shortly. Thanks for your patience."
+msgstr ""
+"Дошло је до грешке. О томе је обавештен администратор сајта путем е-поште и "
+"требало би да буде исправљено ускоро. Хвала на стрпљењу."
+
+msgid "Next"
+msgstr "Даље"
+
+msgid "Submit"
+msgstr "Пошаљи"
+
+msgid "prev step"
+msgstr "претходни корак"
+
+msgid "first step"
+msgstr "први корак"
+
+msgid "Main menu"
+msgstr "Главни мени"
+
+msgid "Toggle navigation"
+msgstr "Прикажи или сакриј навигацију"
+
+msgid "Search"
+msgstr "Претрага"
+
+msgid "Profile"
+msgstr "Профил"
+
+msgid "Log out"
+msgstr "Одјавите се"
+
+msgid "All objects will be exported."
+msgstr "Сви објекти ће бити извезени."
+
+#, python-format
+msgid "%(objects_count)s object will be exported."
+msgid_plural "%(objects_count)s objects will be exported."
+msgstr[0] "%(objects_count)s објекат ће бити извезен."
+msgstr[1] "%(objects_count)s објекта ће бити извезена."
+msgstr[2] "%(objects_count)s објеката ће бити извезено."
+
+msgid "Cancel"
+msgstr "Откажи"
+
+msgid "Back"
+msgstr "Назад"
+
+msgid "Selected objects"
+msgstr "Изабрани објекти"
+
+msgid "Clear selection"
+msgstr "Поништи избор"
+
+msgid "Select all"
+msgstr "Изабери све"
+
+msgid "Filter"
+msgstr "Филтер"
+
+msgid "Reset"
+msgstr "Поништи"
+
+#, python-format
+msgid "%(start)s–%(end)s of %(total)s"
+msgstr "%(start)s–%(end)s од %(total)s"
+
+msgid "Applications"
+msgstr "Апликације"
+
+# | msgid "Active"
+msgid "Actions"
+msgstr "Радње"
+
+msgid "Delete"
+msgstr "Обриши"
+
+#, python-format
+msgid ""
+"\"%(escaped_object)s\" and all of the following related items will be deleted"
+msgstr "„%(escaped_object)s“ и све следеће повезане ставке биће обрисане"
+
+msgid "All objects will be deleted together with everything related to them."
+msgstr "Сви објекти и све што је повезано са њима биће обрисани."
+
+#, python-format
+msgid ""
+"%(objects_count)s object will be deleted together with everything related to "
+"it."
+msgid_plural ""
+"%(objects_count)s objects will be deleted together with everything related "
+"to them."
+msgstr[0] ""
+"%(objects_count)s објекат и све што је повезано са њим биће обрисани."
+msgstr[1] ""
+"%(objects_count)s објекта и све што је повезано са њима биће обрисани."
+msgstr[2] ""
+"%(objects_count)s објеката и све што је повезано са њима биће обрисани."
+
+msgid "Change"
+msgstr "Измени"
+
+msgid "New"
+msgstr "Ново"
+
+msgid "Save"
+msgstr "Сачувај"
+
+msgid "Nothing found"
+msgstr "Ништа није пронађено"
+
+# | msgid "Thanks for spending some quality time with the Web site today."
+msgid "Thanks for spending some quality time with the web site today."
+msgstr "Хвала што сте данас провели време на овом сајту."
+
+msgid "Log in again"
+msgstr "Пријавите се поново"
+
+msgid "Reset password"
+msgstr "Ресетуј лозинку"
+
+msgid "Your password was changed."
+msgstr "Ваша лозинка је промењена."
+
+msgid "Your password has been set.  You may go ahead and log in now."
+msgstr "Ваша лозинка је постављена. Сада се можете пријавити."
+
+msgid ""
+"Please enter your new password twice so we can verify you typed it in "
+"correctly."
+msgstr ""
+"Унесите нову лозинку два пута како бисмо проверили да ли сте је исправно "
+"унели."
+
+msgid "Change my password"
+msgstr "Промени моју лозинку"
+
+msgid ""
+"The password reset link was invalid, possibly because it has already been "
+"used.  Please request a new password reset."
+msgstr ""
+"Веза за ресетовање лозинке није важећа, можда је већ искоришћена. Затражите "
+"ново ресетовање лозинке."
+
+msgid ""
+"We’ve emailed you instructions for setting your password, if an account "
+"exists with the email you entered. You should receive them shortly."
+msgstr ""
+"Ако постоји налог са унетом адресом е-поште, послали смо вам упутство за "
+"постављање лозинке. Требало би да стигне ускоро."
+
+msgid ""
+"If you don’t receive an email, please make sure you’ve entered the address "
+"you registered with, and check your spam folder."
+msgstr ""
+"Ако не добијете поруку, проверите да ли сте унели адресу са којом сте "
+"регистровани и погледајте фасциклу са нежељеном поштом."
+
+msgid ""
+"Forgotten your password? Enter your email address below, and we’ll email "
+"instructions for setting a new one."
+msgstr ""
+"Заборавили сте лозинку? Унесите своју адресу е-поште, а ми ћемо вам послати "
+"упутство за постављање нове."
+
+msgid "Edit"
+msgstr "Уреди"
+
+msgid "Change password"
+msgstr "Промени лозинку"
+
+msgid "Add new"
+msgstr "Додај ново"
+
+msgid "Yes"
+msgstr "Да"
+
+msgid "No"
+msgstr "Не"
+
+msgid "No objects selected"
+msgstr "Ниједан објекат није изабран"
+
+# | msgid "The {obj} was deleted successfully."
+msgid "The objects were deleted successfully."
+msgstr "Објекти су успешно обрисани."
+
+msgid "View"
+msgstr "Погледај"
+
+#, python-brace-format
+msgid "The {obj} was added successfully. {link}"
+msgstr "{obj} је успешно додат. {link}"
+
+#, python-brace-format
+msgid "The {obj} was deleted successfully."
+msgstr "{obj} је успешно обрисан."
+
+#, python-brace-format
+msgid "The {obj} was changed successfully. {link}"
+msgstr "{obj} је успешно измењен. {link}"

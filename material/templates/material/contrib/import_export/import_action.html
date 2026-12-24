@@ -1,0 +1,17 @@
+{% extends 'material/views/form.html' %}
+{% load i18n material %}
+
+{% block form-header-title %}{{ view.model|verbose_name_plural|capfirst }}{% endblock %}
+{% block form-header-menu %}{% endblock %}
+
+{% block breadcrumbs_items %}
+  <a href="{% current_viewset_reverse viewset 'list' %}">{{ view.model|verbose_name_plural|capfirst }}</a>
+  <span>{% trans 'Import' %}</span>
+{% endblock %}
+
+{% block form-attrs %} data-turbo="false"{% endblock %}
+
+{% block form-actions-list %}
+  <material-button icon="upload">{% trans 'Import' %}</material-button>
+  <material-button variant="text" href="{% current_viewset_reverse viewset 'list' %}">{% trans 'Cancel' %}</material-button>
+{% endblock %}

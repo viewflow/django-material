@@ -1,182 +1,47 @@
 {% extends request.resolver_match.app.base_template_name|default:'material/base_page.html' %}
-{% load i18n material %}
+{% load i18n l10n material %}
+
+{% block page-title %}{% block list-header-title %}{% firstof view.title view.model|verbose_name_plural|capfirst %}{% endblock %}{% endblock %}
+
+{% block page-toolbar-actions %}
+  {% block list-header-menu %}
+    {% if view.filterset %}<material-icon-button variant="standard" icon="filter_list" data-toggle="filter" aria-label="{% trans 'Filter' %}">{% if view.filterset.form.has_changed %}<material-badge slot="badge" color="primary"></material-badge>{% endif %}</material-icon-button>{% endif %}
+    {% include 'material/includes/view_action_menu.html' %}
+  {% endblock %}
+  {{ block.super }}
+{% endblock %}
+
+{% block page-aside %}{% block list-filter %}{% if view.filterset %}{% include 'material/includes/list_filter.html' %}{% endif %}{% endblock %}{% endblock %}
 
 {% block content %}
-<div class="flex items-center space-x-2 mb-2">
-  {% block page_breadcrumbs %}
-  <c-breadcrumbs.container class="flex-grow">{% if viewset %}
-    <c-breadcrumbs.home href="{% url 'index' %}"></c-breadcrumbs.home>
-    {% for parent in viewset.parents %}{% if forloop.counter0 %}
-      <c-breadcrumbs.item href="{% reverse parent 'index' %}">{{ parent.title }}</c-breadcrumbs.item>
-    {% endif %}{% endfor %}
-    <c-breadcrumbs.item current="true">{{ viewset.title }}</c-breadcrumbs.item>
-  {% endif %}</c-breadcrumbs.container>
-  {% endblock %}
-
-  <c-button.icon variant="" aria_label="Search">search</c-button.icon>
-  <c-button.icon variant="filled2" aria_label="Add">filter_list</c-button.icon>
-</div>
-
-  <h1 class="text-3xl font-medium mb-4 flex items-center gap-2">
-    {% block page_title %}
-    <span>{% if viewset %}{{ viewset.title }}{% else %}List{% endif %}</span>
-    {% endblock %}
-  </h1>
-
-  {% block page_content %}
-    {% block page_add_button %}
-      {% reverse viewset 'add' as add_url %}
-      {% if add_url %}<c-button.fab
-        href="{{ add_url }}"
-        class="absolute bottom-6 right-6 z-10" 
-        aria_label="Add new item">add</c-button.fab>{% endif %}
-    {% endblock %}
-
-    <c-table.container class="mb-16">
-      <c-slot name="header">      
-        <c-table.header_row>
-          {% for column in list.columns %}
-          <c-table.header>{{ column }}</c-table.header>
-          {% endfor %}
-        </c-table.header_row>      
-      </c-slot>
-
-      {% for row_data in list %}<c-table.row>{% for item in row_data %}
-      <c-table.cell>{{ item }}</c-table.cell>
-      {% endfor %}</c-table.row>{% endfor %}
-
-    </c-table.container>  
-    <c-table.pagination current_page="1" total_pages="5" />
-  {% endblock %}
-{% endblock content %}
-
-{% block content2 %}
-<div class="container mx-auto px-4 py-8">
-  <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
-    <div class="md:col-span-12">
-      
-      <c-card.elevated>
-        <!-- Header -->
-        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6">
-          <div>
-            <h1 class="text-2xl font-medium text-on-surface">{{ page.paginator.object_list.model|title }}</h1>
-            
-            <!-- Breadcrumbs -->
-            <c-breadcrumbs.container>
-              {% for parent in viewset.parents %}{% if forloop.counter0 %}
-                <c-breadcrumbs.item href="{% reverse parent 'index' %}">{{ parent.title }}</c-breadcrumbs.item>
-              {% endif %}{% endfor %}
-              <c-breadcrumbs.item current="true">{{ viewset.title }}</c-breadcrumbs.item>
-            </c-breadcrumbs.container>
-          </div>
-          
-          <!-- Page actions -->
-          <div class="flex flex-wrap gap-3 mt-4 md:mt-0">
-            {% for action in view.get_page_actions %}
-              <c-button.text href="{{ action.url }}">
-                {{ action.label }}
-              </c-button.{{ action.style|default:"text" }}>
+  {% block list-cell %}
+    {% block list-header %}{% block list-header-subtitle %}{% endblock %}{% endblock %}
+    {% block list-content %}{% with bulk_actions=view.get_bulk_actions %}
+      <material-data-table class="mf-list" data-order="{{ view.ordering_kwarg }}" data-page="{{ view.page_kwarg }}" data-total="{{ paginator.count|default:''|unlocalize }}">
+        <table>
+          <thead><tr>
+            {% if bulk_actions %}<th class="cell-select"><material-checkbox data-select-all aria-label="{% trans 'Select all' %}"></material-checkbox></th>{% endif %}
+            {% for name, column in view.list_columns.items %}{% with order=column|list_column_order:view %}
+              <th class="{{ column.column_type }}"{% if not forloop.first %} data-hide-below="{% if forloop.counter > 3 %}600{% else %}{% widthratio forloop.counter 1 160 %}{% endif %}"{% endif %}{% if order %} aria-sort="{{ order.sort }}ending" data-position="{{ order.position }}" data-term="{{ order.term }}"{% endif %}>{% if column.orderby %}<a href="{{ column|list_order_url:view }}">{{ column.header }}</a>{% else %}{{ column.header }}{% endif %}</th>
+            {% endwith %}{% endfor %}
+          </tr></thead>
+          <tbody>
+            {% for obj, row in page_obj|default:object_list|list_page_data:view %}
+              <tr data-row-link>
+                {% if bulk_actions %}<td class="cell-select"><material-checkbox value="{{ obj.pk|unlocalize }}" aria-label="{{ obj }}"></material-checkbox></td>{% endif %}
+                {% for column, value in row %}<td class="{{ column.column_type }}">{{ value }}</td>{% endfor %}
+              </tr>
+            {% empty %}
+              <tr><td class="empty" colspan="100">{% trans 'Nothing found' %}</td></tr>
             {% endfor %}
-          </div>
-        </div>
-        
-        <!-- Search and filters -->
-        {% if view.search_enabled %}
-        <div class="mb-6">
-          <form method="GET" class="flex gap-4">
-            <div class="flex-grow">
-              <input type="search" name="x_search" value="{{ request.GET.x_search|default:'' }}" 
-                     placeholder="{% trans 'Search' %}" 
-                     class="w-full px-4 py-2 border border-outline-variant rounded-md focus:border-primary focus:outline-none">
-            </div>
-            <c-button.filled type="submit">{% trans 'Search' %}</c-button.filled>
-            {% if request.GET.x_search %}
-              <c-button.text href="?">{% trans 'Clear' %}</c-button.text>
-            {% endif %}
-          </form>
-        </div>
-        {% endif %}
-        
-        <!-- Table -->
-        {% if page_obj %}
-          <div class="overflow-x-auto">
-            <c-table.container>
-              <c-table.header>
-                <c-table.header_row>
-                  {% for column in view.list_columns.values %}
-                    <c-table.header
-                      :sortable="column.orderby"
-                      :sort-direction="column.orderby and (view.columns_order|get_item:column)"
-                      :href="column.orderby and '?' + (request.GET._search and '_search=' + request.GET._search + '&' or '') + view.ordering_kwarg + '=' + column.attr_name"
-                    >
-                      {{ column.header }}
-                    </c-table.header>
-                  {% endfor %}
-                </c-table.header_row>
-              </c-table.header>
-              
-              <tbody>
-                {% for obj, cells in view.get_page_data %}
-                  <c-table.row>
-                    {% for column, value in cells %}
-                      <c-table.cell class="{{ column.column_type }}">{{ value|default_if_none:"-" }}</c-table.cell>
-                    {% endfor %}
-                  </c-table.row>
-                {% endfor %}
-              </tbody>
-            </c-table.container>
-          </div>
-          
-          <!-- Pagination -->
-          {% if is_paginated %}
-            <c-table.pagination>
-              {% if page_obj.has_previous %}
-                <a href="?page={{ page_obj.previous_page_number }}" class="px-3 py-2 border rounded-md hover:bg-surface-variant">&laquo;</a>
-              {% endif %}
-              
-              {% for i in paginator.page_range %}
-                {% if page_obj.number == i %}
-                  <span class="px-3 py-2 border rounded-md bg-primary text-on-primary">{{ i }}</span>
-                {% else %}
-                  <a href="?page={{ i }}" class="px-3 py-2 border rounded-md hover:bg-surface-variant">{{ i }}</a>
-                {% endif %}
-              {% endfor %}
-              
-              {% if page_obj.has_next %}
-                <a href="?page={{ page_obj.next_page_number }}" class="px-3 py-2 border rounded-md hover:bg-surface-variant">&raquo;</a>
-              {% endif %}
-            </c-table.pagination>
-          {% endif %}
-          
-        {% else %}
-          <div class="text-center py-12 text-on-surface-variant">
-            <p>{% trans "No items to display" %}</p>
-          </div>
-        {% endif %}
-        
-        <!-- Bulk actions -->
-        {% with bulk_actions=view.get_bulk_actions %}
-          {% if bulk_actions %}
-            <c-slot name="footer">
-              <div class="flex justify-between gap-3">
-                <div>
-                  <c-button.text>{% trans 'Select All' %}</c-button.text>
-                </div>
-                <div class="flex gap-3">
-                  {% for action in bulk_actions %}
-                    <c-button.text href="{{ action.url }}">
-                      {{ action.label }}
-                    </c-button.{{ action.style|default:"text" }}>
-                  {% endfor %}
-                </div>
-              </div>
-            </c-slot>
-          {% endif %}
-        {% endwith %}
-        
-      </c-card.elevated>
-      
-    </div>
+          </tbody>
+        </table>
+        {% block list-pagination %}{% include 'material/includes/list_pagination.html' %}{% endblock list-pagination %}
+      </material-data-table>
+    {% endwith %}{% endblock list-content %}
+  {% endblock list-cell %}
+  <div class="mf-float">
+    {% block list-bulk-actions %}{% include 'material/includes/list_bulk_actions.html' %}{% endblock %}
+    {% block list-fab %}{% for action in view.get_page_actions %}{% if action.fab %}<material-fab size="small" icon="{{ action.icon.icon_name }}" href="{{ action.url }}" label="{{ action.name }}"></material-fab>{% endif %}{% endfor %}{% endblock %}
   </div>
-</div>
-{% endblock content2 %}
+{% endblock content %}

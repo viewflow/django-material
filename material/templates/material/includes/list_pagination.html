@@ -1,0 +1,5 @@
+{% load i18n l10n material %}{% if page_obj %}
+<footer>
+  <span>{% blocktranslate with start=page_obj.start_index end=page_obj.end_index total=paginator.count %}{{ start }}–{{ end }} of {{ total }}{% endblocktranslate %}</span>
+  {% if page_obj.has_other_pages %}<material-pagination page="{{ page_obj.number|unlocalize }}" pages="{{ paginator.num_pages|unlocalize }}" href-template="{{ view|list_page_url }}"></material-pagination>{% endif %}
+</footer>{% endif %}

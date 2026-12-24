@@ -1,0 +1,342 @@
+# Copyright (C) 2023-2026 Mikhail Podgurskiy
+# This file is distributed under the same license as the django-material package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: django-material\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-24 11:06+0000\n"
+"PO-Revision-Date: 2026-12-24 11:06+0000\n"
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Administration"
+msgstr "Amministrazione"
+
+#, python-format
+msgid "Avatar file is too large (%(size)s). Max size is %(max_size)s."
+msgstr ""
+"Il file dell'avatar è troppo grande (%(size)s). La dimensione massima è "
+"%(max_size)s."
+
+msgid "Fantastic!"
+msgstr "Fantastico!"
+
+msgid "That looks awesome!"
+msgstr "Sembra fantastico!"
+
+msgid "You are looking very well today!"
+msgstr "Oggi hai un aspetto molto bello!"
+
+msgid "I totally admire your spontaneity."
+msgstr "Ammiro molto la vostra spontaneità."
+
+msgid "I like your new haircut."
+msgstr "Mi piace il tuo nuovo taglio di capelli."
+
+msgid "What a beautiful costume!"
+msgstr "Che bel costume!"
+
+msgid "You look very good in that suit"
+msgstr "Stai molto bene con quel vestito"
+
+msgid "I love your style."
+msgstr "Adoro il tuo stile."
+
+msgid "I love your hair today"
+msgstr "Adoro i tuoi capelli oggi"
+
+msgid "That color looks great on you!"
+msgstr "Quel colore ti sta benissimo!"
+
+msgid "Export"
+msgstr "Esportazione"
+
+# | msgid "Export"
+msgid "Import"
+msgstr "Importa"
+
+msgid "Format"
+msgstr "Formato"
+
+msgid "The file can't be read. Is it the right format?"
+msgstr "Impossibile leggere il file. Il formato è corretto?"
+
+#, python-format
+msgid "Imported %(count)d rows."
+msgstr "Righe importate: %(count)d."
+
+msgid "Choose a file"
+msgstr "Scegli un file"
+
+msgid "Clear"
+msgstr "Svuota"
+
+msgid "Undo"
+msgstr "Annulla"
+
+msgid "Download"
+msgstr "Scarica"
+
+msgid "YYYY"
+msgstr "AAAA"
+
+msgid "MM"
+msgstr "MM"
+
+msgid "DD"
+msgstr "GG"
+
+msgid "HH"
+msgstr "HH"
+
+msgid "SS"
+msgstr "SS"
+
+msgid "AM/PM"
+msgstr "AM/PM"
+
+msgid "Add"
+msgstr "Aggiungi"
+
+msgid "Bad Request"
+msgstr "Richiesta negativa"
+
+msgid "View site"
+msgstr "Vedi sito"
+
+msgid "Access Forbidden"
+msgstr "Accesso vietato"
+
+msgid "You are not logged in"
+msgstr "Non hai effettuato l'accesso"
+
+#, python-format
+msgid "%(user)s have no rights to access this page"
+msgstr "%(user)s non ha diritti di accesso a questa pagina"
+
+msgid "Log in"
+msgstr "Accedi"
+
+msgid "Log in as another user"
+msgstr "Accedere come altro utente"
+
+msgid "Page not found"
+msgstr "Pagina non trovata"
+
+msgid "We're sorry, but the requested page could not be found."
+msgstr "Siamo spiacenti, ma la pagina richiesta non è stata trovata."
+
+msgid "Server error"
+msgstr "Errore del server"
+
+msgid ""
+"There's been an error. It's been reported to the site administrators via "
+"email and should be fixed shortly. Thanks for your patience."
+msgstr ""
+"Si è verificato un errore. È stato segnalato agli amministratori del sito "
+"tramite email e dovrebbe essere risolto a breve. Grazie per la pazienza"
+
+msgid "Next"
+msgstr "Avanti"
+
+msgid "Submit"
+msgstr "Invia"
+
+msgid "prev step"
+msgstr "passo precedente"
+
+msgid "first step"
+msgstr "primo passo"
+
+msgid "Main menu"
+msgstr "Menu principale"
+
+msgid "Toggle navigation"
+msgstr "Mostra o nascondi la navigazione"
+
+msgid "Search"
+msgstr "Cerca"
+
+msgid "Profile"
+msgstr "Profilo"
+
+msgid "Log out"
+msgstr "Logout"
+
+msgid "All objects will be exported."
+msgstr "Verranno esportati tutti gli oggetti."
+
+#, python-format
+msgid "%(objects_count)s object will be exported."
+msgid_plural "%(objects_count)s objects will be exported."
+msgstr[0] "Verrà esportato %(objects_count)s oggetto."
+msgstr[1] "Verranno esportati %(objects_count)s oggetti."
+
+msgid "Cancel"
+msgstr "Annulla"
+
+msgid "Back"
+msgstr "Indietro"
+
+msgid "Selected objects"
+msgstr "Oggetti selezionati"
+
+msgid "Clear selection"
+msgstr "Annulla la selezione"
+
+msgid "Select all"
+msgstr "Seleziona tutto"
+
+msgid "Filter"
+msgstr "Filtro"
+
+msgid "Reset"
+msgstr "Reimposta"
+
+#, python-format
+msgid "%(start)s–%(end)s of %(total)s"
+msgstr "%(start)s–%(end)s di %(total)s"
+
+msgid "Applications"
+msgstr "Applicazioni"
+
+# | msgid "Applications"
+msgid "Actions"
+msgstr "Azioni"
+
+msgid "Delete"
+msgstr "Cancellare"
+
+#, python-format
+msgid ""
+"\"%(escaped_object)s\" and all of the following related items will be deleted"
+msgstr ""
+"\"%(escaped_object)s\" e tutti i seguenti elementi correlati saranno "
+"eliminati"
+
+msgid "All objects will be deleted together with everything related to them."
+msgstr ""
+"Verranno eliminati tutti gli oggetti e tutto ciò che è collegato ad essi."
+
+#, python-format
+msgid ""
+"%(objects_count)s object will be deleted together with everything related to "
+"it."
+msgid_plural ""
+"%(objects_count)s objects will be deleted together with everything related "
+"to them."
+msgstr[0] ""
+"Verrà eliminato %(objects_count)s oggetto e tutto ciò che è collegato ad "
+"esso."
+msgstr[1] ""
+"Verranno eliminati %(objects_count)s oggetti e tutto ciò che è collegato ad "
+"essi."
+
+msgid "Change"
+msgstr "Modifica"
+
+msgid "New"
+msgstr "Nuovo"
+
+msgid "Save"
+msgstr "Salva"
+
+msgid "Nothing found"
+msgstr "Nessun risultato"
+
+# | msgid "Thanks for spending some quality time with the Web site today."
+msgid "Thanks for spending some quality time with the web site today."
+msgstr "Grazie per il tempo che hai dedicato oggi al sito."
+
+msgid "Log in again"
+msgstr "Effettuare nuovamente il login"
+
+msgid "Reset password"
+msgstr "Reimpostare la password"
+
+msgid "Your password was changed."
+msgstr "La password è stata modificata."
+
+msgid "Your password has been set.  You may go ahead and log in now."
+msgstr "La password è stata impostata.  Ora è possibile effettuare il login."
+
+msgid ""
+"Please enter your new password twice so we can verify you typed it in "
+"correctly."
+msgstr ""
+"Si prega di inserire la nuova password due volte, in modo da verificare che "
+"sia stata digitata correttamente"
+
+msgid "Change my password"
+msgstr "Cambiare la password"
+
+msgid ""
+"The password reset link was invalid, possibly because it has already been "
+"used.  Please request a new password reset."
+msgstr ""
+"Il link per la reimpostazione della password non era valido, forse perché è "
+"già stato utilizzato.  Si prega di richiedere una nuova reimpostazione della "
+"password."
+
+msgid ""
+"We’ve emailed you instructions for setting your password, if an account "
+"exists with the email you entered. You should receive them shortly."
+msgstr ""
+"Le abbiamo inviato per e-mail le istruzioni per impostare la password, se "
+"esiste un account esiste con l'email che ha inserito. Dovrebbe riceverle a "
+"breve"
+
+msgid ""
+"If you don’t receive an email, please make sure you’ve entered the address "
+"you registered with, and check your spam folder."
+msgstr ""
+"Se non si riceve un'e-mail, assicurarsi di aver inserito l'indirizzo con cui "
+"ci si è registrati e controllare la cartella spam"
+
+msgid ""
+"Forgotten your password? Enter your email address below, and we’ll email "
+"instructions for setting a new one."
+msgstr ""
+"Hai dimenticato la password? Inserisci il tuo indirizzo e-mail qui sotto e "
+"ti invieremo via e-mail le istruzioni per impostarne una nuova"
+
+msgid "Edit"
+msgstr "Modifica"
+
+msgid "Change password"
+msgstr "Modifica della password"
+
+msgid "Add new"
+msgstr "Aggiungi nuovo"
+
+msgid "Yes"
+msgstr "Sì"
+
+msgid "No"
+msgstr "No"
+
+msgid "No objects selected"
+msgstr "Nessun oggetto selezionato"
+
+# | msgid "The {obj} was deleted successfully."
+msgid "The objects were deleted successfully."
+msgstr "Gli oggetti sono stati eliminati correttamente."
+
+msgid "View"
+msgstr "Visualizza"
+
+#, python-brace-format
+msgid "The {obj} was added successfully. {link}"
+msgstr "Il {obj} è stato aggiunto con successo. {link}"
+
+#, python-brace-format
+msgid "The {obj} was deleted successfully."
+msgstr "L'oggetto {obj} è stato eliminato con successo."
+
+#, python-brace-format
+msgid "The {obj} was changed successfully. {link}"
+msgstr "Il {obj} è stato modificato con successo. {link}"

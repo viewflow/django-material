@@ -1,6 +1,7 @@
 from django.utils.translation import gettext_lazy as _
+from import_export.resources import ModelResource
 
-from material.contrib.import_export import ExportViewsetMixin
+from material.contrib.import_export import ExportViewsetMixin, ImportViewsetMixin
 from material.forms import AjaxModelSelect, Layout, FieldSet, Row, DependentModelSelect
 from material.urls import (
     Application,
@@ -44,7 +45,6 @@ class CityViewset(ExportViewsetMixin, DetailViewMixin, DeleteViewMixin, ModelVie
         """
         Custom form class that restricts capital city creation to admin users
         """
-        from django import forms
         from material.forms import ModelForm
 
         class CityCreateForm(ModelForm):
@@ -64,11 +64,17 @@ class CityViewset(ExportViewsetMixin, DetailViewMixin, DeleteViewMixin, ModelVie
         return CityCreateForm
 
 
-class ContinentViewset(ExportViewsetMixin, ModelViewset):
+class ContinentResource(ModelResource):
+    class Meta:
+        model = models.Continent
+        import_id_fields = ["name"]
+
+
+class ContinentViewset(ImportViewsetMixin, ExportViewsetMixin, ModelViewset):
     """
     A viewset for displaying and editing continent instances.
 
-    Provides capabilities to list, create, and edit continents along with exporting functionality.
+    Provides capabilities to list, create, and edit continents along with export and import.
 
     Attributes:
         icon (Icon): An icon representing the viewset in the UI.
@@ -84,6 +90,7 @@ class ContinentViewset(ExportViewsetMixin, ModelViewset):
 
     icon = "terrain"
     model = models.Continent
+    resource_classes = [ContinentResource]
     list_columns = (
         "name",
         "surrounded_oceans",
@@ -131,7 +138,7 @@ class CountryViewset(DeleteViewMixin, ModelViewset):
         "name",
         "continent",
         "became_independent_in_20_century",
-        "gay_friendly",
+        "democratic_status",
     )
     list_filter_fields = (
         "continent",
@@ -149,7 +156,9 @@ class CountryViewset(DeleteViewMixin, ModelViewset):
         if country.independence_day:
             return 1900 <= country.independence_day.year <= 2000
 
-    became_independent_in_20_century.short_description = _("Became independent in XX century")
+    became_independent_in_20_century.short_description = _(
+        "Became independent in XX century"
+    )
     became_independent_in_20_century.boolean = True
 
 

@@ -1,0 +1,4 @@
+{% load static %}{% url 'javascript-catalog' as catalog_url %}{% if catalog_url %}<script src="{{ catalog_url }}" data-turbo-track="reload"></script>
+  {% endif %}<script src="{% static 'material/js/django-material.js' %}" data-turbo-track="reload"></script>
+  <script src="{% static 'material/js/turbo.js' %}" data-turbo-track="reload" defer></script>
+  <script src="{% static 'material/js/material.min.js' %}" data-turbo-track="reload" type="module" blocking="render"></script>

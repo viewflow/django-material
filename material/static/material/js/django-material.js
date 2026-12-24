@@ -1,0 +1,387 @@
+/*
+ * What the pages do around the material-* components: Turbo, lists, forms.
+ * Written by hand, no build step. The page loads it in <head> before Turbo and
+ * the components.
+ */
+(() => {
+  const root = document.documentElement;
+  const wide = matchMedia('(min-width: 840px)');
+  const gettext = (text) => (window.gettext ? window.gettext(text) : text);
+
+  /* ---------- Theme ---------- */
+
+  // As in the system, unless the page names a theme in the `theme-class` block.
+  if (!root.classList.length) {
+    const dark = matchMedia('(prefers-color-scheme: dark)');
+    const applyTheme = () => {
+      root.classList.toggle('dark', dark.matches);
+      root.classList.toggle('light', !dark.matches);
+    };
+    applyTheme();
+    dark.addEventListener('change', applyTheme);
+  }
+
+  // The markup means nothing without the components, the page waits until they
+  // have drawn themselves.
+  const nextFrame = (callback) => requestAnimationFrame(() => requestAnimationFrame(callback));
+  const show = () => delete root.dataset.loading;
+  root.dataset.loading = '';
+  customElements.whenDefined('material-snackbar-host').then(() => nextFrame(show));
+  setTimeout(show, 3000);
+
+  /* ---------- Helpers ---------- */
+
+  const session = {
+    get: (name) => JSON.parse(sessionStorage.getItem(`mf-${name}`)),
+    set: (name, value) => sessionStorage.setItem(`mf-${name}`, JSON.stringify(value)),
+  };
+
+  /** Go to the address the way a link does: Turbo, `data-turbo` and all. */
+  const follow = (href, from = document.body) => {
+    const link = document.createElement('a');
+    link.href = href;
+    link.hidden = true;
+    from.append(link);
+    link.click();
+    link.remove();
+  };
+
+  const notify = (message) => customElements.whenDefined('material-snackbar-host')
+    .then(() => document.querySelector('material-snackbar-host')?.enqueue(message));
+
+  /** The page the form came from, a wrong form is shown at another address. */
+  const formUrl = (form, params) => {
+    const url = new URL(form.getAttribute('action') || location.href, location.href);
+    url.search = new URLSearchParams(params);
+    return url;
+  };
+
+  /* ---------- Page ---------- */
+
+  // The server doesn't know the size of the window. On a narrow one the open
+  // navigation and the open filter would cover the page.
+  const prepare = (body) => {
+    if (!wide.matches) body.querySelector('.mf-rail')?.removeAttribute('expanded');
+
+    const filter = body.querySelector('#filter');
+    if (filter && wide.matches) {
+      const saved = session.get('filter');
+      const open = saved?.path === location.pathname ? saved.open : 'active' in filter.dataset;
+      filter.toggleAttribute('open', open);
+    }
+
+    const list = body.querySelector('.mf-list');
+    if (!list || session.get('selection')?.key !== listKey(list)) session.set('selection', null);
+    if (list) restoreSelection(list, body);
+  };
+
+  // The rail keeps 40px free above its items. A section title is 40px high, so
+  // in the open navigation it stands there. A job for the library later on.
+  const titled = new CSSStyleSheet();
+  titled.replaceSync('.items.expanded { margin-top: 0; }');
+
+  const start = () => {
+    document.querySelector('.mf-rail:has(> [slot="title"] + h3)')?.shadowRoot?.adoptedStyleSheets.push(titled);
+    document.querySelectorAll('#messages > p').forEach((message) => {
+      const link = message.querySelector('a');
+      link?.remove();
+      const elsewhere = link && link.pathname !== location.pathname;
+      notify({
+        message: message.textContent.trim(),
+        assertive: message.dataset.level === 'error',
+        ...(elsewhere && {actionLabel: link.textContent, onAction: () => follow(link.href)}),
+      });
+      message.remove();
+    });
+    document.querySelectorAll('form').forEach(countTotals);
+    nextFrame(() => {
+      passAttributes(document);
+      if (document.activeElement === document.body) document.querySelector('[autofocus]')?.focus();
+    });
+  };
+
+  document.addEventListener('readystatechange', () => {
+    if (document.readyState === 'interactive') prepare(document.body);
+  });
+  document.addEventListener('DOMContentLoaded', start);
+
+  addEventListener('materialRailToggle', ({detail}) => {
+    if (!wide.matches) return;
+    document.cookie = `mf_rail=${detail.expanded ? 'expanded' : 'collapsed'}; path=/; max-age=31536000; samesite=lax`;
+  });
+
+  addEventListener('materialMenuSelect', ({target}) => {
+    if (target.dataset.href) follow(target.dataset.href, target.parentElement);
+    if (target.dataset.submit) document.getElementById(target.dataset.submit).requestSubmit();
+  });
+
+  addEventListener('click', ({target}) => {
+    if (target.closest?.('.mf-rail-trigger')) document.querySelector('.mf-rail').expanded = true;
+
+    const toggle = target.closest?.('[data-toggle]');
+    if (toggle) {
+      const sheet = document.getElementById(toggle.dataset.toggle);
+      sheet.open = !sheet.open;
+    }
+  });
+
+  /* ---------- Turbo ---------- */
+
+  // material.middleware.HotwireTurboMiddleware looks for the header to answer
+  // with the codes Turbo wants.
+  addEventListener('turbo:before-fetch-request', ({detail}) => {
+    detail.fetchOptions.headers['X-Request-Framework'] = 'Turbo';
+  });
+
+  // An error page can be anything. From there on the browser loads the pages.
+  addEventListener('turbo:before-fetch-response', ({detail}) => {
+    const {status} = detail.fetchResponse.response;
+    if (status > 400 && status !== 422) {
+      window.Turbo.session.drive = false;
+      addEventListener('popstate', () => location.reload());
+    }
+  });
+
+  addEventListener('turbo:before-render', ({detail}) => prepare(detail.newBody));
+  addEventListener('turbo:render', () => {
+    start();
+    // The navigation was open on the last page too, its title doesn't fade in
+    const settle = () => document.querySelector('.mf-rail')?.shadowRoot.getAnimations()
+      .forEach((animation) => animation.finish());
+    settle();
+    requestAnimationFrame(settle);
+  });
+
+  /* ---------- Lists ---------- */
+
+  /** The same key means the same rows, on any page and in any order. */
+  const listKey = (list) => {
+    const url = new URL(location.href);
+    url.searchParams.delete(list.dataset.page);
+    url.searchParams.delete(list.dataset.order);
+    return url.pathname + url.search;
+  };
+
+  const rowBoxes = (list) => [...list.querySelectorAll('tbody .cell-select material-checkbox')];
+
+  const showSelection = (list, body = document) => {
+    const form = body.querySelector('.mf-bulk');
+    if (!form) return;
+    const {all, values} = session.get('selection') ?? {values: []};
+    const total = Number(list.dataset.total);
+    const count = all ? total : values.length;
+    form.hidden = !count;
+    form.querySelector('[role=status]').textContent = `${count} / ${total}`;
+    form.querySelector('[data-select=all]').hidden = count >= total;
+  };
+
+  const restoreSelection = (list, body) => {
+    const {all, values} = session.get('selection') ?? {values: []};
+    rowBoxes(list).forEach((box) => {
+      box.toggleAttribute('checked', Boolean(all) || values.includes(box.getAttribute('value')));
+    });
+    showSelection(list, body);
+  };
+
+  const select = (list, selection) => {
+    session.set('selection', {key: listKey(list), ...selection});
+    showSelection(list);
+  };
+
+  addEventListener('materialSelectionChange', ({target: list, detail}) => {
+    if (!list.matches('.mf-list')) return;
+    const here = rowBoxes(list).map((box) => box.getAttribute('value'));
+    const elsewhere = (session.get('selection')?.values ?? []).filter((value) => !here.includes(value));
+    select(list, {values: [...elsewhere, ...detail.values]});
+  });
+
+  addEventListener('click', (event) => {
+    const button = event.target.closest?.('[data-select]');
+    if (button) {
+      const list = document.querySelector('.mf-list');
+      const all = button.dataset.select === 'all';
+      const header = list.querySelector('[data-select-all]');
+      header.checked = all;
+      header.dispatchEvent(new CustomEvent('checkedChange', {bubbles: true}));
+      select(list, {all, values: []});
+    }
+
+    // Shift adds the column to the order, reverses it, takes it away.
+    const link = event.shiftKey && event.target.closest?.('.mf-list th a');
+    if (link) {
+      event.preventDefault();
+      const {order} = link.closest('.mf-list').dataset;
+      const url = new URL(link.href);
+      const next = url.searchParams.get(order);
+      const name = next.replace(/^-/, '');
+      const terms = [...link.closest('tr').querySelectorAll('[data-term]')]
+        .sort((a, b) => a.dataset.position - b.dataset.position)
+        .map((header) => header.dataset.term);
+      const index = terms.findIndex((term) => term.replace(/^-/, '') === name);
+      if (index < 0) terms.push(name);
+      else if (next.startsWith('-')) terms[index] = next;
+      else terms.splice(index, 1);
+      url.searchParams.set(order, terms.join(','));
+      follow(url);
+    }
+  });
+
+  addEventListener('materialSearchSubmit', ({target, detail}) => {
+    if (!target.matches('.mf-toolbar')) return;
+    const url = new URL(location.href);
+    url.searchParams.delete(document.querySelector('.mf-list')?.dataset.page ?? 'page');
+    url.searchParams.delete(target.name);
+    if (detail.value) url.searchParams.set(target.name, detail.value);
+    follow(url);
+  });
+
+  ['materialSheetOpen', 'materialSheetClose'].forEach((type) => addEventListener(type, ({target}) => {
+    if (target.id === 'filter' && wide.matches) {
+      session.set('filter', {path: location.pathname, open: target.open});
+    }
+  }));
+
+  /* ---------- Forms ---------- */
+
+  // Before Turbo, it reads the form in the same event.
+  addEventListener('submit', ({target: form, submitter}) => {
+    if (!form.matches('.mf-bulk')) return;
+    const {all, values} = session.get('selection');
+    form.setAttribute('action', submitter.closest('[data-action]').dataset.action);
+    form.querySelectorAll('[name=pk], [name=select_all]').forEach((input) => input.remove());
+    (all ? [['select_all', 1]] : values.map((value) => ['pk', value])).forEach(([name, value]) => {
+      form.append(Object.assign(document.createElement('input'), {type: 'hidden', name, value}));
+    });
+  }, true);
+
+  const setLock = (locked) => {
+    document.querySelectorAll('form material-button').forEach((button) => {
+      if (locked && !button.disabled) {
+        button.disabled = true;
+        button.dataset.locked = '';
+      } else if (!locked && 'locked' in button.dataset) {
+        button.disabled = false;
+        delete button.dataset.locked;
+      }
+    });
+  };
+  addEventListener('turbo:submit-start', () => setLock(true));
+  ['turbo:submit-end', 'turbo:fetch-request-error', 'turbo:before-cache'].forEach((type) => {
+    addEventListener(type, () => setLock(false));
+  });
+
+  addEventListener('click', ({target}) => {
+    const button = target.closest?.('material-button');
+    if (!button) return;
+    if ('novalidate' in button.dataset) button.closest('form').noValidate = true;
+    if (button.parentElement.matches('[data-formset]')) addForm(button.parentElement);
+  });
+
+  const addForm = (formset) => {
+    const prefix = formset.dataset.formset;
+    const counter = (name) => formset.querySelector(`[name="${prefix}-${name}"]`);
+    const total = counter('TOTAL_FORMS');
+    if (Number(total.value) >= Number(counter('MAX_NUM_FORMS').value)) {
+      notify({message: gettext('No more forms can be added')});
+      return;
+    }
+    // A formset inside of the form keeps its own `__prefix__`.
+    const html = formset.querySelector(':scope > template').innerHTML
+      .replaceAll(`${prefix}-__prefix__`, `${prefix}-${total.value}`);
+    const forms = formset.querySelector(':scope > .mf-forms');
+    forms.insertAdjacentHTML('beforeend', html);
+    total.value = Number(total.value) + 1;
+    countTotals(formset.closest('form'));
+    requestAnimationFrame(() => passAttributes(forms.lastElementChild));
+  };
+
+  // The options of a dependent select come from the page itself.
+  const loadOptions = async (field, value) => {
+    const request = field.mfRequest = fetch(formUrl(field.closest('form'), {_options: field.getAttribute('name'), value}));
+    const response = await request.catch(() => null);
+    const options = response?.ok ? await response.text() : '';
+    if (field.mfRequest !== request) return;
+    field.innerHTML = options;
+    field.value = '';
+    field.dispatchEvent(new Event('change', {bubbles: true}));
+  };
+
+  addEventListener('change', ({target}) => {
+    if (target.matches('.mf-avatar-upload input')) uploadAvatar(target);
+
+    const name = target.getAttribute('name');
+    if (!name) return;
+    target.closest('form')?.querySelectorAll('[data-depends-on]').forEach((field) => {
+      if (field.dataset.dependsOn === name) loadOptions(field, target.value ?? '');
+    });
+  });
+
+  addEventListener('dateSelect', ({target, detail}) => {
+    const input = target.previousElementSibling;
+    if (target.matches('material-calendar') && input?.type === 'hidden') input.value = detail.value;
+  });
+
+  /** `a*b+c` of the form, `sum(items.price*items.quantity)` of a formset. */
+  const countTotals = (form) => {
+    const read = (name) => Number(form.elements.namedItem(name)?.value) || 0;
+    const count = (expression, prefix) => expression.split('+').reduce(
+      (sum, part) => sum + part.split('*').reduce((product, name) => {
+        const term = name.trim();
+        return product * (Number.isNaN(Number(term)) ? read(prefix + term) : Number(term));
+      }, 1), 0);
+    // A name in a formset is `formset-items-0-price`, the totals of the rows go first.
+    const prefixOf = (field) => /^.*-|^/.exec(field.getAttribute('name'))[0];
+    const depth = (field) => prefixOf(field).split('-').length;
+
+    [...form.querySelectorAll('[expression]')].sort((a, b) => depth(b) - depth(a)).forEach((field) => {
+      const expression = field.getAttribute('expression');
+      const ofForms = /^\s*sum\((.+)\)\s*$/.exec(expression)?.[1];
+      let result = 0;
+      if (ofForms) {
+        const name = ofForms.trim().split('.')[0];
+        const formset = `${prefixOf(field)}formset-${name}-`;
+        for (let index = 0; index < read(`${formset}TOTAL_FORMS`); index += 1) {
+          const prefix = `${formset}${index}-`;
+          if (!form.elements.namedItem(`${prefix}DELETE`)?.checked) result += count(ofForms.replaceAll(`${name}.`, ''), prefix);
+        }
+      } else {
+        result = count(expression, prefixOf(field));
+      }
+      const digits = field.getAttribute('round');
+      field.value = digits ? result.toFixed(digits) : String(Number(result.toFixed(10)));
+    });
+  };
+  // The plus and minus buttons of a number field send no `input`
+  ['input', 'valueChange'].forEach((type) => addEventListener(type, ({target}) => {
+    const form = target.closest('form');
+    if (form) countTotals(form);
+  }));
+
+  // The text field keeps these to itself, the browser looks at the real input.
+  const passAttributes = (scope) => {
+    scope.querySelectorAll('material-textfield').forEach((field) => {
+      const input = field.shadowRoot?.querySelector('input');
+      ['autocomplete', 'autocapitalize', 'inputmode', 'maxlength', 'minlength', 'spellcheck'].forEach((name) => {
+        if (input && field.hasAttribute(name)) input.setAttribute(name, field.getAttribute(name));
+      });
+    });
+  };
+
+  /** The middle of the picture, 256 by 256. */
+  const uploadAvatar = async (input) => {
+    try {
+      const image = await createImageBitmap(input.files[0]);
+      const side = Math.min(image.width, image.height);
+      const canvas = Object.assign(document.createElement('canvas'), {width: 256, height: 256});
+      canvas.getContext('2d').drawImage(
+        image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 256, 256);
+      const blob = await new Promise((resolve) => { canvas.toBlob(resolve); });
+      const files = new DataTransfer();
+      files.items.add(new File([blob], 'avatar.png', {type: 'image/png'}));
+      input.files = files.files;
+      input.form.requestSubmit();
+    } catch {
+      notify({message: gettext('The file is not an image')});
+    }
+  };
+})();

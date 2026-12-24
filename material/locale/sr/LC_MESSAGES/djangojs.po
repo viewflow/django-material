@@ -1,0 +1,474 @@
+# Copyright (C) 2023-2026 Mikhail Podgurskiy
+# This file is distributed under the same license as the django-material package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: django-material\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-24 11:06+0000\n"
+"PO-Revision-Date: 2026-12-24 11:06+0000\n"
+"Language: sr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>19) ? 1 : 2);\n"
+
+msgid "AM or PM"
+msgstr "AM или PM"
+
+msgid "Add item"
+msgstr "Додај ставку"
+
+msgid "Apply link"
+msgstr "Примени везу"
+
+msgid "Available"
+msgstr "Доступно"
+
+msgid "Breadcrumbs"
+msgstr "Путања навигације"
+
+msgid "Cancel"
+msgstr "Откажи"
+
+msgid "Choose all"
+msgstr "Изабери све"
+
+msgid "Choose selected"
+msgstr "Изабери означене"
+
+msgid "Chosen"
+msgstr "Изабрано"
+
+msgid "Clear formatting"
+msgstr "Уклони форматирање"
+
+msgid "Clear search"
+msgstr "Обриши претрагу"
+
+msgid "Clear selection"
+msgstr "Поништи избор"
+
+msgid "Close search"
+msgstr "Затвори претрагу"
+
+msgid "Close"
+msgstr "Затвори"
+
+msgid "Collapse"
+msgstr "Скупи"
+
+msgid "Command palette"
+msgstr "Палета команди"
+
+msgid "Date outside allowed range"
+msgstr "Датум је ван дозвољеног опсега"
+
+msgid "Datetime outside allowed range"
+msgstr "Датум и време су ван дозвољеног опсега"
+
+msgid "Decrease"
+msgstr "Смањи"
+
+msgid "Drag files here"
+msgstr "Превуците датотеке овде"
+
+msgid "Drag handle"
+msgstr "Ручица за превлачење"
+
+msgid "Empty"
+msgstr "Празно"
+
+msgid "Expand"
+msgstr "Прошири"
+
+msgid "Filter"
+msgstr "Филтер"
+
+msgid "Filter…"
+msgstr "Филтрирај…"
+
+msgid "Formatting"
+msgstr "Форматирање"
+
+#, python-format
+msgid "Hour %s of 12"
+msgstr "%s. сат од 12"
+
+#, python-format
+msgid "Hour %s"
+msgstr "Сат %s"
+
+msgid "Hour"
+msgstr "Сат"
+
+msgid "Incomplete value"
+msgstr "Непотпуна вредност"
+
+msgid "Increase"
+msgstr "Повећај"
+
+msgid "Insert link"
+msgstr "Уметни везу"
+
+msgid "Invalid JSON"
+msgstr "Неисправан JSON"
+
+msgid "Invalid date"
+msgstr "Неисправан датум"
+
+msgid "Invalid datetime"
+msgstr "Неисправни датум и време"
+
+msgid "Invalid number"
+msgstr "Неисправан број"
+
+msgid "Invalid time"
+msgstr "Неисправно време"
+
+msgid "Invalid"
+msgstr "Неисправно"
+
+msgid "JSON editor"
+msgstr "JSON уређивач"
+
+msgid "Key"
+msgstr "Кључ"
+
+msgid "Link URL"
+msgstr "URL везе"
+
+msgid "Loading…"
+msgstr "Учитавање…"
+
+#, python-format
+msgid "Minute %s of 60"
+msgstr "%s. минут од 60"
+
+msgid "Minute"
+msgstr "Минут"
+
+msgid "Move down"
+msgstr "Помери надоле"
+
+msgid "Move items"
+msgstr "Помери ставке"
+
+msgid "Move up"
+msgstr "Помери нагоре"
+
+msgid "Next month"
+msgstr "Следећи месец"
+
+msgid "Next page"
+msgstr "Следећа страница"
+
+msgid "No matches"
+msgstr "Нема подударања"
+
+msgid "No matching commands"
+msgstr "Нема одговарајућих команди"
+
+msgid "No results"
+msgstr "Нема резултата"
+
+msgid "OK"
+msgstr "У реду"
+
+msgid "Open calendar"
+msgstr "Отвори календар"
+
+msgid "Open date and time picker"
+msgstr "Отвори избор датума и времена"
+
+msgid "Open list"
+msgstr "Отвори листу"
+
+msgid "Open time picker"
+msgstr "Отвори избор времена"
+
+msgid "Page"
+msgstr "Страница"
+
+msgid "Pagination"
+msgstr "Странице"
+
+msgid "Pick date"
+msgstr "Изабери датум"
+
+msgid "Pick time"
+msgstr "Изабери време"
+
+msgid "Please add a file"
+msgstr "Додајте датотеку"
+
+msgid "Please choose at least one option"
+msgstr "Изаберите бар једну опцију"
+
+msgid "Please fill in this field"
+msgstr "Попуните ово поље"
+
+msgid "Please fill out this field."
+msgstr "Попуните ово поље."
+
+msgid "Please select a file"
+msgstr "Изаберите датотеку"
+
+msgid "Please select an option"
+msgstr "Изаберите опцију"
+
+msgid "Please select at least one option"
+msgstr "Изаберите бар једну опцију"
+
+msgid "Previous month"
+msgstr "Претходни месец"
+
+msgid "Previous page"
+msgstr "Претходна страница"
+
+msgid "Redo"
+msgstr "Понови"
+
+msgid "Remove all"
+msgstr "Уклони све"
+
+msgid "Remove file"
+msgstr "Уклони датотеку"
+
+msgid "Remove link"
+msgstr "Уклони везу"
+
+msgid "Remove selected"
+msgstr "Уклони означене"
+
+msgid "Remove"
+msgstr "Уклони"
+
+msgid "Select date"
+msgstr "Изаберите датум"
+
+msgid "Select dates"
+msgstr "Изаберите датуме"
+
+msgid "Select hour"
+msgstr "Изаберите сат"
+
+msgid "Select minute"
+msgstr "Изаберите минуте"
+
+msgid "Select month"
+msgstr "Изаберите месец"
+
+msgid "Select time"
+msgstr "Изаберите време"
+
+msgid "Select year"
+msgstr "Изаберите годину"
+
+msgid "Time not on allowed step"
+msgstr "Време не одговара дозвољеном кораку"
+
+msgid "Time outside allowed range"
+msgstr "Време је ван дозвољеног опсега"
+
+msgid "Toggle dial picker"
+msgstr "Пређи на бројчаник"
+
+msgid "Toggle group"
+msgstr "Прикажи или сакриј групу"
+
+msgid "Toggle input picker"
+msgstr "Пређи на унос"
+
+msgid "Type a command or search…"
+msgstr "Унесите команду или претрагу…"
+
+#, python-format
+msgid "Type at least %s characters"
+msgstr "Унесите најмање %s знакова"
+
+msgid "Type"
+msgstr "Тип"
+
+msgid "Undo"
+msgstr "Опозови"
+
+msgid "Upload failed"
+msgstr "Отпремање није успело"
+
+msgid "Value outside allowed range"
+msgstr "Вредност је ван дозвољеног опсега"
+
+msgid "Value"
+msgstr "Вредност"
+
+msgid "browse"
+msgstr "изабери"
+
+msgid "root"
+msgstr "корен"
+
+msgid "Bold"
+msgstr "Подебљано"
+
+msgid "Italic"
+msgstr "Искошено"
+
+msgid "Underline"
+msgstr "Подвучено"
+
+msgid "Strikethrough"
+msgstr "Прецртано"
+
+msgid "Bulleted list"
+msgstr "Листа са ознакама"
+
+msgid "Numbered list"
+msgstr "Нумерисана листа"
+
+msgid "No more forms can be added"
+msgstr "Није могуће додати још образаца"
+
+msgid "The file is not an image"
+msgstr "Датотека није слика"
+
+msgid "January"
+msgstr "Јануар"
+
+msgctxt "three letter January"
+msgid "Jan"
+msgstr "Јан"
+
+msgid "February"
+msgstr "Фебруар"
+
+msgctxt "three letter February"
+msgid "Feb"
+msgstr "Феб"
+
+msgid "March"
+msgstr "Март"
+
+msgctxt "three letter March"
+msgid "Mar"
+msgstr "Мар"
+
+msgid "April"
+msgstr "Април"
+
+msgctxt "three letter April"
+msgid "Apr"
+msgstr "Апр"
+
+msgid "May"
+msgstr "Мај"
+
+msgctxt "three letter May"
+msgid "May"
+msgstr "Мај"
+
+msgid "June"
+msgstr "Јун"
+
+msgctxt "three letter June"
+msgid "Jun"
+msgstr "Јун"
+
+msgid "July"
+msgstr "Јул"
+
+msgctxt "three letter July"
+msgid "Jul"
+msgstr "Јул"
+
+msgid "August"
+msgstr "Август"
+
+msgctxt "three letter August"
+msgid "Aug"
+msgstr "Авг"
+
+msgid "September"
+msgstr "Септембар"
+
+msgctxt "three letter September"
+msgid "Sep"
+msgstr "Сеп"
+
+msgid "October"
+msgstr "Октобар"
+
+msgctxt "three letter October"
+msgid "Oct"
+msgstr "Окт"
+
+msgid "November"
+msgstr "Новембар"
+
+msgctxt "three letter November"
+msgid "Nov"
+msgstr "Нов"
+
+msgid "December"
+msgstr "Децембар"
+
+msgctxt "three letter December"
+msgid "Dec"
+msgstr "Дец"
+
+msgctxt "three letter Sunday"
+msgid "Sun"
+msgstr "Нед"
+
+msgctxt "one letter Sunday"
+msgid "S"
+msgstr "Н"
+
+msgctxt "three letter Monday"
+msgid "Mon"
+msgstr "Пон"
+
+msgctxt "one letter Monday"
+msgid "M"
+msgstr "П"
+
+msgctxt "three letter Tuesday"
+msgid "Tue"
+msgstr "Уто"
+
+msgctxt "one letter Tuesday"
+msgid "T"
+msgstr "У"
+
+msgctxt "three letter Wednesday"
+msgid "Wed"
+msgstr "Сре"
+
+msgctxt "one letter Wednesday"
+msgid "W"
+msgstr "С"
+
+msgctxt "three letter Thursday"
+msgid "Thu"
+msgstr "Чет"
+
+msgctxt "one letter Thursday"
+msgid "T"
+msgstr "Ч"
+
+msgctxt "three letter Friday"
+msgid "Fri"
+msgstr "Пет"
+
+msgctxt "one letter Friday"
+msgid "F"
+msgstr "П"
+
+msgctxt "three letter Saturday"
+msgid "Sat"
+msgstr "Суб"
+
+msgctxt "one letter Saturday"
+msgid "S"
+msgstr "С"

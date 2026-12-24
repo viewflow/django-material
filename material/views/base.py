@@ -6,118 +6,64 @@
 # which is part of this source code package.
 
 from typing import Any
-
 from django import forms
-
-from material.forms.layout import LayoutElement
 from material.utils import viewprop
+from material.forms import Span
 
 
-def _collect_elements(parent: Any, container: list[str] | None = None) -> list[str]:
-    """
-    Recursively collect all field names from a layout structure.
-
-    Args:
-        parent: A layout element or container to extract field names from
-        container: Optional list to accumulate field names, created if not provided
-
-    Returns:
-        List of field names collected from the layout structure
-    """
+def _collect_elements(parent, container=None):
     if container is None:
         container = []
 
-    if hasattr(parent, "fields"):
-        for element in parent.fields:
-            if isinstance(element, LayoutElement):
-                _collect_elements(element, container=container)
-            elif isinstance(element, str):
-                container.append(element)
+    if hasattr(parent, "children"):
+        for element in parent.children:
+            _collect_elements(element, container=container)
+
+    if isinstance(parent, Span):
+        container.append(parent.field_name)
 
     return container
 
 
-class FormLayoutMixin:
+class FormLayoutMixin(object):
     """
     Mixin for FormView to infer View.fields definition from form Layout.
-
-    Automatically determines the fields to display based on the layout
-    defined on the form class.
     """
 
     form_class: Any = None
 
     @viewprop
-    def layout(self) -> Any | None:
-        """
-        Get the layout from the form class.
-
-        Returns:
-            The layout object if defined on the form class, otherwise None
-        """
+    def layout(self):
         if self.form_class is not None and hasattr(self.form_class, "layout"):
             return self.form_class.layout
-        return None
 
     @viewprop
-    def fields(self) -> list[str] | str:
-        """
-        Get the list of fields to be displayed.
-
-        Returns:
-            List of field names if layout is defined, otherwise "__all__"
-        """
-        if self.form_class is not None and self.layout is not None:
-            return _collect_elements(self.layout)
-        return "__all__"
+    def fields(self) -> Any:
+        if self.form_class is None:
+            if self.layout is not None:
+                return _collect_elements(self.layout)
+            else:
+                return "__all__"
 
 
-class Action:
+class Action(object):
     """
-    Represents a UI action with a name, URL, and optional icon.
+    A link in the menu of a page, or an action for the selected rows of a list.
 
-    Used for creating navigation elements or action buttons in views.
+    With `fab=True` it's the main action of the page, a floating button.
     """
 
-    def __init__(
-        self,
-        name: str,
-        url: str | None = None,
-        viewname: str | None = None,
-        icon: str | None = None,
-    ) -> None:
-        """
-        Initialize an action with name and destination.
-
-        Args:
-            name: Display name for the action
-            url: Direct URL for the action (either url or viewname must be provided)
-            viewname: Django view name for URL resolution
-            icon: Optional icon identifier
-        """
-        assert url or viewname, "Either url or viewname must be provided"
+    def __init__(self, name, url=None, viewname=None, icon=None, fab=False):
+        assert url or viewname
         self.name = name
         self.url = url
         self.viewname = viewname
         self.icon = icon
+        self.fab = fab
 
 
 class BulkActionForm(forms.Form):
-    """
-    Form for handling bulk actions on model instances.
-
-    Provides fields for selecting multiple objects by primary key
-    and a select_all option for operations on all objects.
-    """
-
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        """
-        Initialize the form with model-specific fields.
-
-        Args:
-            *args: Variable length argument list
-            **kwargs: Arbitrary keyword arguments, must include 'model'
-        """
+    def __init__(self, *args, **kwargs):
         model = kwargs.pop("model")
         super().__init__(*args, **kwargs)
 
@@ -127,4 +73,6 @@ class BulkActionForm(forms.Form):
             required=False,
         )
 
-        self.fields["select_all"] = forms.CharField(widget=forms.HiddenInput, required=False)
+        self.fields["select_all"] = forms.CharField(
+            widget=forms.HiddenInput, required=False
+        )

@@ -1,0 +1,333 @@
+# Copyright (C) 2023-2026 Mikhail Podgurskiy
+# This file is distributed under the same license as the django-material package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: django-material\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-24 11:06+0000\n"
+"PO-Revision-Date: 2026-12-24 11:06+0000\n"
+"Language: kk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Administration"
+msgstr "Басқару"
+
+#, python-format
+msgid "Avatar file is too large (%(size)s). Max size is %(max_size)s."
+msgstr "Аватар файлы тым үлкен (%(size)s). Ең үлкен өлшемі — %(max_size)s."
+
+msgid "Fantastic!"
+msgstr "Керемет!"
+
+msgid "That looks awesome!"
+msgstr "Бұл тамаша көрінеді!"
+
+msgid "You are looking very well today!"
+msgstr "Бүгін сіз өте жақсы көрінесіз!"
+
+msgid "I totally admire your spontaneity."
+msgstr "Мен сіздің бейімділігіңізге толықтай таң қаламын."
+
+msgid "I like your new haircut."
+msgstr "Маған сіздің жаңа шаш қиысыңыз ұнайды."
+
+msgid "What a beautiful costume!"
+msgstr "Қандай әдемі костюм!"
+
+msgid "You look very good in that suit"
+msgstr "Сол костюмде сіз өте жақсы көрінесіз"
+
+msgid "I love your style."
+msgstr "Мен сіздің стиліңізді ұнатамын."
+
+msgid "I love your hair today"
+msgstr "Маған бүгінгі шашыңыз ұнайды"
+
+msgid "That color looks great on you!"
+msgstr "Бұл түс сізге өте жарасымды!"
+
+msgid "Export"
+msgstr "Экспорттау"
+
+# | msgid "Export"
+msgid "Import"
+msgstr "Импорттау"
+
+msgid "Format"
+msgstr "Формат"
+
+msgid "The file can't be read. Is it the right format?"
+msgstr "Файлды оқу мүмкін болмады. Форматы дұрыс па?"
+
+#, python-format
+msgid "Imported %(count)d rows."
+msgstr "Импортталған жолдар саны: %(count)d."
+
+msgid "Choose a file"
+msgstr "Файлды таңдау"
+
+msgid "Clear"
+msgstr "Тазарту"
+
+msgid "Undo"
+msgstr "Болдырмау"
+
+msgid "Download"
+msgstr "Жүктеп алу"
+
+msgid "YYYY"
+msgstr "YYYY"
+
+msgid "MM"
+msgstr "MM"
+
+msgid "DD"
+msgstr "DD"
+
+msgid "HH"
+msgstr "HH"
+
+msgid "SS"
+msgstr "SS"
+
+msgid "AM/PM"
+msgstr "AM/PM"
+
+msgid "Add"
+msgstr "Қосу"
+
+msgid "Bad Request"
+msgstr "Бұрыс сұрау"
+
+msgid "View site"
+msgstr "Сайтты көру"
+
+msgid "Access Forbidden"
+msgstr "Кіруге тыйым салынған"
+
+msgid "You are not logged in"
+msgstr "Сіз жүйеге кірмегенсіз"
+
+#, python-format
+msgid "%(user)s have no rights to access this page"
+msgstr "%(user)s бұл бетке кіруге құқылы емес"
+
+msgid "Log in"
+msgstr "Кіру"
+
+msgid "Log in as another user"
+msgstr "Басқа пайдаланушы ретінде кіру"
+
+msgid "Page not found"
+msgstr "Бет табылмады"
+
+msgid "We're sorry, but the requested page could not be found."
+msgstr "Кешіріңіз, бірақ сұралған бет табылмады."
+
+msgid "Server error"
+msgstr "Сервер қатесі"
+
+msgid ""
+"There's been an error. It's been reported to the site administrators via "
+"email and should be fixed shortly. Thanks for your patience."
+msgstr ""
+"Қате пайда болды. Бұл электрондық пошта арқылы сайт әкімшілеріне хабарланды "
+"және жақын арада түзетілуі тиіс. Шыдамдылығыңыз үшін рақмет."
+
+msgid "Next"
+msgstr "Келесі"
+
+msgid "Submit"
+msgstr "Жіберу"
+
+msgid "prev step"
+msgstr "алдыңғы қадам"
+
+msgid "first step"
+msgstr "бірінші қадам"
+
+msgid "Main menu"
+msgstr "Негізгі мәзір"
+
+msgid "Toggle navigation"
+msgstr "Мәзірді көрсету немесе жасыру"
+
+msgid "Search"
+msgstr "Іздеу"
+
+msgid "Profile"
+msgstr "Профиль"
+
+msgid "Log out"
+msgstr "Шығу"
+
+msgid "All objects will be exported."
+msgstr "Барлық нысан экспортталады."
+
+#, python-format
+msgid "%(objects_count)s object will be exported."
+msgid_plural "%(objects_count)s objects will be exported."
+msgstr[0] "%(objects_count)s нысан экспортталады."
+msgstr[1] "%(objects_count)s нысан экспортталады."
+
+msgid "Cancel"
+msgstr "Бас тарту"
+
+msgid "Back"
+msgstr "Артқа"
+
+msgid "Selected objects"
+msgstr "Таңдалған нысандар"
+
+msgid "Clear selection"
+msgstr "Таңдауды алып тастау"
+
+msgid "Select all"
+msgstr "Барлығын таңдау"
+
+msgid "Filter"
+msgstr "Сүзгі"
+
+msgid "Reset"
+msgstr "Қалпына келтіру"
+
+#, python-format
+msgid "%(start)s–%(end)s of %(total)s"
+msgstr "%(total)s ішінен %(start)s–%(end)s"
+
+msgid "Applications"
+msgstr "Қолданбалар"
+
+# | msgid "Applications"
+msgid "Actions"
+msgstr "Әрекеттер"
+
+msgid "Delete"
+msgstr "Жою"
+
+#, python-format
+msgid ""
+"\"%(escaped_object)s\" and all of the following related items will be deleted"
+msgstr ""
+"«%(escaped_object)s» және келесі байланысты элементтердің барлығы жойылады"
+
+msgid "All objects will be deleted together with everything related to them."
+msgstr "Барлық нысан және оларға қатысты барлық деректер жойылады."
+
+#, python-format
+msgid ""
+"%(objects_count)s object will be deleted together with everything related to "
+"it."
+msgid_plural ""
+"%(objects_count)s objects will be deleted together with everything related "
+"to them."
+msgstr[0] "%(objects_count)s нысан және оған қатысты барлық деректер жойылады."
+msgstr[1] ""
+"%(objects_count)s нысан және оларға қатысты барлық деректер жойылады."
+
+msgid "Change"
+msgstr "Өзгерту"
+
+msgid "New"
+msgstr "Жаңа"
+
+msgid "Save"
+msgstr "Сақтау"
+
+msgid "Nothing found"
+msgstr "Ештеңе табылмады"
+
+# | msgid "Thanks for spending some quality time with the Web site today."
+msgid "Thanks for spending some quality time with the web site today."
+msgstr "Бүгін сайтта уақыт өткізгеніңізге рахмет."
+
+msgid "Log in again"
+msgstr "Қайтадан кіру"
+
+msgid "Reset password"
+msgstr "Құпия сөзді қалпына келтіру"
+
+msgid "Your password was changed."
+msgstr "Құпия сөзіңіз өзгертілді."
+
+msgid "Your password has been set.  You may go ahead and log in now."
+msgstr "Құпия сөзіңіз орнатылды. Енді сіз кіре аласыз."
+
+msgid ""
+"Please enter your new password twice so we can verify you typed it in "
+"correctly."
+msgstr ""
+"Жаңа құпия сөзіңізді дұрыс енгізгеніңізді тексеру үшін екі рет енгізіңіз."
+
+msgid "Change my password"
+msgstr "Құпия сөзімді өзгерту"
+
+msgid ""
+"The password reset link was invalid, possibly because it has already been "
+"used.  Please request a new password reset."
+msgstr ""
+"Құпия сөзді қалпына келтіру сілтемесі жарамсыз болды, мүмкін ол алдын ала "
+"пайдаланылған. Жаңа құпия сөзді қалпына келтіруді сұраңыз."
+
+msgid ""
+"We’ve emailed you instructions for setting your password, if an account "
+"exists with the email you entered. You should receive them shortly."
+msgstr ""
+"Егер сіз енгізген электрондық пошта мекенжайымен тіркелген шот болса, біз "
+"сізге құпия сөзіңізді орнату бойынша нұсқауларды жібердік. Оларды жақын "
+"арада алуыңыз керек."
+
+msgid ""
+"If you don’t receive an email, please make sure you’ve entered the address "
+"you registered with, and check your spam folder."
+msgstr ""
+"Егер электрондық пошта алмасаңыз, тіркелген мекенжайыңызды дұрыс "
+"енгізгеніңізді және спам қалтасын тексергеніңізді қамтамасыз етіңіз."
+
+msgid ""
+"Forgotten your password? Enter your email address below, and we’ll email "
+"instructions for setting a new one."
+msgstr ""
+"Құпия сөзіңізді ұмыттыңыз ба? Төменде сіздің электрондық пошта "
+"мекенжайыңызды енгізіңіз, біз жаңасын орнату бойынша нұсқауларды жібереміз."
+
+msgid "Edit"
+msgstr "Өңдеу"
+
+msgid "Change password"
+msgstr "Құпия сөзді өзгерту"
+
+msgid "Add new"
+msgstr "Жаңасын қосу"
+
+msgid "Yes"
+msgstr "Иә"
+
+msgid "No"
+msgstr "Жоқ"
+
+msgid "No objects selected"
+msgstr "Ешбір нысан таңдалмаған"
+
+# | msgid "The {obj} was deleted successfully."
+msgid "The objects were deleted successfully."
+msgstr "Нысандар сәтті жойылды."
+
+msgid "View"
+msgstr "Қарау"
+
+#, python-brace-format
+msgid "The {obj} was added successfully. {link}"
+msgstr "{obj} сәтті қосылды. {link}"
+
+#, python-brace-format
+msgid "The {obj} was deleted successfully."
+msgstr "{obj} сәтті жойылды."
+
+#, python-brace-format
+msgid "The {obj} was changed successfully. {link}"
+msgstr "{obj} сәтті өзгертілді. {link}"

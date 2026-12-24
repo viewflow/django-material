@@ -1,0 +1,5 @@
+{% load material %}
+{% for model, objects in deleted_objects %}
+  <h3>{{ model|verbose_name_plural|capfirst }}</h3>
+  <p>{% for object in objects %}{% get_absolute_url site object as object_url %}{% if object_url %}<a href="{{ object_url }}" target="_blank">{{ object }}</a>{% else %}{{ object }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+{% endfor %}

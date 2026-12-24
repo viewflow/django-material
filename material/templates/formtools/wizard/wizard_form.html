@@ -1,0 +1,19 @@
+{% extends 'material/views/form.html' %}
+{% load i18n material %}
+
+{% block form-header-title %}{{ view|class_title }}{% endblock %}
+
+{% block breadcrumbs_items %}
+  <span>{{ viewset|class_title }}</span>
+  <span>{{ view|class_title }}</span>
+  <span>{{ form|class_title }}</span>
+{% endblock %}
+
+{% block form-actions-list %}
+  {{ wizard.management_form }}
+  <material-button>{% if wizard.steps.next %}{% trans 'Next' %}{% else %}{% trans 'Submit' %}{% endif %}</material-button>
+  {% if wizard.steps.prev %}
+    <material-button variant="outlined" name="wizard_goto_step" value="{{ wizard.steps.prev }}" data-novalidate>{% trans 'prev step'|capfirst %}</material-button>
+    <material-button variant="text" name="wizard_goto_step" value="{{ wizard.steps.first }}" data-novalidate>{% trans 'first step'|capfirst %}</material-button>
+  {% endif %}
+{% endblock %}

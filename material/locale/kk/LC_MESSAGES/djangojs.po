@@ -1,0 +1,473 @@
+# Copyright (C) 2023-2026 Mikhail Podgurskiy
+# This file is distributed under the same license as the django-material package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: django-material\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-24 11:06+0000\n"
+"PO-Revision-Date: 2026-12-24 11:06+0000\n"
+"Language: kk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "AM or PM"
+msgstr "AM немесе PM"
+
+msgid "Add item"
+msgstr "Элемент қосу"
+
+msgid "Apply link"
+msgstr "Сілтемені қолдану"
+
+msgid "Available"
+msgstr "Қолжетімді"
+
+msgid "Breadcrumbs"
+msgstr "Навигация жолы"
+
+msgid "Cancel"
+msgstr "Бас тарту"
+
+msgid "Choose all"
+msgstr "Барлығын таңдау"
+
+msgid "Choose selected"
+msgstr "Белгіленгендерді таңдау"
+
+msgid "Chosen"
+msgstr "Таңдалғандар"
+
+msgid "Clear formatting"
+msgstr "Пішімдеуді тазарту"
+
+msgid "Clear search"
+msgstr "Іздеуді тазарту"
+
+msgid "Clear selection"
+msgstr "Таңдауды алып тастау"
+
+msgid "Close search"
+msgstr "Іздеуді жабу"
+
+msgid "Close"
+msgstr "Жабу"
+
+msgid "Collapse"
+msgstr "Жию"
+
+msgid "Command palette"
+msgstr "Пәрмендер тақтасы"
+
+msgid "Date outside allowed range"
+msgstr "Күн рұқсат етілген аралықтан тыс"
+
+msgid "Datetime outside allowed range"
+msgstr "Күн мен уақыт рұқсат етілген аралықтан тыс"
+
+msgid "Decrease"
+msgstr "Азайту"
+
+msgid "Drag files here"
+msgstr "Файлдарды осында сүйреңіз"
+
+msgid "Drag handle"
+msgstr "Сүйреу тұтқасы"
+
+msgid "Empty"
+msgstr "Бос"
+
+msgid "Expand"
+msgstr "Жаю"
+
+msgid "Filter"
+msgstr "Сүзгі"
+
+msgid "Filter…"
+msgstr "Сүзу…"
+
+msgid "Formatting"
+msgstr "Пішімдеу"
+
+#, python-format
+msgid "Hour %s of 12"
+msgstr "12 сағаттың %s-і"
+
+#, python-format
+msgid "Hour %s"
+msgstr "Сағат %s"
+
+msgid "Hour"
+msgstr "Сағат"
+
+msgid "Incomplete value"
+msgstr "Мән толық емес"
+
+msgid "Increase"
+msgstr "Арттыру"
+
+msgid "Insert link"
+msgstr "Сілтеме кірістіру"
+
+msgid "Invalid JSON"
+msgstr "JSON жарамсыз"
+
+msgid "Invalid date"
+msgstr "Күн жарамсыз"
+
+msgid "Invalid datetime"
+msgstr "Күн мен уақыт жарамсыз"
+
+msgid "Invalid number"
+msgstr "Сан жарамсыз"
+
+msgid "Invalid time"
+msgstr "Уақыт жарамсыз"
+
+msgid "Invalid"
+msgstr "Жарамсыз"
+
+msgid "JSON editor"
+msgstr "JSON өңдегіші"
+
+msgid "Key"
+msgstr "Кілт"
+
+msgid "Link URL"
+msgstr "Сілтеме мекенжайы"
+
+msgid "Loading…"
+msgstr "Жүктелуде…"
+
+#, python-format
+msgid "Minute %s of 60"
+msgstr "60 минуттың %s-і"
+
+msgid "Minute"
+msgstr "Минут"
+
+msgid "Move down"
+msgstr "Төмен жылжыту"
+
+msgid "Move items"
+msgstr "Элементтерді жылжыту"
+
+msgid "Move up"
+msgstr "Жоғары жылжыту"
+
+msgid "Next month"
+msgstr "Келесі ай"
+
+msgid "Next page"
+msgstr "Келесі бет"
+
+msgid "No matches"
+msgstr "Сәйкестік жоқ"
+
+msgid "No matching commands"
+msgstr "Сәйкес пәрмендер жоқ"
+
+msgid "No results"
+msgstr "Нәтиже жоқ"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Open calendar"
+msgstr "Күнтізбені ашу"
+
+msgid "Open date and time picker"
+msgstr "Күн мен уақытты таңдауды ашу"
+
+msgid "Open list"
+msgstr "Тізімді ашу"
+
+msgid "Open time picker"
+msgstr "Уақытты таңдауды ашу"
+
+msgid "Page"
+msgstr "Бет"
+
+msgid "Pagination"
+msgstr "Беттер навигациясы"
+
+msgid "Pick date"
+msgstr "Күнді таңдау"
+
+msgid "Pick time"
+msgstr "Уақытты таңдау"
+
+msgid "Please add a file"
+msgstr "Файл қосыңыз"
+
+msgid "Please choose at least one option"
+msgstr "Кемінде бір нұсқаны таңдаңыз"
+
+msgid "Please fill in this field"
+msgstr "Бұл өрісті толтырыңыз"
+
+msgid "Please fill out this field."
+msgstr "Бұл өрісті толтырыңыз."
+
+msgid "Please select a file"
+msgstr "Файлды таңдаңыз"
+
+msgid "Please select an option"
+msgstr "Нұсқаны таңдаңыз"
+
+msgid "Please select at least one option"
+msgstr "Кемінде бір нұсқаны таңдаңыз"
+
+msgid "Previous month"
+msgstr "Алдыңғы ай"
+
+msgid "Previous page"
+msgstr "Алдыңғы бет"
+
+msgid "Redo"
+msgstr "Қайталау"
+
+msgid "Remove all"
+msgstr "Барлығын алып тастау"
+
+msgid "Remove file"
+msgstr "Файлды алып тастау"
+
+msgid "Remove link"
+msgstr "Сілтемені алып тастау"
+
+msgid "Remove selected"
+msgstr "Белгіленгендерді алып тастау"
+
+msgid "Remove"
+msgstr "Алып тастау"
+
+msgid "Select date"
+msgstr "Күнді таңдаңыз"
+
+msgid "Select dates"
+msgstr "Күндерді таңдаңыз"
+
+msgid "Select hour"
+msgstr "Сағатты таңдаңыз"
+
+msgid "Select minute"
+msgstr "Минутты таңдаңыз"
+
+msgid "Select month"
+msgstr "Айды таңдаңыз"
+
+msgid "Select time"
+msgstr "Уақытты таңдаңыз"
+
+msgid "Select year"
+msgstr "Жылды таңдаңыз"
+
+msgid "Time not on allowed step"
+msgstr "Уақыт рұқсат етілген қадамға сәйкес емес"
+
+msgid "Time outside allowed range"
+msgstr "Уақыт рұқсат етілген аралықтан тыс"
+
+msgid "Toggle dial picker"
+msgstr "Циферблатқа ауысу"
+
+msgid "Toggle group"
+msgstr "Топты ашу немесе жабу"
+
+msgid "Toggle input picker"
+msgstr "Мәтін енгізуге ауысу"
+
+msgid "Type a command or search…"
+msgstr "Пәрменді немесе іздеу сөзін енгізіңіз…"
+
+#, python-format
+msgid "Type at least %s characters"
+msgstr "Кемінде %s таңба енгізіңіз"
+
+msgid "Type"
+msgstr "Түрі"
+
+msgid "Undo"
+msgstr "Болдырмау"
+
+msgid "Upload failed"
+msgstr "Жүктеп салу сәтсіз аяқталды"
+
+msgid "Value outside allowed range"
+msgstr "Мән рұқсат етілген аралықтан тыс"
+
+msgid "Value"
+msgstr "Мән"
+
+msgid "browse"
+msgstr "шолу"
+
+msgid "root"
+msgstr "түбір"
+
+msgid "Bold"
+msgstr "Қалың"
+
+msgid "Italic"
+msgstr "Көлбеу"
+
+msgid "Underline"
+msgstr "Асты сызылған"
+
+msgid "Strikethrough"
+msgstr "Сызылған"
+
+msgid "Bulleted list"
+msgstr "Таңбаланған тізім"
+
+msgid "Numbered list"
+msgstr "Нөмірленген тізім"
+
+msgid "No more forms can be added"
+msgstr "Басқа пішін қосуға болмайды"
+
+msgid "The file is not an image"
+msgstr "Файл сурет емес"
+
+msgid "January"
+msgstr "Қаңтар"
+
+msgctxt "three letter January"
+msgid "Jan"
+msgstr "Қаң."
+
+msgid "February"
+msgstr "Ақпан"
+
+msgctxt "three letter February"
+msgid "Feb"
+msgstr "Ақп."
+
+msgid "March"
+msgstr "Наурыз"
+
+msgctxt "three letter March"
+msgid "Mar"
+msgstr "Нау."
+
+msgid "April"
+msgstr "Сәуір"
+
+msgctxt "three letter April"
+msgid "Apr"
+msgstr "Сәу."
+
+msgid "May"
+msgstr "Мамыр"
+
+msgctxt "three letter May"
+msgid "May"
+msgstr "Мам."
+
+msgid "June"
+msgstr "Маусым"
+
+msgctxt "three letter June"
+msgid "Jun"
+msgstr "Мау."
+
+msgid "July"
+msgstr "Шілде"
+
+msgctxt "three letter July"
+msgid "Jul"
+msgstr "Шіл."
+
+msgid "August"
+msgstr "Тамыз"
+
+msgctxt "three letter August"
+msgid "Aug"
+msgstr "Там."
+
+msgid "September"
+msgstr "Қыркүйек"
+
+msgctxt "three letter September"
+msgid "Sep"
+msgstr "Қыр."
+
+msgid "October"
+msgstr "Қазан"
+
+msgctxt "three letter October"
+msgid "Oct"
+msgstr "Қаз."
+
+msgid "November"
+msgstr "Қараша"
+
+msgctxt "three letter November"
+msgid "Nov"
+msgstr "Қар."
+
+msgid "December"
+msgstr "Желтоқсан"
+
+msgctxt "three letter December"
+msgid "Dec"
+msgstr "Жел."
+
+msgctxt "three letter Sunday"
+msgid "Sun"
+msgstr "Жс"
+
+msgctxt "one letter Sunday"
+msgid "S"
+msgstr "Ж"
+
+msgctxt "three letter Monday"
+msgid "Mon"
+msgstr "Дс"
+
+msgctxt "one letter Monday"
+msgid "M"
+msgstr "Д"
+
+msgctxt "three letter Tuesday"
+msgid "Tue"
+msgstr "Сс"
+
+msgctxt "one letter Tuesday"
+msgid "T"
+msgstr "С"
+
+msgctxt "three letter Wednesday"
+msgid "Wed"
+msgstr "Ср"
+
+msgctxt "one letter Wednesday"
+msgid "W"
+msgstr "С"
+
+msgctxt "three letter Thursday"
+msgid "Thu"
+msgstr "Бс"
+
+msgctxt "one letter Thursday"
+msgid "T"
+msgstr "Б"
+
+msgctxt "three letter Friday"
+msgid "Fri"
+msgstr "Жм"
+
+msgctxt "one letter Friday"
+msgid "F"
+msgstr "Ж"
+
+msgctxt "three letter Saturday"
+msgid "Sat"
+msgstr "Сб"
+
+msgctxt "one letter Saturday"
+msgid "S"
+msgstr "С"

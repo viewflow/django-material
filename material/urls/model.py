@@ -5,22 +5,11 @@
 # LICENSE_EXCEPTION and the Commercial license defined in file 'COMM_LICENSE',
 # which is part of this source code package.
 
-from __future__ import annotations
-
-from typing import TYPE_CHECKING, Any
-
-if TYPE_CHECKING:
-    from django.contrib.auth.models import AbstractUser
-    from django.db.models import Model, QuerySet
-    from django.forms import ModelForm
-    from django.http import HttpRequest
-
 from django.urls import path
 from django.utils.translation import gettext_lazy as _
 
-from material.urls.base import Viewset, ViewsetMeta
-from material.urls.sites import AppMenuMixin
-from material.utils import DEFAULT, first_not_default, has_object_perm, viewprop
+from material.urls import AppMenuMixin, Viewset, ViewsetMeta
+from material.utils import DEFAULT, Icon, first_not_default, has_object_perm, viewprop
 from material.views import (
     Action,
     CreateModelView,
@@ -33,23 +22,19 @@ from material.views import (
 
 
 class BaseModelViewset(Viewset):
-    model: type[Model] = DEFAULT  # type: ignore
+    model = DEFAULT
     queryset = DEFAULT
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
-        assert self.model is not DEFAULT, f"No model specified for {self}"
+        assert self.model is not DEFAULT, "No model specified for {}".format(self)
 
     def __getattribute__(self, name):
-        attr = super().__getattribute__(name)
+        attr = super(BaseModelViewset, self).__getattribute__(name)
         if name == "title" and attr is None:
-            if self.model is not DEFAULT:
-                verbose_name = self.model._meta.verbose_name_plural
-                return verbose_name.capitalize() if verbose_name else ""
+            return self.model._meta.verbose_name_plural.capitalize()
         elif name == "app_name" and attr is None:
-            if self.model is not DEFAULT:
-                object_name = self.model._meta.object_name
-                return object_name.lower() if object_name else ""
+            return self.model._meta.object_name.lower()
         return attr
 
     def filter_kwargs(self, view_class, **kwargs):
@@ -81,17 +66,17 @@ class BaseModelViewset(Viewset):
     list_search_fields = DEFAULT
     list_ordering_fields = DEFAULT
 
-    def has_view_permission(self, user: AbstractUser, obj: Any = None) -> bool:
+    def has_view_permission(self, user, obj=None):
         if has_object_perm(user, "view", self.model, obj=obj):
             return True
         if hasattr(self, "has_change_permission"):
-            return self.has_change_permission(user, obj=obj)  # type: ignore
+            return self.has_change_permission(user, obj=obj)
         return False
 
-    def get_list_page_actions(self, request: HttpRequest, *actions: Any) -> tuple[Any, ...]:
+    def get_list_page_actions(self, request, *actions):
         return (*self.list_page_actions, *actions)
 
-    def get_list_view_kwargs(self, **kwargs: Any) -> dict[str, Any]:
+    def get_list_view_kwargs(self, **kwargs):
         view_kwargs = {
             "columns": self.list_columns,
             "paginate_by": self.list_paginate_by,
@@ -129,16 +114,15 @@ class ListBulkActionsMixin(metaclass=ViewsetMeta):
 
 
 class CreateViewMixin(metaclass=ViewsetMeta):
-    model: type[Model]  # Required when used with BaseModelViewset
     create_view_class = CreateModelView
     create_form_layout = DEFAULT
     create_form_class = DEFAULT
     create_form_widgets = DEFAULT
 
-    def has_add_permission(self, user: AbstractUser) -> bool:
+    def has_add_permission(self, user):
         return has_object_perm(user, "add", self.model)
 
-    def get_create_view_kwargs(self, **kwargs: Any) -> dict[str, Any]:
+    def get_create_view_kwargs(self, **kwargs):
         view_kwargs = {
             "form_class": first_not_default(
                 self.create_form_class, getattr(self, "form_class", DEFAULT)
@@ -152,17 +136,18 @@ class CreateViewMixin(metaclass=ViewsetMeta):
             **self.create_view_kwargs,
             **kwargs,
         }
-        return self.filter_kwargs(self.create_view_class, **view_kwargs)  # type: ignore
+        return self.filter_kwargs(self.create_view_class, **view_kwargs)
 
     def get_list_page_actions(self, request, *actions):
         if self.has_add_permission(request.user):
             add_action = Action(
-                name=_("Add new"),  # type: ignore
-                url=self.reverse("add"),  # type: ignore
-                icon="add_circle",
+                name=_("Add new"),
+                url=self.reverse("add"),
+                icon=Icon("add"),
+                fab=True,
             )
             actions = (add_action, *actions)
-        return super().get_list_page_actions(request, *actions)  # type: ignore
+        return super().get_list_page_actions(request, *actions)
 
     @viewprop
     def create_view_kwargs(self):
@@ -178,7 +163,6 @@ class CreateViewMixin(metaclass=ViewsetMeta):
 
 
 class UpdateViewMixin(metaclass=ViewsetMeta):
-    model: type[Model]  # Required when used with BaseModelViewset
     update_view_class = UpdateModelView
     update_page_actions = DEFAULT
 
@@ -190,18 +174,20 @@ class UpdateViewMixin(metaclass=ViewsetMeta):
     form_class = DEFAULT
     form_widgets = DEFAULT
 
-    def has_change_permission(self, user: AbstractUser, obj: Any = None) -> bool:
+    def has_change_permission(self, user, obj=None):
         return has_object_perm(user, "change", self.model, obj=obj)
 
-    def get_update_view_kwargs(self, **kwargs: Any) -> dict[str, Any]:
+    def get_update_view_kwargs(self, **kwargs):
         view_kwargs = {
             "form_class": first_not_default(self.update_form_class, self.form_class),
-            "form_widgets": first_not_default(self.update_form_widgets, self.form_widgets),
+            "form_widgets": first_not_default(
+                self.update_form_widgets, self.form_widgets
+            ),
             "layout": first_not_default(self.update_form_layout, self.form_layout),
             **self.update_view_kwargs,
             **kwargs,
         }
-        return self.filter_kwargs(self.update_view_class, **view_kwargs)  # type: ignore
+        return self.filter_kwargs(self.update_view_class, **view_kwargs)
 
     @viewprop
     def update_view_kwargs(self):
@@ -239,10 +225,9 @@ class ModelViewset(
 
 
 class DeleteViewMixin(metaclass=ViewsetMeta):
-    model: type[Model]  # Required when used with BaseModelViewset
     delete_view_class = DeleteModelView
 
-    def has_delete_permission(self, user: AbstractUser, obj: Any = None) -> bool:
+    def has_delete_permission(self, user, obj=None):
         return has_object_perm(user, "delete", self.model, obj=obj)
 
     """
@@ -252,12 +237,13 @@ class DeleteViewMixin(metaclass=ViewsetMeta):
 
     def get_bulk_delete_view_kwargs(self, **kwargs):
         view_kwargs = {
-            "filterset_class": self.list_filterset_class,  # type: ignore
-            "filter_fields": self.list_filter_fields,  # type: ignore
+            "filterset_class": self.list_filterset_class,
+            "filter_fields": self.list_filter_fields,
+            "search_fields": self.list_search_fields,
             **self.bulk_delete_view_kwargs,
             **kwargs,
         }
-        return self.filter_kwargs(self.bulk_delete_view_class, **view_kwargs)  # type: ignore
+        return self.filter_kwargs(self.bulk_delete_view_class, **view_kwargs)
 
     @viewprop
     def bulk_delete_view_kwargs(self):
@@ -274,12 +260,12 @@ class DeleteViewMixin(metaclass=ViewsetMeta):
     def get_list_bulk_actions(self, request, *actions):
         if self.has_delete_permission(request.user):
             bulk_delete_action = Action(
-                name="Delete selected objects",
-                url=self.reverse("bulk_delete"),  # type: ignore
-                icon="delete",
+                name=_("Delete"),
+                url=self.reverse("bulk_delete"),
+                icon=Icon("delete"),
             )
             actions = (bulk_delete_action, *actions)
-        return super().get_list_bulk_actions(request, *actions)  # type: ignore
+        return super().get_list_bulk_actions(request, *actions)
 
     """
     Delete single object
@@ -287,7 +273,7 @@ class DeleteViewMixin(metaclass=ViewsetMeta):
 
     def get_delete_view_kwargs(self, **kwargs):
         view_kwargs = {**self.delete_view_kwargs, **kwargs}
-        return self.filter_kwargs(self.delete_view_class, **view_kwargs)  # type: ignore
+        return self.filter_kwargs(self.delete_view_class, **view_kwargs)
 
     @viewprop
     def delete_view_kwargs(self):
@@ -305,26 +291,24 @@ class DeleteViewMixin(metaclass=ViewsetMeta):
         if self.has_delete_permission(request.user):
             actions = (
                 Action(
-                    name="Delete",
-                    url=self.reverse("delete", args=[obj.pk]),  # type: ignore
-                    icon="delete",
+                    name=_("Delete"),
+                    url=self.reverse("delete", args=[obj.pk]),
+                    icon=Icon("delete"),
                 ),
                 *actions,
             )
-        return super().get_update_page_actions(request, obj, *actions)  # type: ignore
+        return super().get_update_page_actions(request, obj, *actions)
 
 
 class DetailViewMixin(metaclass=ViewsetMeta):
-    model: type[Model]  # Required when used with BaseModelViewset
-
     def get_object_url(self, request, obj):
-        if self.has_view_permission(request.user, obj):  # type: ignore
-            return self.reverse("detail", args=[obj.pk])  # type: ignore
+        if self.has_view_permission(request.user, obj):
+            return self.reverse("detail", args=[obj.pk])
 
     def get_success_url(self, request, obj=None):
         if obj is not None and obj.pk is not None:
-            return self.reverse("detail", args=[obj.pk])  # type: ignore
-        return self.reverse("index")  # type: ignore
+            return self.reverse("detail", args=[obj.pk])
+        return self.reverse("index")
 
     """
     Detail
@@ -335,7 +319,7 @@ class DetailViewMixin(metaclass=ViewsetMeta):
 
     def get_detail_view_kwargs(self, **kwargs):
         view_kwargs = {**self.detail_view_kwargs, **kwargs}
-        return self.filter_kwargs(self.detail_view_class, **view_kwargs)  # type: ignore
+        return self.filter_kwargs(self.detail_view_class, **view_kwargs)
 
     @viewprop
     def detail_view_kwargs(self):
@@ -350,15 +334,15 @@ class DetailViewMixin(metaclass=ViewsetMeta):
         return path("<path:pk>/detail/", self.detail_view, name="detail")
 
     def get_detail_page_actions(self, request, obj, *actions):
-        if hasattr(self, "has_delete_permission") and self.has_delete_permission(  # type: ignore
+        if hasattr(self, "has_delete_permission") and self.has_delete_permission(
             request.user,
             obj=obj,
         ):
             actions = (
                 Action(
-                    name="Delete",
-                    url=self.reverse("delete", args=[obj.pk]),  # type: ignore
-                    icon="delete",
+                    name=_("Delete"),
+                    url=self.reverse("delete", args=[obj.pk]),
+                    icon=Icon("delete"),
                 ),
                 *actions,
             )
@@ -372,7 +356,9 @@ class DetailViewMixin(metaclass=ViewsetMeta):
         return actions
 
 
-class ReadonlyModelViewset(DetailViewMixin, ListBulkActionsMixin, AppMenuMixin, BaseModelViewset):
+class ReadonlyModelViewset(
+    DetailViewMixin, ListBulkActionsMixin, AppMenuMixin, BaseModelViewset
+):
     """
     Readonly model viewset with List and object details view only
     """

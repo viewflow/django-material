@@ -1,0 +1,473 @@
+# Copyright (C) 2023-2026 Mikhail Podgurskiy
+# This file is distributed under the same license as the django-material package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: django-material\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-24 11:06+0000\n"
+"PO-Revision-Date: 2026-12-24 11:06+0000\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "AM or PM"
+msgstr "午前または午後"
+
+msgid "Add item"
+msgstr "項目を追加"
+
+msgid "Apply link"
+msgstr "リンクを適用"
+
+msgid "Available"
+msgstr "利用可能"
+
+msgid "Breadcrumbs"
+msgstr "パンくずリスト"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Choose all"
+msgstr "すべて選択"
+
+msgid "Choose selected"
+msgstr "選択した項目を追加"
+
+msgid "Chosen"
+msgstr "選択済み"
+
+msgid "Clear formatting"
+msgstr "書式をクリア"
+
+msgid "Clear search"
+msgstr "検索をクリア"
+
+msgid "Clear selection"
+msgstr "選択を解除"
+
+msgid "Close search"
+msgstr "検索を閉じる"
+
+msgid "Close"
+msgstr "閉じる"
+
+msgid "Collapse"
+msgstr "折りたたむ"
+
+msgid "Command palette"
+msgstr "コマンドパレット"
+
+msgid "Date outside allowed range"
+msgstr "日付が許可された範囲外です"
+
+msgid "Datetime outside allowed range"
+msgstr "日時が許可された範囲外です"
+
+msgid "Decrease"
+msgstr "減らす"
+
+msgid "Drag files here"
+msgstr "ここにファイルをドラッグ"
+
+msgid "Drag handle"
+msgstr "ドラッグハンドル"
+
+msgid "Empty"
+msgstr "空"
+
+msgid "Expand"
+msgstr "展開"
+
+msgid "Filter"
+msgstr "フィルター"
+
+msgid "Filter…"
+msgstr "絞り込み…"
+
+msgid "Formatting"
+msgstr "書式設定"
+
+#, python-format
+msgid "Hour %s of 12"
+msgstr "12 時間制 %s 時"
+
+#, python-format
+msgid "Hour %s"
+msgstr "%s 時"
+
+msgid "Hour"
+msgstr "時"
+
+msgid "Incomplete value"
+msgstr "値が不完全です"
+
+msgid "Increase"
+msgstr "増やす"
+
+msgid "Insert link"
+msgstr "リンクを挿入"
+
+msgid "Invalid JSON"
+msgstr "無効な JSON です"
+
+msgid "Invalid date"
+msgstr "無効な日付です"
+
+msgid "Invalid datetime"
+msgstr "無効な日時です"
+
+msgid "Invalid number"
+msgstr "無効な数値です"
+
+msgid "Invalid time"
+msgstr "無効な時刻です"
+
+msgid "Invalid"
+msgstr "無効です"
+
+msgid "JSON editor"
+msgstr "JSON エディター"
+
+msgid "Key"
+msgstr "キー"
+
+msgid "Link URL"
+msgstr "リンクの URL"
+
+msgid "Loading…"
+msgstr "読み込み中…"
+
+#, python-format
+msgid "Minute %s of 60"
+msgstr "60 分中 %s 分"
+
+msgid "Minute"
+msgstr "分"
+
+msgid "Move down"
+msgstr "下へ移動"
+
+msgid "Move items"
+msgstr "項目を移動"
+
+msgid "Move up"
+msgstr "上へ移動"
+
+msgid "Next month"
+msgstr "次の月"
+
+msgid "Next page"
+msgstr "次のページ"
+
+msgid "No matches"
+msgstr "一致するものがありません"
+
+msgid "No matching commands"
+msgstr "一致するコマンドがありません"
+
+msgid "No results"
+msgstr "結果がありません"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Open calendar"
+msgstr "カレンダーを開く"
+
+msgid "Open date and time picker"
+msgstr "日時の選択を開く"
+
+msgid "Open list"
+msgstr "リストを開く"
+
+msgid "Open time picker"
+msgstr "時刻の選択を開く"
+
+msgid "Page"
+msgstr "ページ"
+
+msgid "Pagination"
+msgstr "ページネーション"
+
+msgid "Pick date"
+msgstr "日付を選ぶ"
+
+msgid "Pick time"
+msgstr "時刻を選ぶ"
+
+msgid "Please add a file"
+msgstr "ファイルを追加してください"
+
+msgid "Please choose at least one option"
+msgstr "少なくとも 1 つ選んでください"
+
+msgid "Please fill in this field"
+msgstr "このフィールドを入力してください"
+
+msgid "Please fill out this field."
+msgstr "このフィールドを入力してください。"
+
+msgid "Please select a file"
+msgstr "ファイルを選択してください"
+
+msgid "Please select an option"
+msgstr "選択してください"
+
+msgid "Please select at least one option"
+msgstr "少なくとも 1 つ選択してください"
+
+msgid "Previous month"
+msgstr "前の月"
+
+msgid "Previous page"
+msgstr "前のページ"
+
+msgid "Redo"
+msgstr "やり直す"
+
+msgid "Remove all"
+msgstr "すべて外す"
+
+msgid "Remove file"
+msgstr "ファイルを削除"
+
+msgid "Remove link"
+msgstr "リンクを解除"
+
+msgid "Remove selected"
+msgstr "選択した項目を外す"
+
+msgid "Remove"
+msgstr "削除"
+
+msgid "Select date"
+msgstr "日付を選択"
+
+msgid "Select dates"
+msgstr "期間を選択"
+
+msgid "Select hour"
+msgstr "時を選択"
+
+msgid "Select minute"
+msgstr "分を選択"
+
+msgid "Select month"
+msgstr "月を選択"
+
+msgid "Select time"
+msgstr "時刻を選択"
+
+msgid "Select year"
+msgstr "年を選択"
+
+msgid "Time not on allowed step"
+msgstr "指定できる間隔に合わない時刻です"
+
+msgid "Time outside allowed range"
+msgstr "時刻が許可された範囲外です"
+
+msgid "Toggle dial picker"
+msgstr "時計の表示に切り替え"
+
+msgid "Toggle group"
+msgstr "グループの開閉"
+
+msgid "Toggle input picker"
+msgstr "入力に切り替え"
+
+msgid "Type a command or search…"
+msgstr "コマンドまたは検索語を入力…"
+
+#, python-format
+msgid "Type at least %s characters"
+msgstr "%s 文字以上入力してください"
+
+msgid "Type"
+msgstr "型"
+
+msgid "Undo"
+msgstr "元に戻す"
+
+msgid "Upload failed"
+msgstr "アップロードに失敗しました"
+
+msgid "Value outside allowed range"
+msgstr "値が許可された範囲外です"
+
+msgid "Value"
+msgstr "値"
+
+msgid "browse"
+msgstr "参照"
+
+msgid "root"
+msgstr "ルート"
+
+msgid "Bold"
+msgstr "太字"
+
+msgid "Italic"
+msgstr "斜体"
+
+msgid "Underline"
+msgstr "下線"
+
+msgid "Strikethrough"
+msgstr "取り消し線"
+
+msgid "Bulleted list"
+msgstr "箇条書き"
+
+msgid "Numbered list"
+msgstr "番号付きリスト"
+
+msgid "No more forms can be added"
+msgstr "これ以上フォームを追加できません"
+
+msgid "The file is not an image"
+msgstr "ファイルは画像ではありません"
+
+msgid "January"
+msgstr "1月"
+
+msgctxt "three letter January"
+msgid "Jan"
+msgstr "1月"
+
+msgid "February"
+msgstr "2月"
+
+msgctxt "three letter February"
+msgid "Feb"
+msgstr "2月"
+
+msgid "March"
+msgstr "3月"
+
+msgctxt "three letter March"
+msgid "Mar"
+msgstr "3月"
+
+msgid "April"
+msgstr "4月"
+
+msgctxt "three letter April"
+msgid "Apr"
+msgstr "4月"
+
+msgid "May"
+msgstr "5月"
+
+msgctxt "three letter May"
+msgid "May"
+msgstr "5月"
+
+msgid "June"
+msgstr "6月"
+
+msgctxt "three letter June"
+msgid "Jun"
+msgstr "6月"
+
+msgid "July"
+msgstr "7月"
+
+msgctxt "three letter July"
+msgid "Jul"
+msgstr "7月"
+
+msgid "August"
+msgstr "8月"
+
+msgctxt "three letter August"
+msgid "Aug"
+msgstr "8月"
+
+msgid "September"
+msgstr "9月"
+
+msgctxt "three letter September"
+msgid "Sep"
+msgstr "9月"
+
+msgid "October"
+msgstr "10月"
+
+msgctxt "three letter October"
+msgid "Oct"
+msgstr "10月"
+
+msgid "November"
+msgstr "11月"
+
+msgctxt "three letter November"
+msgid "Nov"
+msgstr "11月"
+
+msgid "December"
+msgstr "12月"
+
+msgctxt "three letter December"
+msgid "Dec"
+msgstr "12月"
+
+msgctxt "three letter Sunday"
+msgid "Sun"
+msgstr "日"
+
+msgctxt "one letter Sunday"
+msgid "S"
+msgstr "日"
+
+msgctxt "three letter Monday"
+msgid "Mon"
+msgstr "月"
+
+msgctxt "one letter Monday"
+msgid "M"
+msgstr "月"
+
+msgctxt "three letter Tuesday"
+msgid "Tue"
+msgstr "火"
+
+msgctxt "one letter Tuesday"
+msgid "T"
+msgstr "火"
+
+msgctxt "three letter Wednesday"
+msgid "Wed"
+msgstr "水"
+
+msgctxt "one letter Wednesday"
+msgid "W"
+msgstr "水"
+
+msgctxt "three letter Thursday"
+msgid "Thu"
+msgstr "木"
+
+msgctxt "one letter Thursday"
+msgid "T"
+msgstr "木"
+
+msgctxt "three letter Friday"
+msgid "Fri"
+msgstr "金"
+
+msgctxt "one letter Friday"
+msgid "F"
+msgstr "金"
+
+msgctxt "three letter Saturday"
+msgid "Sat"
+msgstr "土"
+
+msgctxt "one letter Saturday"
+msgid "S"
+msgstr "土"

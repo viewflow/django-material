@@ -5,12 +5,7 @@
 # LICENSE_EXCEPTION and the Commercial licence defined in file 'COMM_LICENSE',
 # which is part of this source code package.
 
-from typing import Any, Dict, Iterable, Optional, Union, TYPE_CHECKING, cast
-
 from django.forms.boundfield import BoundField
-
-if TYPE_CHECKING:
-    from .forms import FormMixin
 
 
 class CompositeBoundField(BoundField):
@@ -28,24 +23,18 @@ class CompositeBoundField(BoundField):
     # __init__, no changes required
     # __str__, no changes required
 
-    def __iter__(self) -> Iterable[Any]:
+    def __iter__(self):
         """Iterate over the composite field.
 
         For ``FormSetField`` this will return form instances. For
         ``FormField`` this will return bound form fields.
         """
-        form = self.form
-        # Use TYPE_CHECKING to tell the type checker that self.form is a FormMixin
-        if TYPE_CHECKING:
-            form = cast("FormMixin", form)
-        value = form.get_composite_field_value(self.name)
-        if value is not None:
-            for item in value:
-                yield item
+        for item in self.form.get_composite_field_value(self.name):
+            yield item
 
     # __len__, no changes required
 
-    def __getitem__(self, item: Union[str, int]) -> Any:
+    def __getitem__(self, item):
         """
         Access to field by name.
 
@@ -61,12 +50,7 @@ class CompositeBoundField(BoundField):
             {# That is useful in the template as well: #}
             {{ form.address.street }}
         """
-        form = self.form
-        if TYPE_CHECKING:
-            form = cast("FormMixin", form)
-        composite_item = form.get_composite_field_value(self.name)
-        if composite_item is None:
-            raise KeyError(f"No composite field value found for '{self.name}'")
+        composite_item = self.form.get_composite_field_value(self.name)
         return composite_item[item]
 
     def __bool__(self):
@@ -133,16 +117,13 @@ class CompositeBoundField(BoundField):
         """
         return None
 
-    def value(self) -> Any:
+    def value(self):
         """Return the form/formset for this BoundField.
 
         This is passed into the call for ``self.widget.render`` in the
         ``as_widget`` method.
         """
-        form = self.form
-        if TYPE_CHECKING:
-            form = cast("FormMixin", form)
-        return form.get_composite_field_value(self.name)
+        return self.form.get_composite_field_value(self.name)
 
     # label_tag, no changes required
     # auto_id, no changes required

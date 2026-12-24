@@ -1,0 +1,475 @@
+# Copyright (C) 2023-2026 Mikhail Podgurskiy
+# This file is distributed under the same license as the django-material package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: django-material\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-24 11:06+0000\n"
+"PO-Revision-Date: 2026-12-24 11:06+0000\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
+"(n%100>=11 && n%100<=14) ? 2 : 3);\n"
+
+msgid "AM or PM"
+msgstr "AM или PM"
+
+msgid "Add item"
+msgstr "Добавить элемент"
+
+msgid "Apply link"
+msgstr "Применить ссылку"
+
+msgid "Available"
+msgstr "Доступные"
+
+msgid "Breadcrumbs"
+msgstr "Навигационная цепочка"
+
+msgid "Cancel"
+msgstr "Отмена"
+
+msgid "Choose all"
+msgstr "Выбрать все"
+
+msgid "Choose selected"
+msgstr "Выбрать отмеченные"
+
+msgid "Chosen"
+msgstr "Выбранные"
+
+msgid "Clear formatting"
+msgstr "Очистить форматирование"
+
+msgid "Clear search"
+msgstr "Очистить поиск"
+
+msgid "Clear selection"
+msgstr "Снять выделение"
+
+msgid "Close search"
+msgstr "Закрыть поиск"
+
+msgid "Close"
+msgstr "Закрыть"
+
+msgid "Collapse"
+msgstr "Свернуть"
+
+msgid "Command palette"
+msgstr "Палитра команд"
+
+msgid "Date outside allowed range"
+msgstr "Дата вне допустимого диапазона"
+
+msgid "Datetime outside allowed range"
+msgstr "Дата и время вне допустимого диапазона"
+
+msgid "Decrease"
+msgstr "Уменьшить"
+
+msgid "Drag files here"
+msgstr "Перетащите файлы сюда"
+
+msgid "Drag handle"
+msgstr "Маркер перетаскивания"
+
+msgid "Empty"
+msgstr "Пусто"
+
+msgid "Expand"
+msgstr "Развернуть"
+
+msgid "Filter"
+msgstr "Фильтр"
+
+msgid "Filter…"
+msgstr "Фильтр…"
+
+msgid "Formatting"
+msgstr "Форматирование"
+
+#, python-format
+msgid "Hour %s of 12"
+msgstr "Час %s из 12"
+
+#, python-format
+msgid "Hour %s"
+msgstr "Час %s"
+
+msgid "Hour"
+msgstr "Часы"
+
+msgid "Incomplete value"
+msgstr "Неполное значение"
+
+msgid "Increase"
+msgstr "Увеличить"
+
+msgid "Insert link"
+msgstr "Вставить ссылку"
+
+msgid "Invalid JSON"
+msgstr "Некорректный JSON"
+
+msgid "Invalid date"
+msgstr "Некорректная дата"
+
+msgid "Invalid datetime"
+msgstr "Некорректные дата и время"
+
+msgid "Invalid number"
+msgstr "Некорректное число"
+
+msgid "Invalid time"
+msgstr "Некорректное время"
+
+msgid "Invalid"
+msgstr "Некорректно"
+
+msgid "JSON editor"
+msgstr "Редактор JSON"
+
+msgid "Key"
+msgstr "Ключ"
+
+msgid "Link URL"
+msgstr "Адрес ссылки"
+
+msgid "Loading…"
+msgstr "Загрузка…"
+
+#, python-format
+msgid "Minute %s of 60"
+msgstr "Минута %s из 60"
+
+msgid "Minute"
+msgstr "Минуты"
+
+msgid "Move down"
+msgstr "Вниз"
+
+msgid "Move items"
+msgstr "Переместить элементы"
+
+msgid "Move up"
+msgstr "Вверх"
+
+msgid "Next month"
+msgstr "Следующий месяц"
+
+msgid "Next page"
+msgstr "Следующая страница"
+
+msgid "No matches"
+msgstr "Нет совпадений"
+
+msgid "No matching commands"
+msgstr "Нет подходящих команд"
+
+msgid "No results"
+msgstr "Ничего не найдено"
+
+msgid "OK"
+msgstr "ОК"
+
+msgid "Open calendar"
+msgstr "Открыть календарь"
+
+msgid "Open date and time picker"
+msgstr "Открыть выбор даты и времени"
+
+msgid "Open list"
+msgstr "Открыть список"
+
+msgid "Open time picker"
+msgstr "Открыть выбор времени"
+
+msgid "Page"
+msgstr "Страница"
+
+msgid "Pagination"
+msgstr "Страницы"
+
+msgid "Pick date"
+msgstr "Выбрать дату"
+
+msgid "Pick time"
+msgstr "Выбрать время"
+
+msgid "Please add a file"
+msgstr "Добавьте файл"
+
+msgid "Please choose at least one option"
+msgstr "Выберите хотя бы один вариант"
+
+msgid "Please fill in this field"
+msgstr "Заполните это поле"
+
+msgid "Please fill out this field."
+msgstr "Заполните это поле."
+
+msgid "Please select a file"
+msgstr "Выберите файл"
+
+msgid "Please select an option"
+msgstr "Выберите вариант"
+
+msgid "Please select at least one option"
+msgstr "Выберите хотя бы один вариант"
+
+msgid "Previous month"
+msgstr "Предыдущий месяц"
+
+msgid "Previous page"
+msgstr "Предыдущая страница"
+
+msgid "Redo"
+msgstr "Повторить"
+
+msgid "Remove all"
+msgstr "Убрать все"
+
+msgid "Remove file"
+msgstr "Убрать файл"
+
+msgid "Remove link"
+msgstr "Убрать ссылку"
+
+msgid "Remove selected"
+msgstr "Убрать отмеченные"
+
+msgid "Remove"
+msgstr "Убрать"
+
+msgid "Select date"
+msgstr "Выберите дату"
+
+msgid "Select dates"
+msgstr "Выберите даты"
+
+msgid "Select hour"
+msgstr "Выберите час"
+
+msgid "Select minute"
+msgstr "Выберите минуты"
+
+msgid "Select month"
+msgstr "Выберите месяц"
+
+msgid "Select time"
+msgstr "Выберите время"
+
+msgid "Select year"
+msgstr "Выберите год"
+
+msgid "Time not on allowed step"
+msgstr "Время не попадает в допустимый шаг"
+
+msgid "Time outside allowed range"
+msgstr "Время вне допустимого диапазона"
+
+msgid "Toggle dial picker"
+msgstr "Перейти к циферблату"
+
+msgid "Toggle group"
+msgstr "Развернуть или свернуть группу"
+
+msgid "Toggle input picker"
+msgstr "Перейти к вводу с клавиатуры"
+
+msgid "Type a command or search…"
+msgstr "Введите команду или запрос…"
+
+#, python-format
+msgid "Type at least %s characters"
+msgstr "Введите не менее %s символов"
+
+msgid "Type"
+msgstr "Тип"
+
+msgid "Undo"
+msgstr "Отменить"
+
+msgid "Upload failed"
+msgstr "Не удалось загрузить"
+
+msgid "Value outside allowed range"
+msgstr "Значение вне допустимого диапазона"
+
+msgid "Value"
+msgstr "Значение"
+
+msgid "browse"
+msgstr "выбрать"
+
+msgid "root"
+msgstr "корень"
+
+msgid "Bold"
+msgstr "Полужирный"
+
+msgid "Italic"
+msgstr "Курсив"
+
+msgid "Underline"
+msgstr "Подчёркнутый"
+
+msgid "Strikethrough"
+msgstr "Зачёркнутый"
+
+msgid "Bulleted list"
+msgstr "Маркированный список"
+
+msgid "Numbered list"
+msgstr "Нумерованный список"
+
+msgid "No more forms can be added"
+msgstr "Больше добавить нельзя"
+
+msgid "The file is not an image"
+msgstr "Файл не является изображением"
+
+msgid "January"
+msgstr "Январь"
+
+msgctxt "three letter January"
+msgid "Jan"
+msgstr "Янв."
+
+msgid "February"
+msgstr "Февраль"
+
+msgctxt "three letter February"
+msgid "Feb"
+msgstr "Февр."
+
+msgid "March"
+msgstr "Март"
+
+msgctxt "three letter March"
+msgid "Mar"
+msgstr "Март"
+
+msgid "April"
+msgstr "Апрель"
+
+msgctxt "three letter April"
+msgid "Apr"
+msgstr "Апр."
+
+msgid "May"
+msgstr "Май"
+
+msgctxt "three letter May"
+msgid "May"
+msgstr "Май"
+
+msgid "June"
+msgstr "Июнь"
+
+msgctxt "three letter June"
+msgid "Jun"
+msgstr "Июнь"
+
+msgid "July"
+msgstr "Июль"
+
+msgctxt "three letter July"
+msgid "Jul"
+msgstr "Июль"
+
+msgid "August"
+msgstr "Август"
+
+msgctxt "three letter August"
+msgid "Aug"
+msgstr "Авг."
+
+msgid "September"
+msgstr "Сентябрь"
+
+msgctxt "three letter September"
+msgid "Sep"
+msgstr "Сент."
+
+msgid "October"
+msgstr "Октябрь"
+
+msgctxt "three letter October"
+msgid "Oct"
+msgstr "Окт."
+
+msgid "November"
+msgstr "Ноябрь"
+
+msgctxt "three letter November"
+msgid "Nov"
+msgstr "Нояб."
+
+msgid "December"
+msgstr "Декабрь"
+
+msgctxt "three letter December"
+msgid "Dec"
+msgstr "Дек."
+
+msgctxt "three letter Sunday"
+msgid "Sun"
+msgstr "Вс"
+
+msgctxt "one letter Sunday"
+msgid "S"
+msgstr "В"
+
+msgctxt "three letter Monday"
+msgid "Mon"
+msgstr "Пн"
+
+msgctxt "one letter Monday"
+msgid "M"
+msgstr "П"
+
+msgctxt "three letter Tuesday"
+msgid "Tue"
+msgstr "Вт"
+
+msgctxt "one letter Tuesday"
+msgid "T"
+msgstr "В"
+
+msgctxt "three letter Wednesday"
+msgid "Wed"
+msgstr "Ср"
+
+msgctxt "one letter Wednesday"
+msgid "W"
+msgstr "С"
+
+msgctxt "three letter Thursday"
+msgid "Thu"
+msgstr "Чт"
+
+msgctxt "one letter Thursday"
+msgid "T"
+msgstr "Ч"
+
+msgctxt "three letter Friday"
+msgid "Fri"
+msgstr "Пт"
+
+msgctxt "one letter Friday"
+msgid "F"
+msgstr "П"
+
+msgctxt "three letter Saturday"
+msgid "Sat"
+msgstr "Сб"
+
+msgctxt "one letter Saturday"
+msgid "S"
+msgstr "С"

@@ -1,0 +1,320 @@
+# Copyright (C) 2023-2026 Mikhail Podgurskiy
+# This file is distributed under the same license as the django-material package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: django-material\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-24 11:06+0000\n"
+"PO-Revision-Date: 2026-12-24 11:06+0000\n"
+"Language: zh_Hans\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Administration"
+msgstr "管理"
+
+#, python-format
+msgid "Avatar file is too large (%(size)s). Max size is %(max_size)s."
+msgstr "头像文件太大（%(size)s）。最大允许 %(max_size)s。"
+
+msgid "Fantastic!"
+msgstr "太棒了！"
+
+msgid "That looks awesome!"
+msgstr "看起来真棒！"
+
+msgid "You are looking very well today!"
+msgstr "您今天气色真好！"
+
+msgid "I totally admire your spontaneity."
+msgstr "非常欣赏您的率真。"
+
+msgid "I like your new haircut."
+msgstr "我喜欢您的新发型。"
+
+msgid "What a beautiful costume!"
+msgstr "多漂亮的服装！"
+
+msgid "You look very good in that suit"
+msgstr "您穿这套西装真好看"
+
+msgid "I love your style."
+msgstr "我喜欢您的风格。"
+
+msgid "I love your hair today"
+msgstr "您今天的头发真好看"
+
+msgid "That color looks great on you!"
+msgstr "这个颜色很适合您！"
+
+msgid "Export"
+msgstr "导出"
+
+msgid "Import"
+msgstr "导入"
+
+msgid "Format"
+msgstr "格式"
+
+msgid "The file can't be read. Is it the right format?"
+msgstr "无法读取文件。格式正确吗？"
+
+#, python-format
+msgid "Imported %(count)d rows."
+msgstr "已导入 %(count)d 行。"
+
+msgid "Choose a file"
+msgstr "选择文件"
+
+msgid "Clear"
+msgstr "清除"
+
+msgid "Undo"
+msgstr "撤销"
+
+msgid "Download"
+msgstr "下载"
+
+msgid "YYYY"
+msgstr "YYYY"
+
+msgid "MM"
+msgstr "MM"
+
+msgid "DD"
+msgstr "DD"
+
+msgid "HH"
+msgstr "HH"
+
+msgid "SS"
+msgstr "SS"
+
+msgid "AM/PM"
+msgstr "AM/PM"
+
+msgid "Add"
+msgstr "添加"
+
+msgid "Bad Request"
+msgstr "错误的请求"
+
+msgid "View site"
+msgstr "查看站点"
+
+msgid "Access Forbidden"
+msgstr "禁止访问"
+
+msgid "You are not logged in"
+msgstr "您尚未登录"
+
+#, python-format
+msgid "%(user)s have no rights to access this page"
+msgstr "%(user)s 无权访问此页面"
+
+msgid "Log in"
+msgstr "登录"
+
+msgid "Log in as another user"
+msgstr "以其他用户身份登录"
+
+msgid "Page not found"
+msgstr "页面未找到"
+
+msgid "We're sorry, but the requested page could not be found."
+msgstr "很抱歉，找不到请求的页面。"
+
+msgid "Server error"
+msgstr "服务器错误"
+
+msgid ""
+"There's been an error. It's been reported to the site administrators via "
+"email and should be fixed shortly. Thanks for your patience."
+msgstr ""
+"发生错误。已通过电子邮件报告给站点管理员，应该很快就会修复。感谢您的耐心等"
+"待。"
+
+msgid "Next"
+msgstr "下一步"
+
+msgid "Submit"
+msgstr "提交"
+
+msgid "prev step"
+msgstr "上一步"
+
+msgid "first step"
+msgstr "第一步"
+
+msgid "Main menu"
+msgstr "主菜单"
+
+msgid "Toggle navigation"
+msgstr "显示或隐藏导航"
+
+msgid "Search"
+msgstr "搜索"
+
+msgid "Profile"
+msgstr "个人资料"
+
+msgid "Log out"
+msgstr "退出登录"
+
+msgid "All objects will be exported."
+msgstr "将导出所有对象。"
+
+#, python-format
+msgid "%(objects_count)s object will be exported."
+msgid_plural "%(objects_count)s objects will be exported."
+msgstr[0] "将导出 %(objects_count)s 个对象。"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Back"
+msgstr "返回"
+
+msgid "Selected objects"
+msgstr "已选对象"
+
+msgid "Clear selection"
+msgstr "清除选择"
+
+msgid "Select all"
+msgstr "全选"
+
+msgid "Filter"
+msgstr "筛选"
+
+msgid "Reset"
+msgstr "重置"
+
+#, python-format
+msgid "%(start)s–%(end)s of %(total)s"
+msgstr "第 %(start)s–%(end)s 项，共 %(total)s 项"
+
+msgid "Applications"
+msgstr "应用"
+
+msgid "Actions"
+msgstr "操作"
+
+msgid "Delete"
+msgstr "删除"
+
+#, python-format
+msgid ""
+"\"%(escaped_object)s\" and all of the following related items will be deleted"
+msgstr "“%(escaped_object)s”及以下所有相关项目将被删除"
+
+msgid "All objects will be deleted together with everything related to them."
+msgstr "所有对象及其相关的全部内容都将被删除。"
+
+#, python-format
+msgid ""
+"%(objects_count)s object will be deleted together with everything related to "
+"it."
+msgid_plural ""
+"%(objects_count)s objects will be deleted together with everything related "
+"to them."
+msgstr[0] "%(objects_count)s 个对象及其相关的全部内容都将被删除。"
+
+msgid "Change"
+msgstr "更改"
+
+msgid "New"
+msgstr "新建"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Nothing found"
+msgstr "未找到任何内容"
+
+msgid "Thanks for spending some quality time with the web site today."
+msgstr "感谢您今天访问本网站。"
+
+msgid "Log in again"
+msgstr "重新登录"
+
+msgid "Reset password"
+msgstr "重置密码"
+
+msgid "Your password was changed."
+msgstr "您的密码已更改。"
+
+msgid "Your password has been set.  You may go ahead and log in now."
+msgstr "您的密码已设置。现在可以登录了。"
+
+msgid ""
+"Please enter your new password twice so we can verify you typed it in "
+"correctly."
+msgstr "请输入两次新密码，以便我们确认输入正确。"
+
+msgid "Change my password"
+msgstr "更改我的密码"
+
+msgid ""
+"The password reset link was invalid, possibly because it has already been "
+"used.  Please request a new password reset."
+msgstr "密码重置链接无效，可能已被使用过。请重新申请重置密码。"
+
+msgid ""
+"We’ve emailed you instructions for setting your password, if an account "
+"exists with the email you entered. You should receive them shortly."
+msgstr ""
+"如果您输入的电子邮件地址存在对应的账户，我们已将设置密码的说明发送给您。您应"
+"该很快就会收到。"
+
+msgid ""
+"If you don’t receive an email, please make sure you’ve entered the address "
+"you registered with, and check your spam folder."
+msgstr ""
+"如果没有收到电子邮件，请确认您输入的是注册时使用的地址，并检查垃圾邮件文件"
+"夹。"
+
+msgid ""
+"Forgotten your password? Enter your email address below, and we’ll email "
+"instructions for setting a new one."
+msgstr ""
+"忘记密码了？请在下方输入您的电子邮件地址，我们会将设置新密码的说明发送给您。"
+
+msgid "Edit"
+msgstr "编辑"
+
+msgid "Change password"
+msgstr "更改密码"
+
+msgid "Add new"
+msgstr "新增"
+
+msgid "Yes"
+msgstr "是"
+
+msgid "No"
+msgstr "否"
+
+msgid "No objects selected"
+msgstr "未选择对象"
+
+msgid "The objects were deleted successfully."
+msgstr "对象已删除。"
+
+msgid "View"
+msgstr "查看"
+
+#, python-brace-format
+msgid "The {obj} was added successfully. {link}"
+msgstr "{obj} 已成功添加。{link}"
+
+#, python-brace-format
+msgid "The {obj} was deleted successfully."
+msgstr "{obj} 已成功删除。"
+
+#, python-brace-format
+msgid "The {obj} was changed successfully. {link}"
+msgstr "{obj} 已成功更改。{link}"

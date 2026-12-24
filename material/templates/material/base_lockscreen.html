@@ -1,0 +1,21 @@
+{% extends 'material/base.html' %}
+
+{% block body %}
+<main class="mf-lock">
+  <div class="mf-lock-card">
+    {% block lockscreen-sidebar %}
+      <header class="mf-lock-header">
+        {% block lockscreen-content %}<div class="mf-lock-icon" aria-hidden="true">{% block lockscreen-content-icon %}{% endblock %}</div>{% endblock %}
+        {% block lockscreen-sidebar-header %}
+          <h1>{% block lockscreen-sidebar-header-title %}{% endblock %}</h1>
+          <p>{% block lockscreen-sidebar-header-subtitle %}{% endblock %}</p>
+        {% endblock %}
+      </header>
+      <div class="mf-lock-content">
+        {% block lockscreen-sidebar-content %}{% endblock %}
+        <div class="mf-actions">{% block lockscreen-sidebar-footer %}{% endblock %}</div>
+      </div>
+    {% endblock lockscreen-sidebar %}
+  </div>
+</main>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'material/views/form.html' %}
+{% load i18n material %}
+
+{% block form-header-title %}{{ view.model|verbose_name_plural|capfirst }}{% endblock %}
+{% block form-header-menu %}{% endblock %}
+
+{% block breadcrumbs_items %}
+  <a href="{% current_viewset_reverse viewset 'list' %}">{{ view.model|verbose_name_plural|capfirst }}</a>
+  <span>{% trans 'Export' %}</span>
+{% endblock %}
+
+{% block form-attrs %} data-turbo="false"{% endblock %}
+
+{% block form-fields %}
+  <p>
+    {% if view.objects_count is None %}{% trans 'All objects will be exported.' %}
+    {% else %}{% blocktranslate count objects_count=view.objects_count %}{{ objects_count }} object will be exported.{% plural %}{{ objects_count }} objects will be exported.{% endblocktranslate %}{% endif %}
+  </p>
+  {% render form %}
+{% endblock %}
+
+{% block form-actions-list %}
+  <material-button icon="download" name="_confirm" value="1">{% trans 'Export' %}</material-button>
+  <material-button variant="text" href="{% current_viewset_reverse viewset 'list' %}">{% trans 'Cancel' %}</material-button>
+{% endblock %}

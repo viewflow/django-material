@@ -2,7 +2,8 @@ include README.md
 include LICENSE
 include LICENSE_EXCEPTION
 include COMM-LICENSE
+recursive-include material/locale *
 recursive-include material/static *
 recursive-include material/templates *
-recursive-exclude * __pycache__
-recursive-exclude * *.py[co]
+global-exclude __pycache__ *.py[co] .DS_Store
+prune tests

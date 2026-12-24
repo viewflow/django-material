@@ -1,0 +1,126 @@
+from django import forms
+from django.core.validators import MinValueValidator
+
+from material.forms import (
+    FieldSet,
+    Form,
+    FormSetField,
+    InlineCalendar,
+    JSONEditorWiget,
+    Layout,
+    Row,
+    Span,
+    TotalCounterWidget,
+    TrixEditorWidget,
+)
+
+SIZES = [("S", "Small"), ("M", "Medium"), ("L", "Large")]
+
+COUNTRIES = [
+    ("Asia", [("kz", "Kazakhstan"), ("jp", "Japan")]),
+    ("Europe", [("de", "Germany"), ("fr", "France"), ("es", "Spain")]),
+]
+
+
+class WidgetsForm(Form):
+    """Every widget of Django and of the package."""
+
+    char = forms.CharField(label="Text", max_length=50, help_text="Up to 50 characters")
+    email = forms.EmailField()
+    password = forms.CharField(widget=forms.PasswordInput)
+    integer = forms.IntegerField(min_value=0, max_value=10, initial=3)
+    decimal = forms.DecimalField(max_digits=8, decimal_places=2, required=False)
+    float = forms.FloatField(required=False)
+    text = forms.CharField(widget=forms.Textarea, required=False)
+
+    date = forms.DateField(required=False)
+    time = forms.TimeField(required=False)
+    date_time = forms.DateTimeField(required=False)
+    split = forms.SplitDateTimeField(label="Date and time", required=False)
+    calendar = forms.DateField(widget=InlineCalendar, required=False)
+
+    select = forms.ChoiceField(choices=[("", "---------"), *COUNTRIES], required=False)
+    select_multiple = forms.MultipleChoiceField(
+        choices=COUNTRIES, required=False, initial=["kz"]
+    )
+    radio = forms.ChoiceField(choices=SIZES, widget=forms.RadioSelect, initial="M")
+    checkboxes = forms.MultipleChoiceField(
+        choices=SIZES, widget=forms.CheckboxSelectMultiple, required=False
+    )
+    boolean = forms.BooleanField(help_text="You have to agree")
+    null_boolean = forms.NullBooleanField(required=False)
+
+    file = forms.FileField(required=False)
+    html = forms.CharField(widget=TrixEditorWidget, required=False)
+    json = forms.JSONField(widget=JSONEditorWiget, required=False)
+
+    layout = Layout(
+        FieldSet(
+            "Text and numbers",
+            Row("char", "email", "password"),
+            Row("integer", "decimal", "float"),
+            "text",
+        ),
+        FieldSet(
+            "Dates",
+            Row("date", "time", "date_time"),
+            Row("split", "calendar"),
+        ),
+        FieldSet(
+            "Choices",
+            Row("select", "select_multiple"),
+            Row("radio", "checkboxes"),
+            Row("boolean", "null_boolean"),
+        ),
+        FieldSet("Files and rich text", "file", "html", "json"),
+    )
+
+
+class CheckoutForm(Form):
+    """Rows of different width."""
+
+    first_name = forms.CharField()
+    last_name = forms.CharField()
+    company = forms.CharField(required=False)
+    address = forms.CharField()
+    city = forms.CharField()
+    zip_code = forms.CharField(max_length=10)
+    country = forms.ChoiceField(choices=COUNTRIES)
+    delivery = forms.ChoiceField(
+        choices=[("courier", "Courier"), ("pickup", "Pick up at the store")],
+        widget=forms.RadioSelect,
+        initial="courier",
+    )
+
+    layout = Layout(
+        Row("first_name", "last_name"),
+        "company",
+        FieldSet(
+            "Shipping",
+            "address",
+            Row(
+                Span("city", desktop=5, tablet=4, mobile=4),
+                Span("zip_code", desktop=3, tablet=4, mobile=4),
+                Span("country", desktop=4, tablet=8, mobile=4),
+            ),
+            "delivery",
+        ),
+    )
+
+
+class ItemForm(Form):
+    product = forms.CharField()
+    price = forms.DecimalField(decimal_places=2, max_digits=8, initial=10)
+    quantity = forms.IntegerField(validators=[MinValueValidator(1)], initial=1)
+
+
+class OrderForm(Form):
+    """A formset inside of a form, the page counts the total."""
+
+    customer = forms.CharField()
+    items = FormSetField(
+        forms.formset_factory(ItemForm, extra=2, can_delete=True, max_num=5)
+    )
+    total = forms.DecimalField(
+        widget=TotalCounterWidget(expression="sum(items.price*items.quantity)", round=2)
+    )

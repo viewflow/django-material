@@ -7,10 +7,8 @@
 
 import random
 from datetime import datetime
-from urllib.parse import urljoin
 
 from django import forms
-from django.apps import apps
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import views, forms as auth_forms
@@ -18,14 +16,16 @@ from django.contrib.auth.decorators import user_passes_test
 from django.core.cache import cache
 from django.core.cache.utils import make_template_fragment_key
 from django.core.files.storage import default_storage
-from django.db import models
+from django.template.defaultfilters import filesizeformat
 from django.urls import path
 from django.utils.decorators import method_decorator
 from django.views import generic
 from django.utils.translation import gettext_lazy as _
 
 from material.urls import Viewset
-from material.utils import viewprop
+from material.utils import get_object_data, viewprop
+
+MAX_AVATAR_SIZE = 5 * 1024 * 1024  # 5 MB
 
 
 class AuthenticationForm(auth_forms.AuthenticationForm):
@@ -35,7 +35,9 @@ class AuthenticationForm(auth_forms.AuthenticationForm):
         self.fields["username"].widget = forms.TextInput(
             attrs={"autofocus": True, "leading-icon": "account_box"},
         )
-        self.fields["password"].widget = forms.PasswordInput(attrs={"leading-icon": "lock"})
+        self.fields["password"].widget = forms.PasswordInput(
+            attrs={"leading-icon": "lock"}
+        )
 
 
 @method_decorator(user_passes_test(lambda u: u.is_authenticated), name="dispatch")
@@ -43,37 +45,39 @@ class ProfileView(generic.DetailView):
     template_name = "registration/profile.html"
 
     def get_object_data(self):
-        for field in self.object._meta.fields:
-            if field.name in ["password"]:
-                continue
-            if isinstance(field, models.AutoField):
-                continue
-            elif field.auto_created:
-                continue
-            else:
-                choice_display_attr = "get_{}_display".format(field.name)
-            if hasattr(self.object, choice_display_attr):
-                value = getattr(self.object, choice_display_attr)()
-            else:
-                value = getattr(self.object, field.name)
-
-            if value is not None:
-                yield (field, field.verbose_name.capitalize(), value)
+        return get_object_data(self.object)
 
     def get_object(self):
         return self.request.user
 
     def post(self, request, *args, **kwargs):
         class AvatarForm(forms.Form):
-            avatar = forms.FileField(required=True)
+            avatar = forms.ImageField(required=True)
+
+            def clean_avatar(self):
+                avatar = self.cleaned_data["avatar"]
+                if avatar.size > MAX_AVATAR_SIZE:
+                    raise forms.ValidationError(
+                        _(
+                            "Avatar file is too large (%(size)s). "
+                            "Max size is %(max_size)s."
+                        )
+                        % {
+                            "size": filesizeformat(avatar.size),
+                            "max_size": filesizeformat(MAX_AVATAR_SIZE),
+                        }
+                    )
+                return avatar
 
         form = AvatarForm(request.POST, request.FILES)
         if form.is_valid():
             file_name = "avatars/{}.png".format(request.user.pk)
             if default_storage.exists(file_name):
                 default_storage.delete(file_name)
-            default_storage.save(file_name, form.cleaned_data["avatar"], max_length=512 * 1024)
-            key = make_template_fragment_key("django-viewflow-avatar", [request.user.pk])
+            default_storage.save(file_name, form.cleaned_data["avatar"])
+            key = make_template_fragment_key(
+                "django-material-avatar", [request.user.pk]
+            )
             cache.delete(key)
             messages.add_message(
                 self.request,
@@ -86,16 +90,24 @@ class ProfileView(generic.DetailView):
                 f"{field}: " + "".join(error["message"] for error in errors)
                 for field, errors in form.errors.get_json_data(escape_html=True).items()
             )
-            messages.add_message(self.request, messages.ERROR, message, fail_silently=True)
+            messages.add_message(
+                self.request, messages.ERROR, message, fail_silently=True
+            )
         return self.get(request, *args, **kwargs)
 
 
 def get_user_avatar_url(user):
-    """Lookup for user avatar, on the media files."""
+    """
+    Lookup for user avatar, on the media files.
 
-    key = make_template_fragment_key("django-viewflow-avatar", [user.pk])
+    Without one it's an empty string, the page shows the initials.
+    """
+
+    key = make_template_fragment_key("django-material-avatar", [user.pk])
     url = cache.get(key)
-    if url is not None and "LocMemCache" not in settings.CACHES.get("default", {}).get("BACKEND"):
+    if url is not None and "LocMemCache" not in settings.CACHES.get("default", {}).get(
+        "BACKEND"
+    ):
         return url
 
     file_name = "avatars/{}.png".format(user.pk)
@@ -104,14 +116,11 @@ def get_user_avatar_url(user):
             modified = default_storage.get_modified_time(file_name)
         except NotImplementedError:
             modified = datetime.now()
-        url = default_storage.url(file_name) + "?timestamp={}".format(modified.timestamp())
+        url = default_storage.url(file_name) + "?timestamp={}".format(
+            modified.timestamp()
+        )
     else:
-        if apps.is_installed("django.contrib.staticfiles"):
-            from django.contrib.staticfiles.storage import staticfiles_storage
-
-            url = staticfiles_storage.url("viewflow/img/user.png")
-        else:
-            url = urljoin(settings.STATIC_URL, "viewflow/img/user.png")
+        url = ""
 
     cache.set(key, url)
     return url
@@ -244,7 +253,9 @@ class AuthViewset(Viewset):
         :return: URL pattern for the password change view.
         """
         if self.allow_password_change:
-            return path("password_change/", self.pass_change_view, name="password_change")
+            return path(
+                "password_change/", self.pass_change_view, name="password_change"
+            )
 
     """
     Password Change Done
@@ -267,7 +278,9 @@ class AuthViewset(Viewset):
 
         :return: Configured password change done view class.
         """
-        return self.pass_change_done_view_class.as_view(**self.get_pass_change_done_view_kwargs())
+        return self.pass_change_done_view_class.as_view(
+            **self.get_pass_change_done_view_kwargs()
+        )
 
     @property
     def pass_change_done_path(self):
@@ -337,7 +350,9 @@ class AuthViewset(Viewset):
 
         :return: Configured password reset request done view class.
         """
-        return self.pass_reset_done_view_class.as_view(**self.get_pass_reset_done_view_kwargs())
+        return self.pass_reset_done_view_class.as_view(
+            **self.get_pass_reset_done_view_kwargs()
+        )
 
     @property
     def pass_reset_done_path(self):
@@ -470,7 +485,7 @@ class AuthViewset(Viewset):
 
     def get_allauth_providers(self):
         try:
-            from allauth.socialaccount import providers  # type: ignore
+            from allauth.socialaccount import providers
 
             return providers.registry.get_class_list()
         except ImportError:

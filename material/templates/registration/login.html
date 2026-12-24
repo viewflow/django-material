@@ -1,0 +1,21 @@
+{% extends 'material/base_lockscreen.html' %}
+{% load i18n material %}
+
+{% block title %}{% trans 'Log in' %} - {{ block.super }}{% endblock %}
+{% block lockscreen-content-icon %}account_circle{% endblock %}
+{% block lockscreen-sidebar-header-title %}{% trans 'Log in' %}{% endblock %}
+
+{% block lockscreen-sidebar-content %}
+  <form method="post" data-turbo="false">
+    {% csrf_token %}
+    {% render form %}
+    <div class="mf-actions">
+      <material-button>{% trans 'Log in' %}</material-button>
+      {% url 'password_reset' as reset_url %}{% if reset_url %}<material-button variant="text" href="{{ reset_url }}">{% trans 'Reset password' %}</material-button>{% endif %}
+    </div>
+  </form>
+{% endblock %}
+
+{% block lockscreen-sidebar-footer %}{% block lockscreen-sidebar-socialaccount %}
+  {% if viewset.get_allauth_providers %}{% include 'registration/provider_list.html' with process='login' %}{% endif %}
+{% endblock %}{% endblock %}

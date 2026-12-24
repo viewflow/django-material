@@ -1,0 +1,10 @@
+{% load i18n material %}
+<material-side-sheet id="filter" variant="adaptive" headline="{% trans 'Filter' %}"{% if view.filterset.form.has_changed %} data-active{% endif %}>
+  <form id="filter-form" method="get">
+    {% render view.filterset.form %}
+    {% if view.get_search_term %}<input type="hidden" name="_search" value="{{ view.get_search_term }}">{% endif %}
+    {% if request.GET|list_order:view %}<input type="hidden" name="{{ view.ordering_kwarg }}" value="{{ request.GET|list_order:view }}">{% endif %}
+  </form>
+  <material-button slot="actions" form="filter-form">{% trans 'Filter' %}</material-button>
+  <material-button slot="actions" variant="text" href="{{ request.path }}">{% trans 'Reset' %}</material-button>
+</material-side-sheet>

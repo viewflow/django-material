@@ -1,0 +1,26 @@
+{% extends 'material/base_page.html' %}
+{% load i18n material %}
+
+{% block title %}{% trans 'Profile' %} - {{ block.super }}{% endblock %}
+{% block page-title %}{% trans 'Profile' %}{% endblock %}
+
+{% block content %}
+  <div class="mf-profile">
+    {% block profile-avatar %}<form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <material-avatar size="xl" src="{{ request.user|user_avatar_url }}" name="{{ request.user.get_full_name|default:request.user.get_username }}"></material-avatar>
+      <label class="mf-avatar-upload"><input type="file" name="avatar" accept="image/*"><span class="material-symbols-outlined" aria-hidden="true">photo_camera</span> {% trans 'Change' %}</label>
+    </form>{% endblock %}
+    <div>
+      <h2>{% block form-header-title %}{{ request.user.get_full_name|default:request.user.get_username }}{% endblock %}</h2>
+      {% block form-header-subtitle %}{{ request.user.email }}{% endblock %}
+    </div>
+  </div>
+  <dl class="mf-details mf-narrow">
+    {% for field, field_name, value in view.get_object_data %}<div><dt>{{ field_name }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+  </dl>
+  <div class="mf-actions">
+    {% url 'profile_edit' as profile_edit_url %}{% if profile_edit_url %}<material-button href="{{ profile_edit_url }}">{% trans 'Edit' %}</material-button>{% endif %}
+    {% url 'password_change' as password_change_url %}{% if password_change_url %}<material-button variant="outlined" href="{{ password_change_url }}">{% trans 'Change password' %}</material-button>{% endif %}
+  </div>
+{% endblock content %}

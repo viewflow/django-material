@@ -6,16 +6,20 @@
 # which is part of this source code package.
 
 import re
-from collections.abc import Iterator
-from typing import Any
+from typing import Any, Iterator, List, Optional, Tuple, Type
 
 from django.contrib import auth
 from django.db import models
+from django.utils.html import format_html
+from django.utils.safestring import mark_safe
+from django.utils.translation import gettext_lazy as _
 
-__all__ = ("has_object_perm", "viewprop", "DEFAULT", "first_not_default", "DEFAULT")
+__all__ = ("has_object_perm", "viewprop", "DEFAULT", "Icon", "first_not_default")
 
 
 class MARKER:
+    """A named value that can't be mixed up with real data."""
+
     def __init__(self, marker: str):
         self.marker = marker
 
@@ -25,11 +29,8 @@ class MARKER:
     def __repr__(self):
         return self.marker
 
-    def __lt__(self, other) -> bool:
-        return self.marker < str(other)
 
-
-DEFAULT = MARKER("DEFAULT")
+DEFAULT: Any = MARKER("DEFAULT")
 
 
 def first_not_default(*args):
@@ -52,7 +53,9 @@ def camel_case_to_underscore(name):
     For example, 'SomeString' becomes 'some_string'.
     """
 
-    return re.sub("([a-z0-9])([A-Z])", r"\1_\2", re.sub("(.)([A-Z][a-z]+)", r"\1_\2", name)).lower()
+    return re.sub(
+        "([a-z0-9])([A-Z])", r"\1_\2", re.sub("(.)([A-Z][a-z]+)", r"\1_\2", name)
+    ).lower()
 
 
 def camel_case_to_title(name):
@@ -72,9 +75,7 @@ def has_object_perm(user, short_perm_name, model, obj=None):
     object is provided, and user has no model-wide permission, check if the user
     has the permission for that specific object instance.
     """
-    perm_name = (
-        f"{model._meta.app_label}.{auth.get_permission_codename(short_perm_name, model._meta)}"
-    )
+    perm_name = f"{model._meta.app_label}.{auth.get_permission_codename(short_perm_name, model._meta)}"
     has_perm = user.has_perm(perm_name)
     if not has_perm and obj is not None:
         has_perm = user.has_perm(perm_name, obj=obj)
@@ -93,7 +94,7 @@ def strip_suffixes(word, suffixes):
     return word
 
 
-class viewprop:  # noqa: N801
+class viewprop:
     """
     A property that can be overridden.
 
@@ -103,10 +104,10 @@ class viewprop:  # noqa: N801
     """
 
     def __init__(self, func: Any):
-        self.__doc__ = func.__doc__
+        self.__doc__ = getattr(func, "__doc__")
         self.fget = func
 
-    def __get__(self, obj: Any | None, objtype: type[Any] | None = None) -> Any:
+    def __get__(self, obj: Optional[Any], objtype: Optional[Type[Any]] = None) -> Any:
         if obj is None:
             return self
         if self.fget.__name__ not in obj.__dict__:
@@ -117,10 +118,47 @@ class viewprop:  # noqa: N801
         obj.__dict__[self.fget.__name__] = value
 
     def __repr__(self) -> str:
-        return f"<view_property func={self.fget}>"
+        return "<view_property func={}>".format(self.fget)
 
 
-def get_object_data(obj: models.Model) -> Iterator[tuple[models.Field, str, Any]]:
+class Icon:
+    """
+    A Material Symbols icon, https://fonts.google.com/icons
+
+    Attributes:
+    -----------
+    icon_name : str
+        The name of the icon to use.
+    class_ : str, optional
+        The CSS class to apply to the icon element.
+    label : str, optional
+        What the icon says, for screen readers. An icon next to a text needs none.
+    """
+
+    def __init__(
+        self,
+        icon_name: str,
+        class_: Optional[str] = None,
+        label: Optional[str] = None,
+    ):
+        self.icon_name = icon_name
+        self.class_ = class_ or ""
+        self.label = label
+
+    def __str__(self) -> str:
+        return format_html(
+            '<span class="{}" {}>{}</span>',
+            f"material-symbols-outlined {self.class_}".strip(),
+            (
+                format_html('role="img" aria-label="{}"', self.label)
+                if self.label
+                else mark_safe('aria-hidden="true"')
+            ),
+            self.icon_name,
+        )
+
+
+def get_object_data(obj: models.Model) -> Iterator[Tuple[models.Field, str, Any]]:
     """
     List of object fields to display. Choice fields values are expanded to
     readable choice label.
@@ -129,24 +167,39 @@ def get_object_data(obj: models.Model) -> Iterator[tuple[models.Field, str, Any]
     object.
 
     """
+    # imported here, the module is loaded before the app registry is ready
+    from django.contrib.auth.base_user import AbstractBaseUser
+
     for field in obj._meta.fields:
-        if isinstance(field, models.AutoField) or field.auto_created:
+        if isinstance(field, models.AutoField):
+            continue
+        elif field.auto_created:
+            continue
+        elif isinstance(obj, AbstractBaseUser) and field.name == "password":
+            # never display a password hash
             continue
         else:
-            choice_display_attr = f"get_{field.name}_display"
+            choice_display_attr = "get_{}_display".format(field.name)
         if hasattr(obj, choice_display_attr):
             value = getattr(obj, choice_display_attr)()
         else:
             value = getattr(obj, field.name)
 
+        if value is True:
+            value = Icon("check", label=_("Yes"))
+        elif value is False:
+            value = Icon("close", label=_("No"))
+
         if value is not None:
             yield (field, field.verbose_name.capitalize(), value)
 
 
-PATH_PARAMETER_COMPONENT_RE = re.compile(r"<(?:(?P<converter>[^>:]+):)?(?P<parameter>[^>]+)>")
+PATH_PARAMETER_COMPONENT_RE = re.compile(
+    r"<(?:(?P<converter>[^>:]+):)?(?P<parameter>[^>]+)>"
+)
 
 
-def list_path_components(route: str) -> list[str]:
+def list_path_components(route: str) -> List[str]:
     """
     Extract keyword arguments from a Django path expression, which are used as
     input parameters for a view function.

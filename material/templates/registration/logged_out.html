@@ -1,0 +1,12 @@
+{% extends 'material/base_lockscreen.html' %}
+{% load i18n %}
+
+{% block title %}{% trans 'Log out' %} - {{ block.super }}{% endblock %}
+{% block lockscreen-content-icon %}waving_hand{% endblock %}
+{% block lockscreen-sidebar-header-title %}{% trans 'Log out' %}{% endblock %}
+
+{% block lockscreen-sidebar-content %}<p>{% trans 'Thanks for spending some quality time with the web site today.' %}</p>{% endblock %}
+
+{% block lockscreen-sidebar-footer %}
+  {% url 'login' as login_url %}{% if login_url %}<material-button href="{{ login_url }}">{% trans 'Log in again' %}</material-button>{% endif %}
+{% endblock %}

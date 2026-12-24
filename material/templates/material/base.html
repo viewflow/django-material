@@ -1,31 +1,20 @@
-{% load i18n static %}<!DOCTYPE html>
-{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as LANGUAGE_BIDI %}
-<html lang="{{ LANGUAGE_CODE|default:"en-us" }}" {% if LANGUAGE_BIDI %}dir="rtl"{% endif %} class="{% block html_class %}min-h-full w-full scroll-smooth [scrollbar-gutter:stable]{% endblock %}">
-  {% with site=request.resolver_match.site app=request.resolver_match.app viewset=request.resolver_match.viewset %}
-    <head>
-      <meta charset="UTF-8">
-      <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      {% block meta_tags %}{% endblock %}
-      {% block favicon %}<link rel="icon" href="{% static 'material/img/favicon.png' %}" type="image/png" />{% endblock %}
-      <title>{% block title %}{{ site.title|default:"Django Material" }}{% endblock %}</title>
-      {% block css %}
-      <link rel="stylesheet" href="{% static 'material/fonts/roboto/fonts.css' %}">
-      <link rel="stylesheet" href="{% static 'material/fonts/material-symbols/index.css' %}">
-      <link rel="stylesheet" href="{% static 'material/css/unpoly.min.css' %}">
-      <link rel="stylesheet" href="{% static 'material/css/material.css' %}">
-      {% block layout_css %}<link rel="stylesheet" href="{% static 'material/css/layout.css' %}">{% endblock layout_css %}
-      {% endblock css %}
-      {% block js %}
-        {% url 'javascript-catalog' as javascript_catalog_url %}{% if javascript_catalog_url %}<script type="text/javascript" src="{{ javascript_catalog_url }}"></script>{% endif %}
-        <script type="text/javascript" src="{% static 'material/js/unpoly.js' %}"></script>
-        <script type="text/javascript" src="{% static 'material/js/material.js' %}"></script>
-        {% if debug %}<script type="text/javascript" src="{% static 'material/js/debug-toolbar-unpoly.js' %}"></script>{% endif %}
-      {% endblock js %}
-      {% block extrahead %}{% endblock %}
-    </head>
-    <body class="{% block body_class %}h-full min-h-full w-full bg-background m-0 p-0 font-sans text-on-background max-md:nav-open:overflow-x-hidden flex rtl:flex-row-reverse{% endblock %}">
-      {% block body %}{% endblock %}
-      {% block extrabody %}{% endblock extrabody %}
-    </body>
-  {% endwith %}
+{% load i18n static %}{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as LANGUAGE_BIDI %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'en' }}"{% if LANGUAGE_BIDI %} dir="rtl"{% endif %} class="{% block theme-class %}{% endblock %}">
+{% with site=request.resolver_match.site app=request.resolver_match.app viewset=request.resolver_match.viewset %}
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% block turbo-cache-control %}<meta name="turbo-cache-control" content="no-cache">{% endblock %}
+  <title>{% block title %}{% if view.object.pk %}{{ view.object }} - {% elif viewset.title %}{{ viewset.title }} - {% endif %}{{ site.title|default:'Django Material' }}{% endblock %}</title>
+  {% block favicon %}<link rel="icon" href="{% static 'material/img/favicon.png' %}" type="image/png">{% endblock %}
+  {% block css %}{% include 'material/includes/css.html' %}{% endblock css %}
+  {% block theme %}{% if site.theme_css %}<style>{{ site.theme_css }}</style>{% endif %}{% endblock theme %}
+  {% block js %}{% include 'material/includes/js.html' %}{% endblock js %}
+  {% block extrahead %}{% endblock %}
+</head>
+<body>
+  {% block body %}{% endblock %}
+  {% block snackbar %}{% include 'material/includes/snackbar.html' %}{% endblock %}
+</body>
+{% endwith %}
 </html>

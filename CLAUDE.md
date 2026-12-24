@@ -1,27 +1,53 @@
 # Development Guidelines for Django Material
 
-## Build & Development Commands
-- `npm run build:css`: Build CSS files from TailwindCSS
-- `npm run build:js`: Bundle JavaScript with esbuild
-- `npm run dev`: Start development server with file watching
-- `npm run test`: Run Django tests
-- `npm run lint`: Run pyright type checking
-- `npm run format`: Format code with ruff and black
-- `npm run provision`: Setup project on a new server
-- `npm run deploy`: Update project on an existing server
-- Use `uv` instead of pip for Python package management
-- To run python tests for a specific module use: `nom run test path.to.module`
+CRUD pages for Django on the web components of the sibling project `../material`
+(npm `advanced-material-web`). Viewflow will use this package for its interface,
+so names and template blocks stay the same as in viewflow.
 
-## Code Style
-- Use TailwindCSS for components
-- Follow Google style docstrings for Python code
-- Follow Material Design 3 guidelines for component styling
-- Use uv to run python
-- Component-specific styling guidelines are in `material/templates/cotton/CLAUDE.md`
+## Commands
 
-## Django-Cotton Component System
+Use `uv` for Python packages.
 
-Detailed component development guidelines are documented in `material/templates/cotton/CLAUDE.md`.
+- `uv run manage.py runserver`: the demo, user `admin` / `admin` after
+  `migrate` and `loaddata users atlas`
+- `uv run manage.py test --settings=tests.settings`: all tests, about a second
+- `uv run black material tests demo` and `uv run ruff check material tests demo`
+- `uv build`: the package. There is no frontend build.
+
+## Structure
+
+- `material/urls`: `Site` > `Application` > viewsets, the menu comes from them
+- `material/views`: list, create, update, detail, delete, bulk actions
+- `material/forms`: layouts, fields and widgets. `renderers.py` turns a Django
+  widget into a `material-*` tag
+- `material/templates/material`: three base templates and the pages. Keep them
+  compact, keep the names of the blocks
+- `material/static/material/css/django-material.css`: the page layout, classes
+  start with `mf-`
+- `material/static/material/js/django-material.js`: everything that the
+  components and Turbo don't do. Plain JavaScript, no build
+- `material/theme.py`: Google's colour scheme from `Site.primary_color`
+- `demo/`: the example site, `tests/test_demo.py` opens all its pages
+
+## Look
+
+- Follow Google's Material 3 Expressive exactly, take sizes, states and motion
+  from the components. No second look, no own shapes or fonts
+- Fix a component in `../material`, not here with CSS
+
+## Files that come from elsewhere
+
+- From `../material`: `cdn/material.min.js`, `css/material.css` and
+  `css/theme.css`. Copy them over after a release of the library, change nothing
+- `js/turbo.js` is Turbo 7.3.0
+
+## Translations
+
+- Texts of the pages: in `material/` run `django-admin makemessages --all
+  --no-location --no-obsolete --ignore=static`, translate, then
+  `django-admin compilemessages`. Commit the `.mo` files too
+- `djangojs.po` has the texts of `django-material.js` and of the components.
+  `makemessages` can't read the minified library, so add new ones by hand
 
 ## Comment Guidelines
 - Module docstrings: 1-2 lines explaining core purpose/function
@@ -30,17 +56,6 @@ Detailed component development guidelines are documented in `material/templates/
 - Inline comments: Only for non-obvious code or key functionality
 - Use concise language, avoid excessive verbosity
 - For form renderers, document template context variables
-
-## Project Structure
-- Place components in material/templates/cotton/{component_type}/
-- Demo code in demo/ directory:
-  - demo/templates/demo/index.html - Main landing page
-  - Dedicated pages for each component category (buttons.html, cards.html, etc.)
-  - Each demo page should have consistent navigation
-- Component development guidelines are in `material/templates/cotton/CLAUDE.md`
-
-## Component Design & Naming
-- Component design principles and naming conventions are detailed in `material/templates/cotton/CLAUDE.md`
 
 ## Git Workflow
 - To commit, always use this exact format with `--author` flag:
@@ -52,5 +67,3 @@ Detailed component development guidelines are documented in `material/templates/
   - This is required for GitHub to properly attribute commits to Claude
   - DO NOT use Co-Authored-By trailers instead of `--author`, as they don't change the commit author
 - All feature/fix commits should be done under Claude's name
-- Run `npm run build:css` before committing CSS changes
-- Update _dumb.html component when using new implicit {{ color }} class names in components

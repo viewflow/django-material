@@ -13,16 +13,14 @@ class InlineCalendar(widgets.DateInput):
     """
     InlineCalendar: A full-sized month calendar widget for Django forms.
 
-    See the demo at: https://demo.viewflow.io/widget/inlinecalendar/
-
     Attributes:
-        format (str): Date format for the widget. Default is "%d.%m.%Y".
+        format (str): Date format for the widget.
 
     Usage:
 
     .. code-block:: python
 
-        from viewflow.forms import InlineCalendar
+        from material.forms import InlineCalendar
 
         class InlineCalendarForm(forms.Form):
             start_date = forms.DateField(
@@ -36,7 +34,7 @@ class InlineCalendar(widgets.DateInput):
 
 
 class FormWidget(forms.Widget):
-    template_name = "viewflow/formfield.html"
+    template_name = "material/formfield.html"
     value_context_name = "form"
 
     def format_value(self, value):
@@ -44,7 +42,7 @@ class FormWidget(forms.Widget):
 
 
 class FormSetWidget(forms.Widget):
-    template_name = "viewflow/formsetfield.html"
+    template_name = "material/formsetfield.html"
     value_context_name = "formset"
 
     def format_value(self, value):
@@ -60,16 +58,12 @@ class AjaxModelSelect(forms.TextInput):
             For example, `lookups=['name__istartswith']` will provide suggestions where
             the `name` starts with the entered query.
 
-    See the demo at: https://demo.viewflow.io/atlas/city/add/
-
-    Demo source code `CRUD101::Atlas <https://github.com/viewflow/cookbook/blob/main/crud101/atlas/viewset.py>`_
-
     Usage:
         To integrate `AjaxModelSelect` in a Django form:
 
         .. code-block:: python
 
-            from viewflow.forms import InlineCalendar
+            from material.forms import AjaxModelSelect
 
             class AddressForm(ModelForm):
                 class Meta:
@@ -79,36 +73,26 @@ class AjaxModelSelect(forms.TextInput):
                         'country': AjaxModelSelect(lookups=['name__istartswith'])
                     }
 
-    AJAX Integration:
-        To fetch suggestions, an OPTIONS request is made to the form's URL with an additional
-        `X-Request-Autocomplete` HTTP header.
-
-        .. code-block:: python
-
-            if request.method == "OPTIONS" and "HTTP_X_REQUEST_AUTOCOMPLETE" in request.META:
-                query = request.META.get("HTTP_X_REQUEST_AUTOCOMPLETE")
-                options = QueryDict(query, encoding=self.request.encoding)
-                field_name = options.get("field", "")
-                query = options.get("query")
-                ...
-
-        The server should return a JSON response structured as:
+    How it works:
+        The field asks the URL of the page it is on:
+        `?_autocomplete=<field name>&q=<text>`. The answer is
 
         .. code-block:: json
 
             {
-                "suggestions": [
-                    { "value": "Chicago Blackhawks", "data": { "id": 1 } },
-                    { "value": "Chicago Bulls", "data": { "id": 2 } }
+                "results": [
+                    { "value": "1", "label": "Chicago Blackhawks" },
+                    { "value": "2", "label": "Chicago Bulls" }
                 ]
             }
 
     Utility Mixin:
-        To simplify the integration, use the built-in `FormAjaxCompleteMixin`:
+        The create and edit pages of a viewset can answer. For your own view, use
+        `FormAjaxCompleteMixin`:
 
         .. code-block:: python
 
-            from viewflow.forms import FormAjaxCompleteMixin
+            from material.forms import FormAjaxCompleteMixin
 
             class UpdateAddressView(FormAjaxCompleteMixin, generic.UpdateView):
                 form_class = AddressForm
@@ -145,11 +129,9 @@ class AjaxMultipleModelSelect(forms.TextInput):
                     help_text="default",
                 )
 
-    Demo source code `CRUD101::Atlas <https://github.com/viewflow/cookbook/blob/main/crud101/atlas/viewset.py>`_
-
     See Also:
         For a similar widget focused on singular model choice, refer to:
-        :class:`viewflow.form.widgets.AjaxModelSelect`.
+        :class:`material.forms.AjaxModelSelect`.
     """
 
     def __init__(self, *args, **kwargs):
@@ -160,7 +142,7 @@ class AjaxMultipleModelSelect(forms.TextInput):
 
     def value_from_datadict(self, data, files, name):
         try:
-            getter = data.getlist  # type: ignore
+            getter = data.getlist
         except AttributeError:
             getter = data.get
         return getter(name)
@@ -168,32 +150,22 @@ class AjaxMultipleModelSelect(forms.TextInput):
 
 class TrixEditorWidget(forms.TextInput):
     """
-    WYSIWYG editor widget based on the Trix editor.
-
-    See a demo: https://demo.viewflow.io/review/review/add/
+    WYSIWYG editor widget. The value is HTML: clean it on the server before you
+    show it to other people.
 
     Usage:
         .. code-block:: python
 
-            from viewflow.forms import TrixEditorWidget
-            from viewflow.views import CreateModelView
+            from material.forms import TrixEditorWidget
+            from material.views import CreateModelView
 
             class AddReviewView(CreateModelView):
                 fields = ["title", "text"]
                 form_widgets = {"text": TrixEditorWidget}
-
-    .. seealso::
-        https://trix-editor.org/
     """
 
     def __init__(self, options=None, *args, **kwargs):
         super().__init__(*args, **kwargs)
-
-    class Media:
-        js = [
-            "viewflow/js/trix.js",
-        ]
-        css = {"all": ("viewflow/css/trix.css",)}
 
 
 class DependentModelSelect(forms.Select):
@@ -222,41 +194,22 @@ class DependentModelSelect(forms.Select):
                     )
                 }
 
-    Demo source code `CRUD101::Atlas <https://github.com/viewflow/cookbook/blob/main/crud101/atlas/viewset.py>`_
-
-    AJAX Integration:
-        Choices are fetched via an OPTIONS request to the form's URL with the
-        additional `X-Request-Select-Options` HTTP header.
-
-        .. code-block:: python
-
-            if request.method == "OPTIONS" and "HTTP_X_REQUEST_SELECT_OPTIONS" in request.META:
-                query = request.META.get("HTTP_X_REQUEST_SELECT_OPTIONS")
-                options = QueryDict(query, encoding=self.request.encoding)
-                field_name = options.get("field", "")
-                query = options.get("query")
-                ...
-
-        The server should return a JSON response structured as:
-
-        .. code-block:: json
-
-            {
-                "data":  [
-                    {'name': "", "options": {"key1": "value1", "key2": "value2", ...}}
-                    {'name': "Option group", "options": {"key3": "value3", "key4": "value4", ...}}
-                ]
-            }
+    How it works:
+        A form has only the options for the current value of the other field. When
+        it changes, the field asks the URL of the page it is on:
+        `?_options=<field name>&value=<value>`. The answer is `material-option`
+        tags.
 
     Utility Mixin:
-        To simplify the integration, use the built-in `FormDependentSelectMixin`
+        The create and edit pages of a viewset can answer. For your own view, use
+        `FormDependentSelectMixin`:
 
         .. code-block:: python
 
-            from viewflow.forms import FormDependentSelectMixin
+            from material.forms import FormDependentSelectMixin
 
-            class SeeView(FormDependentSelectMixin, generic.UpdateView):
-                ...
+            class SeaView(FormDependentSelectMixin, generic.UpdateView):
+                form_class = SeaForm
     """
 
     def __init__(self, *args, **kwargs):
@@ -265,19 +218,10 @@ class DependentModelSelect(forms.Select):
         # TODO exclude_self option for queryset
 
         if not self.depends_on or self.queryset is None:
-            raise ValueError("DependentModelSelect need both depends_on and queryset been provided")
+            raise ValueError(
+                "DependentModelSelect need both depends_on and queryset been provided"
+            )
         super().__init__(*args, **kwargs)
-
-    def get_context(self, name, value, attrs):
-        context = super().get_context(name, value, attrs)
-
-        name_prefix = ""
-        if context["widget"]["name"].startswith("formset-"):
-            form_prefix = context["widget"]["name"].rsplit("-", 1)[0]
-            name_prefix = f"{form_prefix}-"
-        context["widget"]["attrs"]["parent"] = f"{name_prefix}{self.depends_on}"
-
-        return context
 
 
 class TotalCounterWidget(forms.TextInput):
@@ -296,15 +240,11 @@ class TotalCounterWidget(forms.TextInput):
         - expression (str): The arithmetic expression used to compute the total.
         - round (int, optional): The number of decimal places to round to, if any.
 
-    See a demo: https://demo.viewflow.io/workflow/flows/shipment/start/
-
-    Demo source code `Workflow101::Shipment <https://github.com/viewflow/cookbook/blob/main/workflow101/shipment/forms.py>`_
-
     Usage:
 
         .. code-block:: python
 
-            from viewflow.forms import TotalCounterWidget
+            from material.forms import TotalCounterWidget
 
             class ShipmentForm(ModelForm):
                 items = InlineFormSetField(
@@ -327,7 +267,7 @@ class TotalCounterWidget(forms.TextInput):
                             "h4",
                             text="Total:",
                             style="text-align:right",
-                            class_="mdc-typography",
+                            class_="md-typescale-title-medium",
                         ),
                         "total",
                     ),

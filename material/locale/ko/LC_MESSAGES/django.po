@@ -1,0 +1,324 @@
+# Copyright (C) 2023-2026 Mikhail Podgurskiy
+# This file is distributed under the same license as the django-material package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: django-material\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-24 11:06+0000\n"
+"PO-Revision-Date: 2026-12-24 11:06+0000\n"
+"Language: ko\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Administration"
+msgstr "관리"
+
+#, python-format
+msgid "Avatar file is too large (%(size)s). Max size is %(max_size)s."
+msgstr "아바타 파일이 너무 큽니다 (%(size)s). 최대 크기는 %(max_size)s입니다."
+
+msgid "Fantastic!"
+msgstr "환상적이에요!"
+
+msgid "That looks awesome!"
+msgstr "정말 멋져 보여요!"
+
+msgid "You are looking very well today!"
+msgstr "오늘 정말 좋아 보이세요!"
+
+msgid "I totally admire your spontaneity."
+msgstr "당신의 자연스러움에 감탄했어요."
+
+msgid "I like your new haircut."
+msgstr "새 헤어스타일이 마음에 들어요."
+
+msgid "What a beautiful costume!"
+msgstr "정말 아름다운 의상이네요!"
+
+msgid "You look very good in that suit"
+msgstr "그 정장이 정말 잘 어울려요"
+
+msgid "I love your style."
+msgstr "스타일이 정말 좋아요."
+
+msgid "I love your hair today"
+msgstr "오늘 머리가 정말 예뻐요"
+
+msgid "That color looks great on you!"
+msgstr "그 색이 정말 잘 어울려요!"
+
+msgid "Export"
+msgstr "내보내기"
+
+msgid "Import"
+msgstr "가져오기"
+
+msgid "Format"
+msgstr "형식"
+
+msgid "The file can't be read. Is it the right format?"
+msgstr "파일을 읽을 수 없습니다. 형식이 맞나요?"
+
+#, python-format
+msgid "Imported %(count)d rows."
+msgstr "%(count)d개 행을 가져왔습니다."
+
+msgid "Choose a file"
+msgstr "파일 선택"
+
+msgid "Clear"
+msgstr "지우기"
+
+msgid "Undo"
+msgstr "실행 취소"
+
+msgid "Download"
+msgstr "다운로드"
+
+msgid "YYYY"
+msgstr "YYYY"
+
+msgid "MM"
+msgstr "MM"
+
+msgid "DD"
+msgstr "DD"
+
+msgid "HH"
+msgstr "HH"
+
+msgid "SS"
+msgstr "SS"
+
+msgid "AM/PM"
+msgstr "AM/PM"
+
+msgid "Add"
+msgstr "추가"
+
+msgid "Bad Request"
+msgstr "잘못된 요청"
+
+msgid "View site"
+msgstr "사이트 보기"
+
+msgid "Access Forbidden"
+msgstr "접근 금지"
+
+msgid "You are not logged in"
+msgstr "로그인하지 않았습니다"
+
+#, python-format
+msgid "%(user)s have no rights to access this page"
+msgstr "%(user)s 사용자는 이 페이지에 접근할 권한이 없습니다"
+
+msgid "Log in"
+msgstr "로그인"
+
+msgid "Log in as another user"
+msgstr "다른 사용자로 로그인"
+
+msgid "Page not found"
+msgstr "페이지를 찾을 수 없습니다"
+
+msgid "We're sorry, but the requested page could not be found."
+msgstr "죄송합니다. 요청하신 페이지를 찾을 수 없습니다."
+
+msgid "Server error"
+msgstr "서버 오류"
+
+msgid ""
+"There's been an error. It's been reported to the site administrators via "
+"email and should be fixed shortly. Thanks for your patience."
+msgstr ""
+"오류가 발생했습니다. 사이트 관리자에게 이메일로 보고되었으며 곧 수정될 것입니"
+"다. 기다려 주셔서 감사합니다."
+
+msgid "Next"
+msgstr "다음"
+
+msgid "Submit"
+msgstr "제출"
+
+msgid "prev step"
+msgstr "이전 단계"
+
+msgid "first step"
+msgstr "첫 단계"
+
+msgid "Main menu"
+msgstr "주 메뉴"
+
+msgid "Toggle navigation"
+msgstr "내비게이션 표시 전환"
+
+msgid "Search"
+msgstr "검색"
+
+msgid "Profile"
+msgstr "프로필"
+
+msgid "Log out"
+msgstr "로그아웃"
+
+msgid "All objects will be exported."
+msgstr "모든 객체를 내보냅니다."
+
+#, python-format
+msgid "%(objects_count)s object will be exported."
+msgid_plural "%(objects_count)s objects will be exported."
+msgstr[0] "객체 %(objects_count)s개를 내보냅니다."
+
+msgid "Cancel"
+msgstr "취소"
+
+msgid "Back"
+msgstr "뒤로"
+
+msgid "Selected objects"
+msgstr "선택한 객체"
+
+msgid "Clear selection"
+msgstr "선택 해제"
+
+msgid "Select all"
+msgstr "모두 선택"
+
+msgid "Filter"
+msgstr "필터"
+
+msgid "Reset"
+msgstr "초기화"
+
+#, python-format
+msgid "%(start)s–%(end)s of %(total)s"
+msgstr "%(total)s개 중 %(start)s–%(end)s"
+
+msgid "Applications"
+msgstr "애플리케이션"
+
+msgid "Actions"
+msgstr "작업"
+
+msgid "Delete"
+msgstr "삭제"
+
+#, python-format
+msgid ""
+"\"%(escaped_object)s\" and all of the following related items will be deleted"
+msgstr "\"%(escaped_object)s\" 및 다음의 관련 항목이 모두 삭제됩니다"
+
+msgid "All objects will be deleted together with everything related to them."
+msgstr "모든 객체와 관련된 모든 항목이 삭제됩니다."
+
+#, python-format
+msgid ""
+"%(objects_count)s object will be deleted together with everything related to "
+"it."
+msgid_plural ""
+"%(objects_count)s objects will be deleted together with everything related "
+"to them."
+msgstr[0] "객체 %(objects_count)s개와 관련된 모든 항목이 삭제됩니다."
+
+msgid "Change"
+msgstr "변경"
+
+msgid "New"
+msgstr "새로 만들기"
+
+msgid "Save"
+msgstr "저장"
+
+msgid "Nothing found"
+msgstr "검색 결과가 없습니다"
+
+msgid "Thanks for spending some quality time with the web site today."
+msgstr "오늘 사이트에서 시간을 보내 주셔서 감사합니다."
+
+msgid "Log in again"
+msgstr "다시 로그인"
+
+msgid "Reset password"
+msgstr "비밀번호 재설정"
+
+msgid "Your password was changed."
+msgstr "비밀번호가 변경되었습니다."
+
+msgid "Your password has been set.  You may go ahead and log in now."
+msgstr "비밀번호가 설정되었습니다. 이제 로그인할 수 있습니다."
+
+msgid ""
+"Please enter your new password twice so we can verify you typed it in "
+"correctly."
+msgstr ""
+"올바르게 입력했는지 확인할 수 있도록 새 비밀번호를 두 번 입력해 주세요."
+
+msgid "Change my password"
+msgstr "내 비밀번호 변경"
+
+msgid ""
+"The password reset link was invalid, possibly because it has already been "
+"used.  Please request a new password reset."
+msgstr ""
+"비밀번호 재설정 링크가 유효하지 않습니다. 이미 사용된 링크일 수 있습니다. 비"
+"밀번호 재설정을 다시 요청해 주세요."
+
+msgid ""
+"We’ve emailed you instructions for setting your password, if an account "
+"exists with the email you entered. You should receive them shortly."
+msgstr ""
+"입력하신 이메일로 등록된 계정이 있으면 비밀번호 설정 안내를 보내 드렸습니다. "
+"곧 도착할 것입니다."
+
+msgid ""
+"If you don’t receive an email, please make sure you’ve entered the address "
+"you registered with, and check your spam folder."
+msgstr ""
+"이메일을 받지 못했다면 가입할 때 사용한 주소를 입력했는지 확인하고 스팸함도 "
+"확인해 주세요."
+
+msgid ""
+"Forgotten your password? Enter your email address below, and we’ll email "
+"instructions for setting a new one."
+msgstr ""
+"비밀번호를 잊으셨나요? 아래에 이메일 주소를 입력하시면 새 비밀번호를 설정하"
+"는 방법을 보내 드립니다."
+
+msgid "Edit"
+msgstr "편집"
+
+msgid "Change password"
+msgstr "비밀번호 변경"
+
+msgid "Add new"
+msgstr "새로 추가"
+
+msgid "Yes"
+msgstr "예"
+
+msgid "No"
+msgstr "아니요"
+
+msgid "No objects selected"
+msgstr "선택한 객체가 없습니다"
+
+msgid "The objects were deleted successfully."
+msgstr "객체가 삭제되었습니다."
+
+msgid "View"
+msgstr "보기"
+
+#, python-brace-format
+msgid "The {obj} was added successfully. {link}"
+msgstr "{obj}이(가) 추가되었습니다. {link}"
+
+#, python-brace-format
+msgid "The {obj} was deleted successfully."
+msgstr "{obj}이(가) 삭제되었습니다."
+
+#, python-brace-format
+msgid "The {obj} was changed successfully. {link}"
+msgstr "{obj}이(가) 변경되었습니다. {link}"

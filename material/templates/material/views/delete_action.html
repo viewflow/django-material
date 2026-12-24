@@ -1,0 +1,24 @@
+{% extends 'material/views/form.html' %}
+{% load i18n material %}
+
+{% block form-header-title %}{{ view.model|verbose_name_plural|capfirst }}{% endblock %}
+{% block form-header-menu %}{% endblock %}
+
+{% block breadcrumbs_items %}
+  <a href="{% current_viewset_reverse viewset 'list' %}">{{ view.model|verbose_name_plural|capfirst }}</a>
+  <span>{% trans 'Delete' %}</span>
+{% endblock %}
+
+{% block form-fields %}
+  {% render form %}
+  <p>
+    {% if view.objects_count is None %}{% trans 'All objects will be deleted together with everything related to them.' %}
+    {% else %}{% blocktranslate count objects_count=view.objects_count %}{{ objects_count }} object will be deleted together with everything related to it.{% plural %}{{ objects_count }} objects will be deleted together with everything related to them.{% endblocktranslate %}{% endif %}
+  </p>
+  {% include 'material/includes/deleted_objects.html' %}
+{% endblock %}
+
+{% block form-actions-list %}
+  <material-button icon="delete" name="_confirm" value="1">{% trans 'Delete' %}</material-button>
+  <material-button variant="text" href="{% current_viewset_reverse viewset 'list' %}">{% trans 'Cancel' %}</material-button>
+{% endblock %}

@@ -1,0 +1,438 @@
+/*
+ * The page frame and the form layout around the material-* components.
+ * Loaded after theme.css and material.css, written by hand, no build step.
+ *
+ * Window sizes are Google's: compact up to 600px, medium up to 840px, then
+ * expanded.
+ */
+
+/* Page */
+
+body {
+  margin: 0;
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font: 400 0.875rem/1.25rem var(--md-sys-typescale-plain-font);
+}
+
+/* Until the components are ready. The open navigation doesn't have to open. */
+:root[data-loading] { --md-motion-panel: 0s; }
+
+:root[data-loading] body { visibility: hidden; }
+
+[hidden] { display: none !important; }
+
+a { color: var(--md-sys-color-primary); }
+
+.turbo-progress-bar { background: var(--md-sys-color-primary); }
+
+.mf-page {
+  display: flex;
+  min-block-size: 100dvh;
+}
+
+.mf-rail {
+  --material-rail-expanded-width: 16rem;
+  position: sticky;
+  z-index: 3;
+  inset-block-start: 0;
+  flex: none;
+  block-size: 100dvh;
+}
+
+.mf-rail h3 {
+  margin: 0;
+  padding: 0.75rem 1rem 0.5rem;
+  font: 500 0.875rem/1.25rem var(--md-sys-typescale-plain-font);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.mf-rail p { padding-inline: 1rem; }
+
+.mf-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.mf-toolbar {
+  position: sticky;
+  z-index: 2;
+  inset-block-start: 0;
+}
+
+.mf-toolbar h1 {
+  overflow: hidden;
+  margin: 0;
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mf-toolbar h1[slot="leading"] {
+  padding-inline: 0.75rem;
+  font: 400 1.375rem/1.75rem var(--md-sys-typescale-brand-font);
+}
+
+.mf-toolbar-actions {
+  display: flex;
+  align-items: center;
+}
+
+.mf-menu:not(:has(material-menu-item)) { display: none; }
+
+.mf-user {
+  display: grid;
+  place-content: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.mf-user:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 8%, transparent); }
+
+.mf-user:focus-visible {
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  outline-offset: calc(-1 * var(--md-focus-ring-width));
+}
+
+.mf-user-info {
+  margin: 0;
+  padding: 0.5rem 1rem;
+}
+
+.mf-panes {
+  display: flex;
+  flex: 1;
+}
+
+.mf-panes > material-side-sheet[data-effective-variant="standard"] {
+  position: sticky;
+  inset-block-start: 4rem;
+  block-size: calc(100dvh - 4rem);
+}
+
+.mf-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1rem;
+  min-inline-size: 0;
+  padding: 0.5rem 1rem 1rem;
+}
+
+.mf-content p,
+.mf-errors p { margin: 0; }
+
+.mf-content form > p { margin-block-end: 1rem; }
+
+.mf-narrow { max-inline-size: 60rem; }
+
+/* What stays at the bottom of the window: the toolbar of the selected rows in
+   the middle, the main action at the end. */
+.mf-float {
+  position: sticky;
+  z-index: 2;
+  inset-block-end: 1rem;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin-block-start: auto;
+  pointer-events: none;
+}
+
+.mf-float > * { pointer-events: auto; }
+
+.mf-float > form { grid-area: 1 / 2; }
+
+.mf-float > material-fab {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.mf-bulk span { white-space: nowrap; }
+
+@media (width < 600px) {
+  .mf-toolbar h1[slot="leading"] {
+    position: absolute;
+    clip-path: inset(50%);
+    inline-size: 1px;
+  }
+
+  .mf-list > footer {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .mf-float > form:not([hidden]) { grid-column: 1 / -1; }
+
+  .mf-float > form:not([hidden]) ~ material-fab { display: none; }
+}
+
+@media (width >= 600px) {
+  .mf-rail-trigger { display: none; }
+
+  .mf-toolbar h1 { padding-inline-start: 0.5rem; }
+
+  .mf-toolbar h1[slot="leading"] { padding-inline: 1.25rem; }
+
+  .mf-content { padding: 0.5rem 1.5rem 1.5rem; }
+
+  .mf-float { inset-block-end: 1.5rem; }
+}
+
+/* Forms. The rows look at the width of the form, not of the window: the same
+   form fits a page, a card and a side sheet. */
+
+.mf-form {
+  container: mf-form / inline-size;
+}
+
+.mf-form,
+.mf-column,
+.mf-fieldset,
+.mf-forms {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.mf-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.mf-row > * { grid-column: span var(--mobile, 4); }
+
+@container mf-form (width >= 30rem) {
+  .mf-row { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+
+  .mf-row > * { grid-column: span var(--tablet, 8); }
+}
+
+@container mf-form (width >= 45rem) {
+  .mf-row { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+
+  .mf-row > * { grid-column: span var(--desktop, 12); }
+}
+
+/* 48px by itself, 56px next to the fields */
+.mf-row > div > material-checkbox { margin-block: 0.25rem; }
+
+.mf-parts {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.mf-parts > * { min-inline-size: 0; }
+
+.mf-fieldset,
+.mf-group {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mf-fieldset > legend {
+  padding: 0;
+  margin-block: 0.5rem;
+}
+
+.mf-fieldset > material-button { justify-self: start; }
+
+.mf-group > legend {
+  padding: 0;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.mf-group > material-checkbox { display: flex; }
+
+/* The calendar is 360px wide, a small phone gives it the page margins */
+@media (width < 392px) {
+  .mf-group:has(> material-calendar) {
+    overflow-x: auto;
+    margin-inline: -1rem;
+  }
+
+  .mf-group:has(> material-calendar) > legend { padding-inline: 1rem; }
+}
+
+.mf-support {
+  margin-block-start: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.mf-support.mf-error { color: var(--md-sys-color-error); }
+
+.mf-errors {
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.mf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 1.5rem;
+}
+
+.mf-actions:not(:has(*)) { display: none; }
+
+/* Object data */
+
+.mf-details {
+  margin: 0;
+}
+
+.mf-details > div {
+  display: grid;
+  gap: 0 1rem;
+  padding-block: 0.75rem;
+  border-block-end: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.mf-details dt { color: var(--md-sys-color-on-surface-variant); }
+
+.mf-details dd {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+/* As high as the line, the text next to it stays in place */
+.mf-details .material-symbols-outlined { vertical-align: bottom; }
+
+.mf-list td .material-symbols-outlined {
+  font-size: 1.25rem;
+  vertical-align: bottom;
+}
+
+@media (width >= 600px) {
+  .mf-details > div {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: baseline;
+  }
+}
+
+.mf-profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.mf-profile form {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+}
+
+.mf-profile h2 {
+  margin: 0 0 0.25rem;
+  font: 400 1.75rem/2.25rem var(--md-sys-typescale-brand-font);
+}
+
+.mf-avatar-upload {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  block-size: 2rem;
+  padding-inline: 0.75rem;
+  border-radius: 1rem;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-weight: 500;
+}
+
+.mf-avatar-upload span { font-size: 1.25rem; }
+
+.mf-avatar-upload input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.mf-avatar-upload:focus-within {
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  outline-offset: var(--md-focus-ring-offset);
+}
+
+/* Login and error pages */
+
+.mf-lock {
+  display: grid;
+  min-block-size: 100dvh;
+}
+
+.mf-lock-card {
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  background: var(--md-sys-color-surface-container-lowest);
+}
+
+.mf-lock-header h1 {
+  margin: 1rem 0 0.5rem;
+  font: 400 2rem/2.5rem var(--md-sys-typescale-brand-font);
+}
+
+.mf-lock-header p {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.mf-lock-icon {
+  font: 400 3rem/1 "Material Symbols Outlined";
+  color: var(--md-sys-color-primary);
+}
+
+.mf-lock-content > p { margin-block-start: 0; }
+
+.mf-lock .mf-actions {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+}
+
+.mf-lock .mf-actions > :only-child { margin-inline-start: auto; }
+
+@media (width >= 600px) {
+  .mf-lock {
+    place-content: center;
+    background: var(--md-sys-color-surface-container);
+  }
+
+  .mf-lock-card {
+    inline-size: min(100vw - 3rem, 28rem);
+    padding: 2.25rem;
+    border-radius: 1.75rem;
+  }
+}
+
+@media (width >= 840px) {
+  .mf-lock-card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 3rem;
+    inline-size: min(100vw - 3rem, 60rem);
+  }
+
+  .mf-lock-content { padding-block-start: 1.5rem; }
+}

@@ -1,98 +1,206 @@
-⚠️ **IMPORTANT:** This project is under active development. APIs, components, and behavior may change between versions. Use for exploration and prototyping; evaluate carefully before production use.
+# Django Material
 
-<div align="center">
-  <a href="https://github.com/viewflow/django-material">
-    <img src="material/static/material/img/favicon.png" alt="Django Material Logo" width="80" />
-  </a>
-  <h1 align="center">Django Material</h1>
-  <p align="center">Modern Material Design 3 components and full-featured CRUD/admin interfaces for Django</p>
-  <p align="center">
-    <a href="https://material.viewflow.io"><strong>🌐 Explore Material</strong></a>
-  </p>
-</div>
+Ready-made list, form and detail pages for your Django models, in Google's
+[Material 3 Expressive](https://m3.material.io/) style.
 
-## Table of Contents
-- [About](#about)
-- [Features](#features)
-- [Quickstart](#quickstart)
-- [Usage](#usage)
-- [Documentation & Demo](#documentation--demo)
-- [Contributing](#contributing)
-- [License](#license)
+You describe a model in a Python class. Django Material gives you the pages: a
+menu, a list with search, filters and bulk actions, forms with validation,
+light and dark themes, and a layout for phones. The pages are ordinary Django
+templates, so there is no frontend project to build.
 
-## About
-Django Material brings Google's Material Design 3 to Django, offering both low-level UI components and full-featured CRUD/admin interfaces for rapid application development. Built on [TailwindCSS] and [django-cotton], it delivers everything you need — from buttons and cards to list, create, update, and delete views — with minimal setup and zero frontend frameworks.
+> **Coming from 1.x?** Version 3 is a new package under the old name. The
+> forms, templates and tags of 1.x are gone. If your project uses them, pin
+> `django-material<2`. The code of 1.x is in the
+> [`v1`](https://github.com/viewflow/django-material/tree/v1) branch.
 
-Our goal is to rethink UI component APIs for AI-assisted development: making them intuitive for developers, predictable for code generation tools, and streamlining the process of crafting interfaces by human or machine.
+## Install
 
-## Features
-- 🎨 Material Design 3 components: buttons, cards, forms, tables, navigation, and more
-- 🧩 django-cotton integration: intuitive `<c-button>`, `<c-card>`, and other component tags
-- 🛠️ No build step required: pre-built CSS and JS included for immediate use
-- 📱 Fully responsive & accessible: mobile-first design with ARIA support and keyboard navigation
-- 🔄 SPA-like navigation: powered by [Unpoly.js] for seamless page updates
-- 🗃️ Full CRUD & admin: ready-to-use list, create, update, and delete views with Material styling and simple customization
-- 🤖 AI-first design: APIs optimized for AI-assisted generation and easy human coding
-- 🪄 Easily customizable: override templates, tweak styles, or extend components
-- ⚡ Zero frontend frameworks: no React, Vue, or Angular dependencies
+Python 3.10 and Django 5.2 are the oldest versions that work. Version 3 is an
+alpha and isn't on PyPI yet, install it from this repository:
 
-## Quickstart
-1. Install via pip:
-   ```bash
-   pip install django-material
-   ```
-2. Add to `INSTALLED_APPS`:
-   ```python
-   INSTALLED_APPS = [
-       # ...
-       'material',
-       # ...
-   ]
-   ```
-3. Collect static files (production):
-   ```bash
-   python manage.py collectstatic
-   ```
-4. In your template:
-   ```django
-   {% extends "material/base.html" %}
-   {% block content %}
-     <c-button.filled>Start Building</c-button.filled>
-   {% endblock %}
-   ```
+```bash
+pip install git+https://github.com/viewflow/django-material
+```
 
-## Usage
-- Modify design tokens in `material/assets/` and rebuild:
-  ```bash
-  npm run build:css
-  npm run build:js
-  ```
-- Develop with live reloading:
-  ```bash
-  npm run dev
-  ```
-- Run tests:
-  ```bash
-  npm test
-  ```
-- Lint and format:
-  ```bash
-  npm run lint
-  npm run format
-  ```
+```python
+INSTALLED_APPS = [
+    "material",  # before django.contrib.admin, both have login templates
+    "django_filters",
+    "django.contrib.admin",
+    ...
+]
+```
 
-## Documentation & Demo
-Explore comprehensive docs and live demos at [material.viewflow.io](https://material.viewflow.io).
+The package adds its two middleware classes to the end of `MIDDLEWARE` itself.
 
-## Contributing
-Contributions are welcome! See [ISSUES.md] for bug reports and feature requests.
+## First pages
+
+```python
+# urls.py
+from django.urls import path
+from django.views.i18n import JavaScriptCatalog
+
+from material.contrib.admin import Admin
+from material.contrib.auth import AuthViewset
+from material.urls import Application, DeleteViewMixin, ModelViewset, Site
+
+from atlas.models import City
+
+
+class CityViewset(DeleteViewMixin, ModelViewset):
+    icon = "location_city"
+    model = City
+    list_columns = ("name", "country", "population")
+    list_filter_fields = ("country", "is_capital")
+    list_search_fields = ("name",)
+
+
+atlas = Application(
+    title="Atlas", app_name="atlas", icon="public", viewsets=[CityViewset()]
+)
+
+site = Site(title="My site", viewsets=[atlas, Admin()])
+
+urlpatterns = [
+    path("accounts/", AuthViewset().urls),
+    path("jsi18n/", JavaScriptCatalog.as_view(), name="javascript-catalog"),
+    path("", site.urls),
+]
+```
+
+- `Site` holds the applications of the main menu, `Application` holds the pages
+  of one of them.
+- `AuthViewset` adds the login, password and profile pages.
+- `Admin` opens Django's admin at `/admin/` and adds it to the menu for staff.
+- `JavaScriptCatalog` brings the texts and the date formats of the active
+  language to the fields. Without it their texts are in English.
+
+Django's own permissions decide who sees what: a user needs the `view_city`
+permission to open the list and `change_city` to edit a row. Icons are names from
+[Material Symbols](https://fonts.google.com/icons).
+
+## Lists
+
+| Option | What it does |
+| --- | --- |
+| `list_columns` | Fields, or methods of the viewset or of the model |
+| `list_object_link_columns` | Columns that link to the object, the first one by default |
+| `list_filter_fields`, `list_filterset_class` | The filter panel, by [django-filter](https://django-filter.readthedocs.io/) |
+| `list_search_fields` | The search box in the top bar |
+| `list_ordering_fields` | The order of the rows |
+| `list_paginate_by` | Rows on a page, 25 by default |
+| `list_page_actions`, `list_bulk_actions` | Your own actions for the page and for the selected rows |
+
+Add a mixin to get more pages: `DetailViewMixin` for a read-only page of the
+object, `DeleteViewMixin` for deleting one object or the selected ones.
+`ReadonlyModelViewset` has only the list and the detail page.
+
+## Forms
+
+Without any settings a form shows its fields one under another. A layout puts
+them into rows and groups:
+
+```python
+from material.forms import AjaxModelSelect, FieldSet, Layout, Row, Span
+
+
+class CityViewset(DeleteViewMixin, ModelViewset):
+    model = City
+    form_layout = Layout(
+        Row("name", Span("country", desktop=4)),
+        FieldSet("Details", "population", "is_capital"),
+    )
+    form_widgets = {"country": AjaxModelSelect(lookups=["name__istartswith"])}
+```
+
+`form_class` takes a form of your own. The parts work outside of viewsets too:
+inherit from `material.forms.Form` or `ModelForm`, and print the form with
+`{% load material %}{% render form form.layout %}`.
+
+| Widget or field | What it does |
+| --- | --- |
+| `AjaxModelSelect`, `AjaxMultipleModelSelect` | Suggests objects while the user types |
+| `DependentModelSelect` | Options that depend on another field, such as a city on a country |
+| `InlineFormSetField`, `ModelFormSetField`, `FormSetField` | Rows that the user can add and remove |
+| `FormField`, `ForeignKeyFormField` | A form inside a form |
+| `InlineCalendar`, `TotalCounterWidget`, `JSONEditorWiget`, `TrixEditorWidget` | A calendar on the page, a running total, a JSON editor and a rich text editor |
+
+## Colours
+
+```python
+site = Site(title="My site", primary_color="#00695c", viewsets=[...])
+```
+
+From this colour the package makes the whole Material 3 scheme, for the light
+and for the dark theme. The page follows the theme of the user's system. To
+keep one theme, set the class of the page:
+
+```html
+{% extends "material/base_page.html" %}
+{% block theme-class %}light{% endblock %}
+```
+
+## Templates
+
+There are three base templates:
+
+- `material/base.html`: an empty page with the styles and the scripts
+- `material/base_page.html`: the menu, the top bar and a place for the content
+- `material/base_lockscreen.html`: a card in the middle, for login pages
+
+```html
+{% extends "material/base_page.html" %}
+
+{% block page-title %}Report{% endblock %}
+
+{% block content %}
+  <material-card>
+    <material-button href="/report.pdf">Download</material-button>
+  </material-card>
+{% endblock %}
+```
+
+All `material-*` elements of the
+[Material web components](https://github.com/viewflow/material) work on every
+page. To change one list or form page, put a template next to your app:
+`atlas/city_list.html`, `city_form.html`, `city_detail.html` or
+`city_confirm_delete.html`. Extend the original from `material/views/` and
+override only the block you need.
+
+To add your own pages to the menu, use `menu_path` instead of `path` in the
+`urlpatterns` of an application.
+
+## More
+
+- **Import and export.** Install `django-material[import-export]`, add
+  `import_export` to `INSTALLED_APPS`, and use `ImportViewsetMixin` and
+  `ExportViewsetMixin` from `material.contrib.import_export`.
+- **Step-by-step forms.** Install `django-material[wizard]`. The wizard views of
+  django-formtools get their template from the package.
+- **Forms for JSON fields.** Install `django-material[jsonstore]` for
+  `EmbeddedFormField` and `EmbeddedFormSetField`.
+- **Your own look for a widget.** Set
+  `MATERIAL = {"WIDGET_RENDERERS": {"myapp.MyWidget": "myapp.MyRenderer"}}`.
+
+The interface comes in English, Chinese (simplified), French, German, Italian,
+Japanese, Kazakh, Korean, Portuguese, Russian, Serbian and Spanish.
+
+## Development
+
+```bash
+uv sync
+uv run manage.py migrate
+uv run manage.py loaddata users atlas
+uv run manage.py runserver
+uv run manage.py test --settings=tests.settings
+```
+
+The demo opens at http://127.0.0.1:8000/, the user is `admin` with the password
+`admin`.
 
 ## License
-Licensed under AGPLv3 with Additional Permissions. See [LICENSE] and [LICENSE_EXCEPTION]. Commercial terms in [COMM-LICENSE].
 
----
-Built with ❤️ by the Viewflow Team.
-
-[TailwindCSS]: https://tailwindcss.com/
-[django-cotton]: https://github.com/viewflow/django-cotton
-[Unpoly.js]: https://unpoly.com/
+AGPL v3 with the additional permission from
+[LICENSE_EXCEPTION](LICENSE_EXCEPTION). A commercial license without the terms
+of the AGPL is in [COMM-LICENSE](COMM-LICENSE), see
+[viewflow.io](https://viewflow.io/).

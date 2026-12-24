@@ -1,0 +1,6 @@
+{% load i18n %}<span class="mf-menu">
+  <material-icon-button variant="standard" icon="more_vert" popovertarget="view-actions" aria-label="{% trans 'Actions' %}"></material-icon-button>
+  <material-menu id="view-actions" placement="bottom-end">
+    {% for action in view.get_page_actions %}{% if not action.fab %}<material-menu-item{% if action.icon %} leading-icon="{{ action.icon.icon_name }}"{% endif %} data-href="{{ action.url }}">{{ action.name }}</material-menu-item>{% endif %}{% endfor %}
+  </material-menu>
+</span>

@@ -1,0 +1,2 @@
+<material-snackbar-host></material-snackbar-host>
+{% if messages %}<div id="messages" hidden>{% for message in messages %}<p data-level="{{ message.level_tag }}">{{ message }}</p>{% endfor %}</div>{% endif %}

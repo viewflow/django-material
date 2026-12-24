@@ -1,0 +1,332 @@
+# Copyright (C) 2023-2026 Mikhail Podgurskiy
+# This file is distributed under the same license as the django-material package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: django-material\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-24 11:06+0000\n"
+"PO-Revision-Date: 2026-12-24 11:06+0000\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Administration"
+msgstr "管理"
+
+#, python-format
+msgid "Avatar file is too large (%(size)s). Max size is %(max_size)s."
+msgstr ""
+"アバターのファイルが大きすぎます (%(size)s)。最大サイズは %(max_size)s です。"
+
+msgid "Fantastic!"
+msgstr "ファンタスティック!"
+
+msgid "That looks awesome!"
+msgstr "すごそうですね。"
+
+msgid "You are looking very well today!"
+msgstr "今日はとてもお元気そうですね。"
+
+msgid "I totally admire your spontaneity."
+msgstr "その自発性にはまったく感心します。"
+
+msgid "I like your new haircut."
+msgstr "新しい髪型いいですね。"
+
+msgid "What a beautiful costume!"
+msgstr "なんて美しい衣装なんでしょう。"
+
+msgid "You look very good in that suit"
+msgstr "そのスーツはとてもよく似合っている"
+
+msgid "I love your style."
+msgstr "私はあなたのスタイルが大好きです。"
+
+msgid "I love your hair today"
+msgstr "今日の髪、素敵ですね"
+
+msgid "That color looks great on you!"
+msgstr "その色、すごく似合ってるよ!"
+
+msgid "Export"
+msgstr "輸出"
+
+# | msgid "Export"
+msgid "Import"
+msgstr "インポート"
+
+msgid "Format"
+msgstr "フォーマット"
+
+msgid "The file can't be read. Is it the right format?"
+msgstr "ファイルを読み込めません。形式は正しいですか?"
+
+#, python-format
+msgid "Imported %(count)d rows."
+msgstr "%(count)d 行をインポートしました。"
+
+msgid "Choose a file"
+msgstr "ファイルを選択"
+
+msgid "Clear"
+msgstr "クリア"
+
+msgid "Undo"
+msgstr "元に戻す"
+
+msgid "Download"
+msgstr "ダウンロード"
+
+msgid "YYYY"
+msgstr "YYYY"
+
+msgid "MM"
+msgstr "MM"
+
+msgid "DD"
+msgstr "DD"
+
+msgid "HH"
+msgstr "HH"
+
+msgid "SS"
+msgstr "SS"
+
+msgid "AM/PM"
+msgstr "AM/PM"
+
+msgid "Add"
+msgstr "追加"
+
+msgid "Bad Request"
+msgstr "不正なリクエスト"
+
+msgid "View site"
+msgstr "サイトを見る"
+
+msgid "Access Forbidden"
+msgstr "アクセス禁止"
+
+msgid "You are not logged in"
+msgstr "ログインしていません"
+
+#, python-format
+msgid "%(user)s have no rights to access this page"
+msgstr "%(user)s このページにアクセスする権利がないユーザー"
+
+msgid "Log in"
+msgstr "ログイン"
+
+msgid "Log in as another user"
+msgstr "他のユーザーでログインする"
+
+msgid "Page not found"
+msgstr "ページが見つかりません"
+
+msgid "We're sorry, but the requested page could not be found."
+msgstr "申し訳ございませんが、要求されたページは見つかりませんでした。"
+
+msgid "Server error"
+msgstr "サーバーエラー"
+
+msgid ""
+"There's been an error. It's been reported to the site administrators via "
+"email and should be fixed shortly. Thanks for your patience."
+msgstr ""
+"エラーが発生しました。サイト管理者にメールで報告しました。メールでサイト管理"
+"者に報告しましたので、間もなく修正されるはずです。ご迷惑をおかけしました。"
+
+msgid "Next"
+msgstr "次へ"
+
+msgid "Submit"
+msgstr "提出"
+
+msgid "prev step"
+msgstr "前のステップ"
+
+msgid "first step"
+msgstr "最初のステップ"
+
+msgid "Main menu"
+msgstr "メインメニュー"
+
+msgid "Toggle navigation"
+msgstr "ナビゲーションの表示切り替え"
+
+msgid "Search"
+msgstr "検索"
+
+msgid "Profile"
+msgstr "プロフィール"
+
+msgid "Log out"
+msgstr "ログアウト"
+
+msgid "All objects will be exported."
+msgstr "すべてのオブジェクトをエクスポートします。"
+
+#, python-format
+msgid "%(objects_count)s object will be exported."
+msgid_plural "%(objects_count)s objects will be exported."
+msgstr[0] "%(objects_count)s 件のオブジェクトをエクスポートします。"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Back"
+msgstr "背面"
+
+msgid "Selected objects"
+msgstr "選択したオブジェクト"
+
+msgid "Clear selection"
+msgstr "選択を解除"
+
+msgid "Select all"
+msgstr "すべて選択"
+
+msgid "Filter"
+msgstr "フィルター"
+
+msgid "Reset"
+msgstr "リセット"
+
+#, python-format
+msgid "%(start)s–%(end)s of %(total)s"
+msgstr "%(total)s 件中 %(start)s–%(end)s 件"
+
+msgid "Applications"
+msgstr "アプリケーション"
+
+# | msgid "Applications"
+msgid "Actions"
+msgstr "操作"
+
+msgid "Delete"
+msgstr "削除"
+
+#, python-format
+msgid ""
+"\"%(escaped_object)s\" and all of the following related items will be deleted"
+msgstr "「%(escaped_object)s」と、以下の関連する項目がすべて削除されます"
+
+msgid "All objects will be deleted together with everything related to them."
+msgstr "すべてのオブジェクトと、関連するものがすべて削除されます。"
+
+#, python-format
+msgid ""
+"%(objects_count)s object will be deleted together with everything related to "
+"it."
+msgid_plural ""
+"%(objects_count)s objects will be deleted together with everything related "
+"to them."
+msgstr[0] ""
+"%(objects_count)s 件のオブジェクトと、関連するものがすべて削除されます。"
+
+msgid "Change"
+msgstr "変更"
+
+msgid "New"
+msgstr "新規"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Nothing found"
+msgstr "見つかりませんでした"
+
+# | msgid "Thanks for spending some quality time with the Web site today."
+msgid "Thanks for spending some quality time with the web site today."
+msgstr "本日はサイトをご利用いただきありがとうございました。"
+
+msgid "Log in again"
+msgstr "再ログイン"
+
+msgid "Reset password"
+msgstr "パスワードのリセット"
+
+msgid "Your password was changed."
+msgstr "パスワードが変更されました。"
+
+msgid "Your password has been set.  You may go ahead and log in now."
+msgstr "パスワードが設定されました。 このままログインしてください。"
+
+msgid ""
+"Please enter your new password twice so we can verify you typed it in "
+"correctly."
+msgstr ""
+"新しいパスワードを2回入力してください。正しく入力されたことを確認します。正し"
+"く入力されていることを確認します。"
+
+msgid "Change my password"
+msgstr "パスワードの変更"
+
+msgid ""
+"The password reset link was invalid, possibly because it has already been "
+"used.  Please request a new password reset."
+msgstr ""
+"パスワードリセットリンクが無効でした。おそらく既に使用されているため使用され"
+"ている可能性があります。 新しいパスワードのリセットを要求してください。"
+
+msgid ""
+"We’ve emailed you instructions for setting your password, if an account "
+"exists with the email you entered. You should receive them shortly."
+msgstr ""
+"入力されたメールアドレスにアカウントがある場合、パスワードの設定方法をメール"
+"でお知らせしました。入力されたEメールアドレスが存在する場合、パスワードの設定"
+"方法をメールでお送りしました。間もなく届くはずです。"
+
+msgid ""
+"If you don’t receive an email, please make sure you’ve entered the address "
+"you registered with, and check your spam folder."
+msgstr ""
+"メールが届かない場合は、登録したアドレスが入力されていることを確認し、登録し"
+"たアドレスが入力されているか、また迷惑メールフォルダを確認してください。"
+
+msgid ""
+"Forgotten your password? Enter your email address below, and we’ll email "
+"instructions for setting a new one."
+msgstr ""
+" パスワードをお忘れの方 下記にEメールアドレスを入力してください。新しいパス"
+"ワードの設定方法をメールします。"
+
+msgid "Edit"
+msgstr "編集"
+
+msgid "Change password"
+msgstr "パスワードの変更"
+
+msgid "Add new"
+msgstr "新規追加"
+
+msgid "Yes"
+msgstr "はい"
+
+msgid "No"
+msgstr "いいえ"
+
+msgid "No objects selected"
+msgstr "オブジェクトが選択されていません"
+
+# | msgid "The {obj} was deleted successfully."
+msgid "The objects were deleted successfully."
+msgstr "オブジェクトを削除しました。"
+
+msgid "View"
+msgstr "表示"
+
+#, python-brace-format
+msgid "The {obj} was added successfully. {link}"
+msgstr "{obj}が正常に追加されました。{link}"
+
+#, python-brace-format
+msgid "The {obj} was deleted successfully."
+msgstr "{obj}は正常に削除されました。"
+
+#, python-brace-format
+msgid "The {obj} was changed successfully. {link}"
+msgstr "{obj}は正常に変更されました。{link}"

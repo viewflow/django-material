@@ -1,0 +1,473 @@
+# Copyright (C) 2023-2026 Mikhail Podgurskiy
+# This file is distributed under the same license as the django-material package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: django-material\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-24 11:06+0000\n"
+"PO-Revision-Date: 2026-12-24 11:06+0000\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "AM or PM"
+msgstr "AM oder PM"
+
+msgid "Add item"
+msgstr "Element hinzufügen"
+
+msgid "Apply link"
+msgstr "Link übernehmen"
+
+msgid "Available"
+msgstr "Verfügbar"
+
+msgid "Breadcrumbs"
+msgstr "Navigationspfad"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Choose all"
+msgstr "Alle auswählen"
+
+msgid "Choose selected"
+msgstr "Markierte übernehmen"
+
+msgid "Chosen"
+msgstr "Ausgewählt"
+
+msgid "Clear formatting"
+msgstr "Formatierung entfernen"
+
+msgid "Clear search"
+msgstr "Suche leeren"
+
+msgid "Clear selection"
+msgstr "Auswahl aufheben"
+
+msgid "Close search"
+msgstr "Suche schließen"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Collapse"
+msgstr "Einklappen"
+
+msgid "Command palette"
+msgstr "Befehlspalette"
+
+msgid "Date outside allowed range"
+msgstr "Datum außerhalb des zulässigen Bereichs"
+
+msgid "Datetime outside allowed range"
+msgstr "Datum und Uhrzeit außerhalb des zulässigen Bereichs"
+
+msgid "Decrease"
+msgstr "Verringern"
+
+msgid "Drag files here"
+msgstr "Dateien hierher ziehen"
+
+msgid "Drag handle"
+msgstr "Ziehgriff"
+
+msgid "Empty"
+msgstr "Leer"
+
+msgid "Expand"
+msgstr "Ausklappen"
+
+msgid "Filter"
+msgstr "Filtern"
+
+msgid "Filter…"
+msgstr "Filtern…"
+
+msgid "Formatting"
+msgstr "Formatierung"
+
+#, python-format
+msgid "Hour %s of 12"
+msgstr "Stunde %s von 12"
+
+#, python-format
+msgid "Hour %s"
+msgstr "Stunde %s"
+
+msgid "Hour"
+msgstr "Stunde"
+
+msgid "Incomplete value"
+msgstr "Unvollständiger Wert"
+
+msgid "Increase"
+msgstr "Erhöhen"
+
+msgid "Insert link"
+msgstr "Link einfügen"
+
+msgid "Invalid JSON"
+msgstr "Ungültiges JSON"
+
+msgid "Invalid date"
+msgstr "Ungültiges Datum"
+
+msgid "Invalid datetime"
+msgstr "Ungültiges Datum oder ungültige Uhrzeit"
+
+msgid "Invalid number"
+msgstr "Ungültige Zahl"
+
+msgid "Invalid time"
+msgstr "Ungültige Uhrzeit"
+
+msgid "Invalid"
+msgstr "Ungültig"
+
+msgid "JSON editor"
+msgstr "JSON-Editor"
+
+msgid "Key"
+msgstr "Schlüssel"
+
+msgid "Link URL"
+msgstr "Link-URL"
+
+msgid "Loading…"
+msgstr "Wird geladen…"
+
+#, python-format
+msgid "Minute %s of 60"
+msgstr "Minute %s von 60"
+
+msgid "Minute"
+msgstr "Minute"
+
+msgid "Move down"
+msgstr "Nach unten"
+
+msgid "Move items"
+msgstr "Elemente verschieben"
+
+msgid "Move up"
+msgstr "Nach oben"
+
+msgid "Next month"
+msgstr "Nächster Monat"
+
+msgid "Next page"
+msgstr "Nächste Seite"
+
+msgid "No matches"
+msgstr "Keine Treffer"
+
+msgid "No matching commands"
+msgstr "Keine passenden Befehle"
+
+msgid "No results"
+msgstr "Keine Ergebnisse"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Open calendar"
+msgstr "Kalender öffnen"
+
+msgid "Open date and time picker"
+msgstr "Datums- und Uhrzeitauswahl öffnen"
+
+msgid "Open list"
+msgstr "Liste öffnen"
+
+msgid "Open time picker"
+msgstr "Uhrzeitauswahl öffnen"
+
+msgid "Page"
+msgstr "Seite"
+
+msgid "Pagination"
+msgstr "Seitennavigation"
+
+msgid "Pick date"
+msgstr "Datum wählen"
+
+msgid "Pick time"
+msgstr "Uhrzeit wählen"
+
+msgid "Please add a file"
+msgstr "Bitte fügen Sie eine Datei hinzu"
+
+msgid "Please choose at least one option"
+msgstr "Bitte wählen Sie mindestens eine Option aus"
+
+msgid "Please fill in this field"
+msgstr "Bitte füllen Sie dieses Feld aus"
+
+msgid "Please fill out this field."
+msgstr "Bitte füllen Sie dieses Feld aus."
+
+msgid "Please select a file"
+msgstr "Bitte wählen Sie eine Datei aus"
+
+msgid "Please select an option"
+msgstr "Bitte wählen Sie eine Option aus"
+
+msgid "Please select at least one option"
+msgstr "Bitte wählen Sie mindestens eine Option aus"
+
+msgid "Previous month"
+msgstr "Vorheriger Monat"
+
+msgid "Previous page"
+msgstr "Vorherige Seite"
+
+msgid "Redo"
+msgstr "Wiederholen"
+
+msgid "Remove all"
+msgstr "Alle entfernen"
+
+msgid "Remove file"
+msgstr "Datei entfernen"
+
+msgid "Remove link"
+msgstr "Link entfernen"
+
+msgid "Remove selected"
+msgstr "Markierte entfernen"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "Select date"
+msgstr "Datum auswählen"
+
+msgid "Select dates"
+msgstr "Zeitraum auswählen"
+
+msgid "Select hour"
+msgstr "Stunde auswählen"
+
+msgid "Select minute"
+msgstr "Minute auswählen"
+
+msgid "Select month"
+msgstr "Monat auswählen"
+
+msgid "Select time"
+msgstr "Uhrzeit auswählen"
+
+msgid "Select year"
+msgstr "Jahr auswählen"
+
+msgid "Time not on allowed step"
+msgstr "Uhrzeit passt nicht zur vorgegebenen Schrittweite"
+
+msgid "Time outside allowed range"
+msgstr "Uhrzeit außerhalb des zulässigen Bereichs"
+
+msgid "Toggle dial picker"
+msgstr "Zum Zifferblatt wechseln"
+
+msgid "Toggle group"
+msgstr "Gruppe ein- oder ausklappen"
+
+msgid "Toggle input picker"
+msgstr "Zur Texteingabe wechseln"
+
+msgid "Type a command or search…"
+msgstr "Befehl oder Suchbegriff eingeben…"
+
+#, python-format
+msgid "Type at least %s characters"
+msgstr "Mindestens %s Zeichen eingeben"
+
+msgid "Type"
+msgstr "Typ"
+
+msgid "Undo"
+msgstr "Rückgängig"
+
+msgid "Upload failed"
+msgstr "Hochladen fehlgeschlagen"
+
+msgid "Value outside allowed range"
+msgstr "Wert außerhalb des zulässigen Bereichs"
+
+msgid "Value"
+msgstr "Wert"
+
+msgid "browse"
+msgstr "durchsuchen"
+
+msgid "root"
+msgstr "Wurzel"
+
+msgid "Bold"
+msgstr "Fett"
+
+msgid "Italic"
+msgstr "Kursiv"
+
+msgid "Underline"
+msgstr "Unterstrichen"
+
+msgid "Strikethrough"
+msgstr "Durchgestrichen"
+
+msgid "Bulleted list"
+msgstr "Aufzählung"
+
+msgid "Numbered list"
+msgstr "Nummerierte Liste"
+
+msgid "No more forms can be added"
+msgstr "Es können keine weiteren Formulare hinzugefügt werden"
+
+msgid "The file is not an image"
+msgstr "Die Datei ist kein Bild"
+
+msgid "January"
+msgstr "Januar"
+
+msgctxt "three letter January"
+msgid "Jan"
+msgstr "Jan"
+
+msgid "February"
+msgstr "Februar"
+
+msgctxt "three letter February"
+msgid "Feb"
+msgstr "Feb"
+
+msgid "March"
+msgstr "März"
+
+msgctxt "three letter March"
+msgid "Mar"
+msgstr "Mär"
+
+msgid "April"
+msgstr "April"
+
+msgctxt "three letter April"
+msgid "Apr"
+msgstr "Apr"
+
+msgid "May"
+msgstr "Mai"
+
+msgctxt "three letter May"
+msgid "May"
+msgstr "Mai"
+
+msgid "June"
+msgstr "Juni"
+
+msgctxt "three letter June"
+msgid "Jun"
+msgstr "Jun"
+
+msgid "July"
+msgstr "Juli"
+
+msgctxt "three letter July"
+msgid "Jul"
+msgstr "Jul"
+
+msgid "August"
+msgstr "August"
+
+msgctxt "three letter August"
+msgid "Aug"
+msgstr "Aug"
+
+msgid "September"
+msgstr "September"
+
+msgctxt "three letter September"
+msgid "Sep"
+msgstr "Sep"
+
+msgid "October"
+msgstr "Oktober"
+
+msgctxt "three letter October"
+msgid "Oct"
+msgstr "Okt"
+
+msgid "November"
+msgstr "November"
+
+msgctxt "three letter November"
+msgid "Nov"
+msgstr "Nov"
+
+msgid "December"
+msgstr "Dezember"
+
+msgctxt "three letter December"
+msgid "Dec"
+msgstr "Dez"
+
+msgctxt "three letter Sunday"
+msgid "Sun"
+msgstr "So"
+
+msgctxt "one letter Sunday"
+msgid "S"
+msgstr "S"
+
+msgctxt "three letter Monday"
+msgid "Mon"
+msgstr "Mo"
+
+msgctxt "one letter Monday"
+msgid "M"
+msgstr "M"
+
+msgctxt "three letter Tuesday"
+msgid "Tue"
+msgstr "Di"
+
+msgctxt "one letter Tuesday"
+msgid "T"
+msgstr "D"
+
+msgctxt "three letter Wednesday"
+msgid "Wed"
+msgstr "Mi"
+
+msgctxt "one letter Wednesday"
+msgid "W"
+msgstr "M"
+
+msgctxt "three letter Thursday"
+msgid "Thu"
+msgstr "Do"
+
+msgctxt "one letter Thursday"
+msgid "T"
+msgstr "D"
+
+msgctxt "three letter Friday"
+msgid "Fri"
+msgstr "Fr"
+
+msgctxt "one letter Friday"
+msgid "F"
+msgstr "F"
+
+msgctxt "three letter Saturday"
+msgid "Sat"
+msgstr "Sa"
+
+msgctxt "one letter Saturday"
+msgid "S"
+msgstr "S"

@@ -1,34 +1,59 @@
-{% extends 'material/base.html' %}{% load i18n %}
+{% extends 'material/base.html' %}{% load i18n material %}
 
 {% block body %}
-  {% block nav %}
-    <c-nav.container id="main_nav">
-      <c-slot name="header">
-        {% block nav_header %}{% endblock nav_header %}
-      </c-slot>
+<div class="mf-page">
+  {% block page-menu %}{% if site and user.is_authenticated %}
+    <material-navigation-rail class="mf-rail" modality="auto" aria-label="{% trans 'Main menu' %}" toggle-label="{% trans 'Toggle navigation' %}"{% if request.COOKIES.mf_rail != 'collapsed' %} expanded{% endif %}>
+      <div slot="title">{% block page-menu-header %}{{ site.title }}{% endblock %}</div>
+      {% block page-menu-content %}
+        {% block page-menu-primary %}
+          {% block page-menu-app %}
+            {% if app.menu_template_name %}{% include app.menu_template_name %}{% endif %}
+            {% if site.menu_template_name %}{% include site.menu_template_name %}{% endif %}
+          {% endblock %}
+        {% endblock page-menu-primary %}
+        {% block page-menu-secondary %}{% endblock %}
+      {% endblock page-menu-content %}
+    </material-navigation-rail>
+  {% endif %}{% endblock page-menu %}
 
-      {% block nav_items %}
-      {% url 'index' as index_url %}{% if index_url %}<c-nav.item icon="home" href="{{ index_url }}" up_target="main, #main_nav">Home</c-nav.item>{% endif %}      
-      {% if site and site.menu_template_name %}{% include site.menu_template_name %}{% endif %}
-      {% endblock nav_items %}
-
-      <c-slot name="footer">
-        {% block nav_footer %}
-          {% if user.is_authenticated %}
-          <div class="w-full flex justify-between items-center px-3">
-            <div class="flex items-center gap-2">
-              <span class="material-symbols-rounded">account_circle</span>
-              <span class="text-sm">{{ user.username }}</span>
-            </div>
-            {% if user.is_authenticated %}
-              <c-button.icon variant="text" href="{% url 'admin:logout' %}" aria_label="{% trans 'Logout' %}">logout</c-button.icon>
-            {% endif %}
-          </div>
-          {% endif %}    
-        {% endblock nav_footer %}
-      </c-slot>
-    </c-nav.container>
-  {% endblock nav %}
-  <main class="{% block main_class %}w-full flex-grow{% endblock %}">{% block content %}{% endblock %}</main>
-  <footer role="contentinfo">{% block footer %}{% endblock footer %}</footer>
-{% endblock %}
+  {% block page-body %}<div class="mf-body">
+    {% block page-toolbar %}
+      {% if view.search_enabled %}<material-search-app-bar class="mf-toolbar" name="_search" value="{{ view.get_search_term|default:'' }}" placeholder="{% trans 'Search' %}">{% else %}<material-app-bar class="mf-toolbar">{% endif %}
+        {% if not site %}<material-icon-button slot="leading" variant="standard" icon="arrow_back" href="/" aria-label="{% trans 'View site' %}"></material-icon-button>
+        {% elif user.is_authenticated %}<material-icon-button slot="leading" class="mf-rail-trigger" variant="standard" icon="menu" aria-label="{% trans 'Toggle navigation' %}"></material-icon-button>{% endif %}
+        <h1 slot="{{ view.search_enabled|yesno:'leading,headline' }}">{% block page-title %}{{ app.title|default:site.title|default:'Django Material' }}{% endblock %}</h1>
+        {% if view.search_enabled and view.get_search_term %}<material-icon-button slot="inside-trailing" variant="standard" icon="close" href="{{ request.path }}{% querystring _search=None page=None %}" aria-label="{% trans 'Clear' %}"></material-icon-button>{% endif %}
+        <div slot="trailing" class="mf-toolbar-actions">
+          {% block page-toolbar-actions %}{% endblock %}
+          {% block page-menu-user %}{% if user.is_authenticated %}
+            <button type="button" class="mf-user" popovertarget="user-menu" aria-label="{{ user.get_full_name|default:user.get_username }}">
+              {% block page-menu-avatar %}<material-avatar size="s" src="{{ user|user_avatar_url }}" name="{{ user.get_full_name|default:user.get_username }}"></material-avatar>{% endblock %}
+            </button>
+            <material-menu id="user-menu" placement="bottom-end">
+              {% block page-menu-user-info %}<p class="mf-user-info"><b>{{ user.get_full_name|default:user.get_username }}</b>{% if user.email != user.get_username %}<br>{{ user.email }}{% endif %}</p>{% endblock %}
+              {% block page-menu-user-actions %}
+                {% url 'profile' as profile_url %}{% if profile_url %}<material-menu-item leading-icon="account_circle" data-href="{{ profile_url }}">{% trans 'Profile' %}</material-menu-item>{% endif %}
+                {% url 'logout' as logout_url %}{% if logout_url %}
+                  <material-menu-item leading-icon="logout" data-submit="logout">{% trans 'Log out' %}</material-menu-item>
+                  <form id="logout" method="post" action="{{ logout_url }}" data-turbo="false" hidden>{% csrf_token %}</form>
+                {% endif %}
+              {% endblock %}
+            </material-menu>
+          {% else %}
+            {% url 'login' as login_url %}{% if login_url %}<material-button variant="text" href="{{ login_url }}?next={{ request.path }}">{% trans 'Log in' %}</material-button>{% endif %}
+          {% endif %}{% endblock page-menu-user %}
+        </div>
+      {% if view.search_enabled %}</material-search-app-bar>{% else %}</material-app-bar>{% endif %}
+    {% endblock page-toolbar %}
+    <div class="mf-panes">
+      {% block page-content %}
+        <main class="mf-content">
+          {% block content %}<p>To place content here override {% templatetag openblock %} block content {% templatetag closeblock %} in your template</p>{% endblock %}
+        </main>
+      {% endblock page-content %}
+      {% block page-aside %}{% endblock %}
+    </div>
+  </div>{% endblock page-body %}
+</div>
+{% endblock body %}

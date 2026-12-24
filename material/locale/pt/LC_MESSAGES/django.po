@@ -1,0 +1,334 @@
+# Copyright (C) 2023-2026 Mikhail Podgurskiy
+# This file is distributed under the same license as the django-material package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: django-material\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-24 11:06+0000\n"
+"PO-Revision-Date: 2026-12-24 11:06+0000\n"
+"Language: pt\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Administration"
+msgstr "Administração"
+
+#, python-format
+msgid "Avatar file is too large (%(size)s). Max size is %(max_size)s."
+msgstr ""
+"O arquivo do avatar é muito grande (%(size)s). O tamanho máximo é "
+"%(max_size)s."
+
+msgid "Fantastic!"
+msgstr "Fantástico!"
+
+msgid "That looks awesome!"
+msgstr "Ficou incrível!"
+
+msgid "You are looking very well today!"
+msgstr "Que ótima aparência hoje!"
+
+msgid "I totally admire your spontaneity."
+msgstr "Admiro muito a sua espontaneidade."
+
+msgid "I like your new haircut."
+msgstr "Gosto do seu novo corte de cabelo."
+
+msgid "What a beautiful costume!"
+msgstr "Que traje lindo!"
+
+msgid "You look very good in that suit"
+msgstr "Essa roupa fica muito bem"
+
+msgid "I love your style."
+msgstr "Adoro o seu estilo."
+
+msgid "I love your hair today"
+msgstr "Adoro o seu cabelo hoje"
+
+msgid "That color looks great on you!"
+msgstr "Essa cor combina muito bem!"
+
+msgid "Export"
+msgstr "Exportar"
+
+msgid "Import"
+msgstr "Importar"
+
+msgid "Format"
+msgstr "Formato"
+
+msgid "The file can't be read. Is it the right format?"
+msgstr "Não foi possível ler o arquivo. O formato está correto?"
+
+#, python-format
+msgid "Imported %(count)d rows."
+msgstr "Linhas importadas: %(count)d."
+
+msgid "Choose a file"
+msgstr "Escolher um arquivo"
+
+msgid "Clear"
+msgstr "Limpar"
+
+msgid "Undo"
+msgstr "Desfazer"
+
+msgid "Download"
+msgstr "Baixar"
+
+msgid "YYYY"
+msgstr "AAAA"
+
+msgid "MM"
+msgstr "MM"
+
+msgid "DD"
+msgstr "DD"
+
+msgid "HH"
+msgstr "HH"
+
+msgid "SS"
+msgstr "SS"
+
+msgid "AM/PM"
+msgstr "AM/PM"
+
+msgid "Add"
+msgstr "Adicionar"
+
+msgid "Bad Request"
+msgstr "Pedido inválido"
+
+msgid "View site"
+msgstr "Ver o site"
+
+msgid "Access Forbidden"
+msgstr "Acesso proibido"
+
+msgid "You are not logged in"
+msgstr "Sessão não iniciada"
+
+#, python-format
+msgid "%(user)s have no rights to access this page"
+msgstr "%(user)s não tem acesso a esta página"
+
+msgid "Log in"
+msgstr "Entrar"
+
+msgid "Log in as another user"
+msgstr "Entrar com outra conta"
+
+msgid "Page not found"
+msgstr "Página não encontrada"
+
+msgid "We're sorry, but the requested page could not be found."
+msgstr "Lamentamos, mas a página solicitada não foi encontrada."
+
+msgid "Server error"
+msgstr "Erro do servidor"
+
+msgid ""
+"There's been an error. It's been reported to the site administrators via "
+"email and should be fixed shortly. Thanks for your patience."
+msgstr ""
+"Ocorreu um erro. Ele foi comunicado por e-mail aos administradores do site e "
+"deve ser corrigido em breve. Obrigado pela paciência."
+
+msgid "Next"
+msgstr "Próximo"
+
+msgid "Submit"
+msgstr "Enviar"
+
+msgid "prev step"
+msgstr "passo anterior"
+
+msgid "first step"
+msgstr "primeiro passo"
+
+msgid "Main menu"
+msgstr "Menu principal"
+
+msgid "Toggle navigation"
+msgstr "Mostrar ou ocultar a navegação"
+
+msgid "Search"
+msgstr "Pesquisar"
+
+msgid "Profile"
+msgstr "Perfil"
+
+msgid "Log out"
+msgstr "Sair"
+
+msgid "All objects will be exported."
+msgstr "Todos os objetos serão exportados."
+
+#, python-format
+msgid "%(objects_count)s object will be exported."
+msgid_plural "%(objects_count)s objects will be exported."
+msgstr[0] "%(objects_count)s objeto será exportado."
+msgstr[1] "%(objects_count)s objetos serão exportados."
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Back"
+msgstr "Voltar"
+
+msgid "Selected objects"
+msgstr "Objetos selecionados"
+
+msgid "Clear selection"
+msgstr "Limpar a seleção"
+
+msgid "Select all"
+msgstr "Selecionar tudo"
+
+msgid "Filter"
+msgstr "Filtro"
+
+msgid "Reset"
+msgstr "Redefinir"
+
+#, python-format
+msgid "%(start)s–%(end)s of %(total)s"
+msgstr "%(start)s–%(end)s de %(total)s"
+
+msgid "Applications"
+msgstr "Aplicações"
+
+msgid "Actions"
+msgstr "Ações"
+
+msgid "Delete"
+msgstr "Apagar"
+
+#, python-format
+msgid ""
+"\"%(escaped_object)s\" and all of the following related items will be deleted"
+msgstr ""
+"\"%(escaped_object)s\" e todos os itens relacionados a seguir serão apagados"
+
+msgid "All objects will be deleted together with everything related to them."
+msgstr ""
+"Todos os objetos e tudo o que está relacionado com eles serão apagados."
+
+#, python-format
+msgid ""
+"%(objects_count)s object will be deleted together with everything related to "
+"it."
+msgid_plural ""
+"%(objects_count)s objects will be deleted together with everything related "
+"to them."
+msgstr[0] ""
+"%(objects_count)s objeto e tudo o que está relacionado com ele serão "
+"apagados."
+msgstr[1] ""
+"%(objects_count)s objetos e tudo o que está relacionado com eles serão "
+"apagados."
+
+msgid "Change"
+msgstr "Alterar"
+
+msgid "New"
+msgstr "Novo"
+
+msgid "Save"
+msgstr "Gravar"
+
+msgid "Nothing found"
+msgstr "Nada encontrado"
+
+msgid "Thanks for spending some quality time with the web site today."
+msgstr "Obrigado por passar algum tempo no site hoje."
+
+msgid "Log in again"
+msgstr "Entrar novamente"
+
+msgid "Reset password"
+msgstr "Redefinir a senha"
+
+msgid "Your password was changed."
+msgstr "A sua senha foi alterada."
+
+msgid "Your password has been set.  You may go ahead and log in now."
+msgstr "A sua senha foi definida. Já pode entrar."
+
+msgid ""
+"Please enter your new password twice so we can verify you typed it in "
+"correctly."
+msgstr ""
+"Digite a nova senha duas vezes para podermos verificar se está correta."
+
+msgid "Change my password"
+msgstr "Alterar a minha senha"
+
+msgid ""
+"The password reset link was invalid, possibly because it has already been "
+"used.  Please request a new password reset."
+msgstr ""
+"O link para redefinir a senha é inválido, talvez porque já foi usado. "
+"Solicite uma nova redefinição de senha."
+
+msgid ""
+"We’ve emailed you instructions for setting your password, if an account "
+"exists with the email you entered. You should receive them shortly."
+msgstr ""
+"Enviamos por e-mail as instruções para definir a senha, caso exista uma "
+"conta com o endereço informado. Elas devem chegar em breve."
+
+msgid ""
+"If you don’t receive an email, please make sure you’ve entered the address "
+"you registered with, and check your spam folder."
+msgstr ""
+"Se não receber o e-mail, verifique se digitou o endereço com que se "
+"registrou e consulte a pasta de spam."
+
+msgid ""
+"Forgotten your password? Enter your email address below, and we’ll email "
+"instructions for setting a new one."
+msgstr ""
+"Esqueceu a senha? Digite abaixo o seu e-mail e enviaremos as instruções para "
+"definir uma nova."
+
+msgid "Edit"
+msgstr "Editar"
+
+msgid "Change password"
+msgstr "Alterar a senha"
+
+msgid "Add new"
+msgstr "Adicionar novo"
+
+msgid "Yes"
+msgstr "Sim"
+
+msgid "No"
+msgstr "Não"
+
+msgid "No objects selected"
+msgstr "Nenhum objeto selecionado"
+
+msgid "The objects were deleted successfully."
+msgstr "Os objetos foram apagados com sucesso."
+
+msgid "View"
+msgstr "Ver"
+
+#, python-brace-format
+msgid "The {obj} was added successfully. {link}"
+msgstr "{obj} foi adicionado com sucesso. {link}"
+
+#, python-brace-format
+msgid "The {obj} was deleted successfully."
+msgstr "{obj} foi apagado com sucesso."
+
+#, python-brace-format
+msgid "The {obj} was changed successfully. {link}"
+msgstr "{obj} foi alterado com sucesso. {link}"

@@ -5,43 +5,34 @@
 # LICENSE_EXCEPTION and the Commercial license defined in file 'COMM_LICENSE',
 # which is part of this source code package.
 
-from __future__ import annotations
-
-from typing import TYPE_CHECKING, Any, TypeVar
-from collections.abc import Callable
-
-if TYPE_CHECKING:
-    from collections.abc import Iterator
-    from django.contrib.auth.models import AbstractUser
-    from django.http import HttpRequest
-    from django.urls import URLPattern
-
-# Type aliases for better readability
-MenuItemType = "AppMenuMixin | dict[str, Any]"
-SiteItemType = "Site | Application"
-
-from django.urls import NoReverseMatch
+from django.urls import NoReverseMatch, path
 from django.utils.functional import cached_property
 
-from material.utils import camel_case_to_title, strip_suffixes
+from material.theme import theme_css
+from material.utils import Icon, camel_case_to_title, strip_suffixes
 
 from .base import IndexViewMixin, Viewset
-
-T = TypeVar("T")
 
 
 class AppMenuMixin:
     """A route that can be listed in an Application menu."""
 
-    title: str | None = None
-    icon: str = "view_carousel"
+    title = None
+    icon: Icon | str = Icon("view_carousel")
 
-    def __getattribute__(self, name: str) -> Any:
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        if isinstance(self.icon, str):
+            self.icon = Icon(self.icon)
+
+    def __getattribute__(self, name):
         attr = super().__getattribute__(name)
 
         if name == "title" and attr is None:
             class_title = camel_case_to_title(
-                strip_suffixes(self.__class__.__name__, ["Viewset", "Admin", "App", "Flow"])
+                strip_suffixes(
+                    self.__class__.__name__, ["Viewset", "Admin", "App", "Flow"]
+                )
             )
             if not class_title:
                 raise ValueError("Application item needs a title")
@@ -49,22 +40,55 @@ class AppMenuMixin:
 
         return attr
 
-    def has_view_permission(self, user: AbstractUser, obj: Any | None = None) -> bool:
-        parent_class = super()
-        if hasattr(parent_class, "has_view_permission"):
-            # Use type ignore because the parent might not be correctly typed
-            return parent_class.has_view_permission(user, obj=obj)  # type: ignore
+    def has_view_permission(self, user, obj=None):
+        if hasattr(super(), "has_view_permission"):
+            return super().has_view_permission(user, obj=obj)
         return True
 
 
-class Application(IndexViewMixin, Viewset):
-    title: str = ""
-    icon: str = "view_module"
-    menu_template_name: str = "material/includes/app_menu.html"
-    base_template_name: str = "material/base_page.html"
-    permission: str | Callable[[AbstractUser], bool] | None = None
+class MenuItem:
+    """A page of an application in its menu, see `menu_path`."""
 
-    def __getattribute__(self, name: str) -> Any:
+    def __init__(self, url_name, title, icon):
+        self.url_name = url_name
+        self.title = title
+        self.icon = Icon(icon) if isinstance(icon, str) else icon
+
+    def has_view_permission(self, user, obj=None):
+        return True
+
+
+def menu_path(route, view, kwargs=None, name=None, *, title=None, icon="web_asset"):
+    """
+    Django's `path` for a page to list in the menu of its application.
+
+    .. code-block:: python
+
+        class DocsApp(Application):
+            urlpatterns = [
+                menu_path("", AboutView.as_view(), name="index", title="About"),
+                menu_path("api/", ApiView.as_view(), name="api", icon="code"),
+            ]
+    """
+    url_pattern = path(route, view, kwargs=kwargs, name=name)
+    title = title or name.replace("_", " ").capitalize()
+    url_pattern.menu_item = MenuItem(name, title, icon)
+    return url_pattern
+
+
+class Application(IndexViewMixin, Viewset):
+    title = ""
+    icon: Icon | str = Icon("view_module")
+    menu_template_name = "material/includes/app_menu.html"
+    base_template_name = "material/base_page.html"
+    permission = None
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        if isinstance(self.icon, str):
+            self.icon = Icon(self.icon)
+
+    def __getattribute__(self, name):
         attr = super().__getattribute__(name)
 
         if name == "title" and attr is not None and not attr:
@@ -80,102 +104,102 @@ class Application(IndexViewMixin, Viewset):
 
         return attr
 
-    def _get_resolver_extra(self) -> dict[str, Any]:
+    def _get_resolver_extra(self):
         return {"viewset": self, "app": self}
 
-    def get_context_data(self, request: HttpRequest) -> dict[str, Any]:
+    def get_context_data(self, request):
         return {}
 
-    def has_view_permission(self, user: Any, obj: Any | None = None) -> bool:
+    def has_view_permission(self, user, obj=None):
         if self.permission is not None:
             if callable(self.permission):
                 return self.permission(user)
             return user.is_authenticated and user.has_perm(self.permission)
         return True
 
-    def menu_items(self) -> Iterator[AppMenuMixin | dict[str, Any]]:
-        # First yield the viewsets that are AppMenuMixin instances
+    def menu_items(self):
         for viewset in self._children:
             if isinstance(viewset, AppMenuMixin):
                 yield viewset
-
-        # Then yield URL patterns created with menu_path() as menu items
-        for url_pattern in self._get_urls():
-            # Check if this is a URLPattern with an icon attribute (created with menu_path)
-            if hasattr(url_pattern, "icon"):
-                # Create a dictionary with the necessary properties for menu rendering
-                menu_item = {
-                    "title": getattr(
-                        url_pattern,
-                        "title",
-                        url_pattern.name.replace("_", " ").title() if url_pattern.name else "",  # type: ignore
-                    ),
-                    "icon": getattr(url_pattern, "icon", "dashboard"),
-                    "name": url_pattern.name,  # type: ignore
-                    "pattern": url_pattern.pattern,
-                    "is_url_pattern": True,
-                }
-                yield menu_item
+        for url_pattern in self._urls_cache or []:
+            if hasattr(url_pattern, "menu_item"):
+                yield url_pattern.menu_item
 
 
 class Site(IndexViewMixin, Viewset):
-    title: str | None = None
-    icon: str = "view_comfy"
-    menu_template_name: str = "material/includes/site_menu.html"
-    primary_color: str | None = None
-    secondary_color: str | None = None
-    permission: str | None = None
+    """
+    Applications under one menu.
 
-    def __init__(self, *, title: str | None = None, **kwargs: Any) -> None:
+    With `primary_color="#rrggbb"` the site gets a colour scheme of its own, a
+    light and a dark one, the way Google makes them from a colour.
+    `secondary_color` is for the less prominent parts, by default it follows the
+    primary one.
+    """
+
+    title = None
+    icon = Icon("view_comfy")
+    menu_template_name = "material/includes/site_menu.html"
+    primary_color = None
+    secondary_color = None
+    permission = None
+
+    def __init__(self, *, title=None, **kwargs):
         super().__init__(**kwargs)
+
+        if isinstance(self.icon, str):
+            self.icon = Icon(self.icon)
 
         if title is not None:
             self.title = title
 
         if self.title is None:
             # pluralize class name
-            self.title = camel_case_to_title(strip_suffixes(self.__class__.__name__, ["Site"]))
+            self.title = camel_case_to_title(
+                strip_suffixes(self.__class__.__name__, ["Site"])
+            )
             if not self.title:
-                self.title = "Django Viewflow"
+                self.title = "Django Material"
 
-    def __getattribute__(self, name: str) -> Any:
+    def __getattribute__(self, name):
         attr = super().__getattribute__(name)
 
         if name == "title" and attr is None:
-            title = camel_case_to_title(strip_suffixes(self.__class__.__name__, ["Site"]))
+            title = camel_case_to_title(
+                strip_suffixes(self.__class__.__name__, ["Site"])
+            )
             if not title:
-                title = "Django Viewflow"
+                title = "Django Material"
             return title
 
         return attr
 
-    def _get_resolver_extra(self) -> dict[str, Any]:
+    def _get_resolver_extra(self):
         return {"viewset": self, "site": self}
 
-    def menu_items(self) -> Iterator[Site | Application]:
+    @property
+    def theme_css(self):
+        if self.primary_color or self.secondary_color:
+            return theme_css(self.primary_color, self.secondary_color)
+
+    def menu_items(self):
         for viewset in self._children:
-            if isinstance(viewset, Site | Application):
+            if isinstance(viewset, (Site, Application)):
                 yield viewset
 
-    def has_view_permission(self, user: Any, obj: Any | None = None) -> bool:
+    def has_view_permission(self, user, obj=None):
         if self.permission is not None:
             return user.has_perm(self.permission)
         return True
 
-    def register(self, app_class: type[T]) -> type[T]:
+    def register(self, app_class):
         app = app_class()
-        app._parent = self  # type: ignore
-
-        # Initialize viewsets if not already done
-        if getattr(self, "viewsets", None) is None:
-            self.viewsets = []
-
-        self.viewsets.append(app)  # type: ignore
+        app._parent = self
+        self.viewsets.append(app)
         return app_class
 
     @cached_property
-    def _viewset_models(self) -> dict[Any, Any]:
-        result: dict[Any, Any] = {}
+    def _viewset_models(self):
+        result = {}
 
         queue = list(self._children)
         while queue:
@@ -183,22 +207,17 @@ class Site(IndexViewMixin, Viewset):
             if (
                 hasattr(viewset, "model")
                 and hasattr(viewset, "get_object_url")
-                and viewset.model not in result  # type: ignore
+                and viewset.model not in result
             ):
-                result[viewset.model] = viewset  # type: ignore
-
-            # Use getattr to access _children since some types might not have it defined
-            children = getattr(viewset, "_children", [])
-            for child_viewset in children:
+                result[viewset.model] = viewset
+            for child_viewset in viewset._children:
                 if isinstance(child_viewset, Viewset):
                     queue.append(child_viewset)
         return result
 
-    def get_absolute_url(self, request: Any, obj: Any) -> str:
+    def get_absolute_url(self, request, obj):
         model = type(obj)
         if model in self._viewset_models:
-            viewset = self._viewset_models[model]
-            # We know get_object_url exists because we checked in _viewset_models
-            return viewset.get_object_url(request, obj)  # type: ignore
+            return self._viewset_models[model].get_object_url(request, obj)
         else:
-            raise NoReverseMatch(f"Viewset for {model.__name__} not found")
+            raise NoReverseMatch("Viewset for {} not found".format(model.__name__))

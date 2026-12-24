@@ -1,0 +1,473 @@
+# Copyright (C) 2023-2026 Mikhail Podgurskiy
+# This file is distributed under the same license as the django-material package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: django-material\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-24 11:06+0000\n"
+"PO-Revision-Date: 2026-12-24 11:06+0000\n"
+"Language: zh_Hans\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "AM or PM"
+msgstr "上午或下午"
+
+msgid "Add item"
+msgstr "添加项目"
+
+msgid "Apply link"
+msgstr "应用链接"
+
+msgid "Available"
+msgstr "可选"
+
+msgid "Breadcrumbs"
+msgstr "面包屑导航"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Choose all"
+msgstr "全选"
+
+msgid "Choose selected"
+msgstr "选择选中项"
+
+msgid "Chosen"
+msgstr "已选"
+
+msgid "Clear formatting"
+msgstr "清除格式"
+
+msgid "Clear search"
+msgstr "清除搜索"
+
+msgid "Clear selection"
+msgstr "清除选择"
+
+msgid "Close search"
+msgstr "关闭搜索"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Collapse"
+msgstr "收起"
+
+msgid "Command palette"
+msgstr "命令面板"
+
+msgid "Date outside allowed range"
+msgstr "日期超出允许范围"
+
+msgid "Datetime outside allowed range"
+msgstr "日期时间超出允许范围"
+
+msgid "Decrease"
+msgstr "减少"
+
+msgid "Drag files here"
+msgstr "将文件拖到此处"
+
+msgid "Drag handle"
+msgstr "拖动手柄"
+
+msgid "Empty"
+msgstr "空"
+
+msgid "Expand"
+msgstr "展开"
+
+msgid "Filter"
+msgstr "筛选"
+
+msgid "Filter…"
+msgstr "筛选…"
+
+msgid "Formatting"
+msgstr "格式"
+
+#, python-format
+msgid "Hour %s of 12"
+msgstr "12 小时制 %s 点"
+
+#, python-format
+msgid "Hour %s"
+msgstr "%s 点"
+
+msgid "Hour"
+msgstr "小时"
+
+msgid "Incomplete value"
+msgstr "值不完整"
+
+msgid "Increase"
+msgstr "增加"
+
+msgid "Insert link"
+msgstr "插入链接"
+
+msgid "Invalid JSON"
+msgstr "JSON 无效"
+
+msgid "Invalid date"
+msgstr "日期无效"
+
+msgid "Invalid datetime"
+msgstr "日期时间无效"
+
+msgid "Invalid number"
+msgstr "数字无效"
+
+msgid "Invalid time"
+msgstr "时间无效"
+
+msgid "Invalid"
+msgstr "无效"
+
+msgid "JSON editor"
+msgstr "JSON 编辑器"
+
+msgid "Key"
+msgstr "键"
+
+msgid "Link URL"
+msgstr "链接地址"
+
+msgid "Loading…"
+msgstr "加载中…"
+
+#, python-format
+msgid "Minute %s of 60"
+msgstr "60 分钟中的第 %s 分"
+
+msgid "Minute"
+msgstr "分钟"
+
+msgid "Move down"
+msgstr "下移"
+
+msgid "Move items"
+msgstr "移动项目"
+
+msgid "Move up"
+msgstr "上移"
+
+msgid "Next month"
+msgstr "下个月"
+
+msgid "Next page"
+msgstr "下一页"
+
+msgid "No matches"
+msgstr "无匹配项"
+
+msgid "No matching commands"
+msgstr "没有匹配的命令"
+
+msgid "No results"
+msgstr "无结果"
+
+msgid "OK"
+msgstr "确定"
+
+msgid "Open calendar"
+msgstr "打开日历"
+
+msgid "Open date and time picker"
+msgstr "打开日期时间选择器"
+
+msgid "Open list"
+msgstr "打开列表"
+
+msgid "Open time picker"
+msgstr "打开时间选择器"
+
+msgid "Page"
+msgstr "页"
+
+msgid "Pagination"
+msgstr "分页"
+
+msgid "Pick date"
+msgstr "选择日期"
+
+msgid "Pick time"
+msgstr "选择时间"
+
+msgid "Please add a file"
+msgstr "请添加文件"
+
+msgid "Please choose at least one option"
+msgstr "请至少选择一项"
+
+msgid "Please fill in this field"
+msgstr "请填写此字段"
+
+msgid "Please fill out this field."
+msgstr "请填写此字段。"
+
+msgid "Please select a file"
+msgstr "请选择文件"
+
+msgid "Please select an option"
+msgstr "请选择一个选项"
+
+msgid "Please select at least one option"
+msgstr "请至少选择一项"
+
+msgid "Previous month"
+msgstr "上个月"
+
+msgid "Previous page"
+msgstr "上一页"
+
+msgid "Redo"
+msgstr "重做"
+
+msgid "Remove all"
+msgstr "全部移除"
+
+msgid "Remove file"
+msgstr "移除文件"
+
+msgid "Remove link"
+msgstr "移除链接"
+
+msgid "Remove selected"
+msgstr "移除选中项"
+
+msgid "Remove"
+msgstr "移除"
+
+msgid "Select date"
+msgstr "选择日期"
+
+msgid "Select dates"
+msgstr "选择日期范围"
+
+msgid "Select hour"
+msgstr "选择小时"
+
+msgid "Select minute"
+msgstr "选择分钟"
+
+msgid "Select month"
+msgstr "选择月份"
+
+msgid "Select time"
+msgstr "选择时间"
+
+msgid "Select year"
+msgstr "选择年份"
+
+msgid "Time not on allowed step"
+msgstr "时间不符合允许的步长"
+
+msgid "Time outside allowed range"
+msgstr "时间超出允许范围"
+
+msgid "Toggle dial picker"
+msgstr "切换到表盘"
+
+msgid "Toggle group"
+msgstr "展开或收起分组"
+
+msgid "Toggle input picker"
+msgstr "切换到键盘输入"
+
+msgid "Type a command or search…"
+msgstr "输入命令或搜索…"
+
+#, python-format
+msgid "Type at least %s characters"
+msgstr "请至少输入 %s 个字符"
+
+msgid "Type"
+msgstr "类型"
+
+msgid "Undo"
+msgstr "撤销"
+
+msgid "Upload failed"
+msgstr "上传失败"
+
+msgid "Value outside allowed range"
+msgstr "值超出允许范围"
+
+msgid "Value"
+msgstr "值"
+
+msgid "browse"
+msgstr "浏览"
+
+msgid "root"
+msgstr "根"
+
+msgid "Bold"
+msgstr "粗体"
+
+msgid "Italic"
+msgstr "斜体"
+
+msgid "Underline"
+msgstr "下划线"
+
+msgid "Strikethrough"
+msgstr "删除线"
+
+msgid "Bulleted list"
+msgstr "项目符号列表"
+
+msgid "Numbered list"
+msgstr "编号列表"
+
+msgid "No more forms can be added"
+msgstr "无法再添加更多表单"
+
+msgid "The file is not an image"
+msgstr "文件不是图像"
+
+msgid "January"
+msgstr "一月"
+
+msgctxt "three letter January"
+msgid "Jan"
+msgstr "1月"
+
+msgid "February"
+msgstr "二月"
+
+msgctxt "three letter February"
+msgid "Feb"
+msgstr "2月"
+
+msgid "March"
+msgstr "三月"
+
+msgctxt "three letter March"
+msgid "Mar"
+msgstr "3月"
+
+msgid "April"
+msgstr "四月"
+
+msgctxt "three letter April"
+msgid "Apr"
+msgstr "4月"
+
+msgid "May"
+msgstr "五月"
+
+msgctxt "three letter May"
+msgid "May"
+msgstr "5月"
+
+msgid "June"
+msgstr "六月"
+
+msgctxt "three letter June"
+msgid "Jun"
+msgstr "6月"
+
+msgid "July"
+msgstr "七月"
+
+msgctxt "three letter July"
+msgid "Jul"
+msgstr "7月"
+
+msgid "August"
+msgstr "八月"
+
+msgctxt "three letter August"
+msgid "Aug"
+msgstr "8月"
+
+msgid "September"
+msgstr "九月"
+
+msgctxt "three letter September"
+msgid "Sep"
+msgstr "9月"
+
+msgid "October"
+msgstr "十月"
+
+msgctxt "three letter October"
+msgid "Oct"
+msgstr "10月"
+
+msgid "November"
+msgstr "十一月"
+
+msgctxt "three letter November"
+msgid "Nov"
+msgstr "11月"
+
+msgid "December"
+msgstr "十二月"
+
+msgctxt "three letter December"
+msgid "Dec"
+msgstr "12月"
+
+msgctxt "three letter Sunday"
+msgid "Sun"
+msgstr "周日"
+
+msgctxt "one letter Sunday"
+msgid "S"
+msgstr "日"
+
+msgctxt "three letter Monday"
+msgid "Mon"
+msgstr "周一"
+
+msgctxt "one letter Monday"
+msgid "M"
+msgstr "一"
+
+msgctxt "three letter Tuesday"
+msgid "Tue"
+msgstr "周二"
+
+msgctxt "one letter Tuesday"
+msgid "T"
+msgstr "二"
+
+msgctxt "three letter Wednesday"
+msgid "Wed"
+msgstr "周三"
+
+msgctxt "one letter Wednesday"
+msgid "W"
+msgstr "三"
+
+msgctxt "three letter Thursday"
+msgid "Thu"
+msgstr "周四"
+
+msgctxt "one letter Thursday"
+msgid "T"
+msgstr "四"
+
+msgctxt "three letter Friday"
+msgid "Fri"
+msgstr "周五"
+
+msgctxt "one letter Friday"
+msgid "F"
+msgstr "五"
+
+msgctxt "three letter Saturday"
+msgid "Sat"
+msgstr "周六"
+
+msgctxt "one letter Saturday"
+msgid "S"
+msgstr "六"

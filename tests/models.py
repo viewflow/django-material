@@ -1,1 +1,1 @@
-# Empty, but it's existence cause creation db tables for models from test_*.py files
+# The models are in the test files. Django makes tables for them if this module exists.

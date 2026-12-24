@@ -1,0 +1,9 @@
+{% extends 'material/base_lockscreen.html' %}
+{% load i18n %}
+
+{% block title %}400 {% trans 'Bad Request' %} - {{ block.super }}{% endblock %}
+{% block lockscreen-content-icon %}error{% endblock %}
+{% block lockscreen-sidebar-header-title %}{% trans 'Bad Request' %}{% endblock %}
+{% block lockscreen-sidebar-header-subtitle %}400{% endblock %}
+
+{% block lockscreen-sidebar-footer %}<material-button href="/">{% trans 'View site' %}</material-button>{% endblock %}

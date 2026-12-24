@@ -1,21 +1,14 @@
-from __future__ import annotations
-
-from collections.abc import Sequence
-from typing import Any, TypeVar
-
 from django.core.exceptions import FieldDoesNotExist
-from django.db.models import Model, Q, QuerySet
+from django.db.models import Q
 from django.db.models.constants import LOOKUP_SEP
-from django.db.models.options import Options
-from django.http import HttpRequest
 from django.utils.text import smart_split, unescape_string_literal
 
 
-def lookup_spawns_duplicates(opts: Options, lookup_path: str) -> bool:
+def lookup_spawns_duplicates(opts, lookup_path):
     """
-    Return True if the given lookup path spawns duplicates.
+    from django.contrib.admin.utils import lookup_spawns_duplicates
 
-    Based on django.contrib.admin.utils.lookup_spawns_duplicates.
+    Return True if the given lookup path spawns duplicates.
     """
     lookup_fields = lookup_path.split(LOOKUP_SEP)
     # Go through the fields (following all relations) and look for an m2m.
@@ -30,7 +23,7 @@ def lookup_spawns_duplicates(opts: Options, lookup_path: str) -> bool:
         else:
             if hasattr(field, "path_infos"):
                 # This field is a relation; update opts to follow the relation.
-                path_info = field.path_infos  # type: ignore
+                path_info = field.path_infos
                 opts = path_info[-1].to_opts
                 if any(path.m2m for path in path_info):
                     # This field is a m2m relation so duplicates must be
@@ -39,25 +32,16 @@ def lookup_spawns_duplicates(opts: Options, lookup_path: str) -> bool:
     return False
 
 
-def construct_search(opts: Options, field_name: str) -> str:
+def construct_search(opts, field_name):
     """
-    Construct the search field path for a given field name.
-
-    Implementation similar to django.contrib.admin.options.ModelAdmin.get_search_results.
-
-    Args:
-        opts: The _meta attribute of a model class
-        field_name: The name of the field to search on
-
-    Returns:
-        A field path that can be used for searching
+    Implementation similar to django.contrib.admin.options.ModelAdmin.get_search_results
     """
     if field_name.startswith("^"):
-        return f"{field_name[1:]}__istartswith"
+        return "%s__istartswith" % field_name[1:]
     elif field_name.startswith("="):
-        return f"{field_name[1:]}__iexact"
+        return "%s__iexact" % field_name[1:]
     elif field_name.startswith("@"):
-        return f"{field_name[1:]}__search"
+        return "%s__search" % field_name[1:]
 
     # Use field_name if it includes a lookup.
     lookup_fields = field_name.split(LOOKUP_SEP)
@@ -71,40 +55,27 @@ def construct_search(opts: Options, field_name: str) -> str:
             field = opts.get_field(path_part)
         except FieldDoesNotExist:
             # Use valid query lookups.
-            if prev_field and hasattr(prev_field, "get_lookup") and prev_field.get_lookup(path_part):  # type: ignore
+            if prev_field and prev_field.get_lookup(path_part):
                 return field_name
         else:
             prev_field = field
             if hasattr(field, "path_infos"):
                 # Update opts to follow the relation.
-                opts = field.path_infos[-1].to_opts  # type: ignore
+                opts = field.path_infos[-1].to_opts
 
     # Otherwise, use the field with icontains.
-    return f"{field_name}__icontains"
+    return "%s__icontains" % field_name
 
 
-M = TypeVar("M", bound=Model)
-
-
-def get_search_results(
-    queryset: QuerySet[M], search_fields: Sequence[str], search_term: str
-) -> QuerySet[M]:
+def get_search_results(queryset, search_fields, search_term):
     """
-    Filter the queryset based on search term and fields.
-
-    Implementation similar to django.contrib.admin.options.ModelAdmin.get_search_results.
-
-    Args:
-        queryset: The queryset to filter
-        search_fields: List of field names to search on
-        search_term: The search term to filter by
-
-    Returns:
-        Filtered queryset that matches the search criteria
+    Implementation similar to django.contrib.admin.options.ModelAdmin.get_search_results
     """
     opts = queryset.model._meta
 
-    orm_lookups = [construct_search(opts, str(search_field)) for search_field in search_fields]
+    orm_lookups = [
+        construct_search(opts, str(search_field)) for search_field in search_fields
+    ]
 
     for bit in smart_split(search_term):
         if bit.startswith(('"', "'")) and bit[0] == bit[-1]:
@@ -125,47 +96,22 @@ def get_search_results(
     return queryset
 
 
-class SearchableViewMixin:
+class SearchableViewMixin(object):
     """
-    Mixin for ListView to enable search capabilities.
-
-    Adds search functionality to a ListView by filtering the queryset based on
-    search terms from the request.
+    The mixin for LitView to enable search capabilities
     """
 
-    search_fields: Sequence[str] | None = None
-    request: HttpRequest
+    search_fields = None
 
-    def search_enabled(self) -> bool:
-        """
-        Check if search is enabled for this view.
-
-        Returns:
-            True if search_fields is defined, False otherwise
-        """
+    def search_enabled(self):
         return self.search_fields is not None
 
-    def get_search_term(self) -> str | None:
-        """
-        Get the search term from the request.
-
-        Returns:
-            The search term from the request, or None if not present
-        """
+    def get_search_term(self):
         return self.request.GET.get("_search")
 
-    def get_queryset(self) -> QuerySet[Any]:
-        """
-        Get the queryset filtered by search terms if applicable.
-
-        Returns:
-            The queryset, possibly filtered by search terms
-        """
-        queryset = super().get_queryset()  # type: ignore
+    def get_queryset(self):
+        queryset = super().get_queryset()
         search_term = self.get_search_term()
-
-        if self.search_enabled() and search_term:
-            assert self.search_fields is not None
+        if self.search_enabled() and search_term is not None:
             queryset = get_search_results(queryset, self.search_fields, search_term)
-
         return queryset

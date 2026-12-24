@@ -8,35 +8,16 @@
 import copy
 from collections import OrderedDict
 from functools import reduce
-from typing import (
-    Any,
-    Dict,
-    List,
-    Optional,
-    Type,
-    Union,
-    Callable,
-    ClassVar,
-    cast,
-    Tuple,
-    Set,
-    Iterable,
-    Sequence,
-    TYPE_CHECKING,
-)
 
 from django import forms
-from django.forms.forms import DeclarativeFieldsMetaclass, BaseForm
-from django.forms.utils import ErrorDict, ErrorList
-from django.forms.formsets import BaseFormSet
-from django.forms import Media
-from django.utils.datastructures import MultiValueDict
+from django.forms.forms import DeclarativeFieldsMetaclass, ErrorList
+from django.forms.utils import ErrorDict
 from django.forms.models import ModelFormMetaclass as BaseModelFormMetaclass
-from django.forms.models import BaseModelForm
-from django.db import models
 
 from .fields import CompositeField
-from .boundfield import CompositeBoundField
+from .views import get_dependent_queryset
+
+ISO_FORMATS = {forms.DateField: "%Y-%m-%d", forms.TimeField: "%H:%M"}
 
 
 class DeclarativeCompositeFieldsMetaclass(DeclarativeFieldsMetaclass):
@@ -46,20 +27,20 @@ class DeclarativeCompositeFieldsMetaclass(DeclarativeFieldsMetaclass):
     fields from parent classes.
     """
 
-    def __new__(mcs: Type[Any], name: str, bases: Tuple[Type, ...], attrs: Dict[str, Any]) -> Any:
+    def __new__(mcs, name, bases, attrs):
         # Collect composite fields from current class.
-        current_fields: List[Tuple[str, CompositeField]] = []
+        current_fields = []
         for key, value in list(attrs.items()):
             if isinstance(value, CompositeField):
                 current_fields.append((key, value))
                 attrs.pop(key)
-        current_fields.sort(key=lambda x: x[1]._creation_counter)  # type: ignore
+        current_fields.sort(key=lambda x: x[1].creation_counter)
         attrs["declared_composite_fields"] = OrderedDict(current_fields)
 
-        new_class = super().__new__(mcs, name, bases, attrs)  # type: ignore
+        new_class = super().__new__(mcs, name, bases, attrs)
 
         # Walk through the MRO.
-        declared_fields: OrderedDict = OrderedDict()
+        declared_fields = OrderedDict()
         for base in reversed(new_class.__mro__):
             # Collect fields from base class.
             if hasattr(base, "declared_composite_fields"):
@@ -72,8 +53,8 @@ class DeclarativeCompositeFieldsMetaclass(DeclarativeFieldsMetaclass):
 
         # field overriding
         for field_name in declared_fields:
-            if field_name in new_class.base_fields:  # type: ignore
-                del new_class.base_fields[field_name]  # type: ignore
+            if field_name in new_class.base_fields:
+                del new_class.base_fields[field_name]
 
         new_class.base_composite_fields = declared_fields
         new_class.declared_composite_fields = declared_fields
@@ -93,7 +74,7 @@ class ModelFormMetaclass(DeclarativeCompositeFieldsMetaclass, BaseModelFormMetac
     """
 
 
-class FormMixin:
+class FormMixin(object):
     """
     The base class for all material forms. It does not inherit from any other
     classes, so you are free to mix it into any custom form class you have. You
@@ -114,28 +95,18 @@ class FormMixin:
     Cleaning, validation, etc. should work totally transparent. See the
     """
 
-    # Class attributes
-    base_composite_fields: ClassVar[OrderedDict] = OrderedDict()
-    declared_composite_fields: ClassVar[OrderedDict] = OrderedDict()
-
-    # Instance attributes
-    composite_fields: OrderedDict
-    forms: OrderedDict
-    formsets: OrderedDict
-    fields: Dict[str, Any]
-    _errors: ErrorDict
-
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
+    def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self._init_fields()
         self._init_composite_fields()
 
-    def __iter__(self) -> Iterable[Any]:
+    def __iter__(self):
         for name in self.fields:
             yield self[name]
         for name in self.composite_fields:
             yield self[name]
 
-    def __getitem__(self, name: str) -> Any:
+    def __getitem__(self, name):
         """
         Returns a ``django.forms.BoundField`` for the given field name. It also
         returns :class:`~material.forms.boundfield.CompositeBoundField`
@@ -144,9 +115,9 @@ class FormMixin:
         if name not in self.fields and name in self.composite_fields:
             field = self.composite_fields[name]
             return field.get_bound_field(self, name)
-        return super().__getitem__(name)  # type: ignore
+        return super().__getitem__(name)
 
-    def add_composite_field(self, name: str, field: CompositeField) -> None:
+    def add_composite_field(self, name, field):
         """
         Add a dynamic composite field to the already existing ones and
         initialize it appropriately.
@@ -154,9 +125,7 @@ class FormMixin:
         self.composite_fields[name] = field
         self._init_composite_field(name, field)
 
-    def get_composite_field_value(
-        self, name: str
-    ) -> Any:  # May return forms.Form, BaseFormSet, or None
+    def get_composite_field_value(self, name):
         """
         Return the form/formset instance for the given field name.
         """
@@ -165,17 +134,36 @@ class FormMixin:
             return self.forms[name]
         if hasattr(field, "get_formset"):
             return self.formsets[name]
-        return None
 
-    def _init_composite_field(self, name: str, field: CompositeField) -> None:
+    def _init_fields(self):
+        for field in self.fields.values():
+            # The calendar and the clock post ISO values
+            for field_class, iso_format in ISO_FORMATS.items():
+                if isinstance(field, field_class):
+                    if iso_format not in field.input_formats:
+                        field.input_formats = [*field.input_formats, iso_format]
+
+            # A dependent select has only the options for the other field
+            parent_name = getattr(field.widget, "depends_on", None)
+            if parent_name:
+                allowed = field.queryset
+                parent_field = self.fields[parent_name]
+                parent = parent_field.get_bound_field(self, parent_name).value()
+                queryset = get_dependent_queryset(field.widget, parent_field, parent)
+                if queryset is None:
+                    field.queryset = allowed.none()
+                else:
+                    field.queryset = queryset.filter(pk__in=allowed.values("pk"))
+
+    def _init_composite_field(self, name, field):
         if hasattr(field, "get_form"):
-            form = field.get_form(self, name)  # type: ignore
+            form = field.get_form(self, name)
             self.forms[name] = form
         if hasattr(field, "get_formset"):
-            formset = field.get_formset(self, name)  # type: ignore
+            formset = field.get_formset(self, name)
             self.formsets[name] = formset
 
-    def _init_composite_fields(self) -> None:
+    def _init_composite_fields(self):
         """
         Setup the forms and formsets.
         """
@@ -191,41 +179,41 @@ class FormMixin:
         for name, field in self.composite_fields.items():
             self._init_composite_field(name, field)
 
-    def full_clean(self) -> None:
+    def full_clean(self):
         """
         Clean the form, including all formsets and add formset errors to the
         errors dict. Errors of nested forms and formsets are only included if
         they actually contain errors.
         """
-        super().full_clean()  # type: ignore
+        super().full_clean()
         for field_name, composite in self.forms.items():
             composite.full_clean()
             if not composite.is_valid() and composite._errors:
-                self._errors[field_name] = ErrorDict(composite._errors)  # type: ignore
+                self._errors[field_name] = ErrorDict(composite._errors)
         for field_name, composite in self.formsets.items():
             composite.full_clean()
-            if not composite.is_valid() and composite._errors:
-                self._errors[field_name] = ErrorList(composite._errors)  # type: ignore
+            if not composite.is_valid():
+                errors = list(composite._errors) + list(composite.non_form_errors())
+                self._errors[field_name] = ErrorList(errors)
 
     @property
-    def media(self) -> Media:
+    def media(self):
         """
         Incorporate composite field's media.
         """
         media_list = []
-        media_list.append(super().media)  # type: ignore
+        media_list.append(super().media)
         for composite_name in self.composite_fields.keys():
             form = self.get_composite_field_value(composite_name)
-            if form is not None:
-                media_list.append(form.media)  # type: ignore
-        return reduce(lambda a, b: a + b, media_list)  # type: ignore
+            media_list.append(form.media)
+        return reduce(lambda a, b: a + b, media_list)
 
-    def is_multipart(self) -> bool:
-        if super().is_multipart():  # type: ignore
+    def is_multipart(self):
+        if super().is_multipart():
             return True
 
         if any(
-            field.widget.needs_multipart_form  # type: ignore
+            field.widget.needs_multipart_form
             for field in self.composite_fields.values()
         ):
             return True
@@ -247,50 +235,7 @@ class ModelFormMixin(FormMixin):
             pass
     """
 
-    # Instance attributes
-    instance: models.Model
-    data: Dict[str, Any]
-    files: Dict[str, Any]
-    prefix: Optional[str]
-
-    def __init__(self, *args: Any, **kwargs: Any) -> None:
-        super().__init__(*args, **kwargs)
-
-        # Process all fields in a single loop for efficiency
-        for field in self.fields.values():
-            # Set empty_label to empty string for choice fields to match Material Design patterns
-            if hasattr(field, 'empty_label'):
-                field.empty_label = ''  # type: ignore
-
-            # Apply DependentModelSelect query logic
-            if hasattr(field.widget, "depends_on") and hasattr(field.widget, "queryset"):
-                field_queryset = field.queryset  # type: ignore
-                field.queryset = field_queryset.none()  # type: ignore
-
-                parent = None
-                parent_field = self.fields[field.widget.depends_on]  # type: ignore
-
-                parent_field_name = field.widget.depends_on  # type: ignore
-                if self.prefix:
-                    parent_field_name = f"{self.prefix}-{field.widget.depends_on}"  # type: ignore
-                if field.widget.depends_on in parent_field_name:  # type: ignore
-                    try:
-                        parent_value = parent_field.widget.value_from_datadict(  # type: ignore
-                            self.data, self.files, parent_field_name
-                        )
-                        parent = parent_field.to_python(parent_value)  # type: ignore
-                    except (ValueError, TypeError):
-                        pass  # invalid input from the client
-                elif self.instance.pk:  # type: ignore
-                    # TODO allow usual choices fields here
-                    parent = getattr(self.instance, field.widget.depends_on, None)  # type: ignore
-
-                if parent:
-                    field.queryset = field.widget.queryset(parent.pk).filter(  # type: ignore
-                        pk__in=field_queryset.values("pk")
-                    )
-
-    def save(self, commit: bool = True) -> models.Model:
+    def save(self, commit=True):
         """
         When saving a super model form, the nested forms and formsets will be
         saved as well.
@@ -316,11 +261,11 @@ class ModelFormMixin(FormMixin):
         self.save_forms(commit=commit)
         if commit:
             saved_obj.save()
-            self._save_m2m()  # type: ignore
+            self._save_m2m()
         self.save_formsets(commit=commit)
         return saved_obj
 
-    def _extend_save_m2m(self, name: str, composites: List[Any]) -> None:
+    def _extend_save_m2m(self, name, composites):
         additional_save_m2m = []
         for composite in composites:
             if hasattr(composite, "save_m2m"):
@@ -329,7 +274,7 @@ class ModelFormMixin(FormMixin):
         if not additional_save_m2m:
             return
 
-        def additional_saves() -> None:
+        def additional_saves():
             for save_m2m in additional_save_m2m:
                 save_m2m()
 
@@ -339,17 +284,17 @@ class ModelFormMixin(FormMixin):
             _original_save_m2m = self.save_m2m
         else:
 
-            def _original_save_m2m() -> None:
+            def _original_save_m2m():
                 return None
 
-        def augmented_save_m2m() -> None:
+        def augmented_save_m2m():
             _original_save_m2m()
             additional_saves()
 
-        self.save_m2m = augmented_save_m2m  # type: ignore
+        self.save_m2m = augmented_save_m2m
         setattr(self, name, additional_saves)
 
-    def save_form(self, commit: bool = True) -> models.Model:
+    def save_form(self, commit=True):
         """
         This calls Django's ``ModelForm.save()``. It only takes care of
         saving this actual form, and leaves the nested forms and formsets
@@ -358,19 +303,19 @@ class ModelFormMixin(FormMixin):
         :meth:`~material.forms.ModelForm.save` method to make
         extensibility easier.
         """
-        return super().save(commit=commit)  # type: ignore
+        return super().save(commit=commit)
 
-    def save_forms(self, commit: bool = True) -> None:
+    def save_forms(self, commit=True):
         saved_composites = []
         for name, composite in self.forms.items():
             field = self.composite_fields[name]
             if hasattr(field, "save"):
-                field.save(self, name, composite, commit=commit)  # type: ignore
+                field.save(self, name, composite, commit=commit)
                 saved_composites.append(composite)
 
         self._extend_save_m2m("save_forms_m2m", saved_composites)
 
-    def save_formsets(self, commit: bool = True) -> None:
+    def save_formsets(self, commit=True):
         """
         Save all formsets. If ``commit=False``, it will modify the form's
         ``save_m2m()`` so that it also calls the formsets' ``save_m2m()``
@@ -380,7 +325,7 @@ class ModelFormMixin(FormMixin):
         for name, composite in self.formsets.items():
             field = self.composite_fields[name]
             if hasattr(field, "save"):
-                field.save(self, name, composite, commit=commit)  # type: ignore
+                field.save(self, name, composite, commit=commit)
                 saved_composites.append(composite)
 
         self._extend_save_m2m("save_formsets_m2m", saved_composites)

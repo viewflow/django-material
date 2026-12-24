@@ -1,58 +1,1221 @@
+# Copyright (c) 2017-2020, Mikhail Podgurskiy
+# All Rights Reserved.
+
+# This work is dual-licensed under AGPL defined in file 'LICENSE' with
+# LICENSE_EXCEPTION and the Commercial license defined in file 'COMM_LICENSE',
+# which is part of this source code package.
+
 """
-Makes bound_field available in widget templates, fixing Django's limitation.
-Injects field context (errors, help_text, label) into widget rendering.
+Form fields as `material-*` tags, and the layouts that put them on a page.
+
+A widget renderer turns the context of a Django widget into the attributes of
+a tag, `WIDGET_RENDERERS` says which one a widget has. To change the tag of one
+field, pass it with the widget::
+
+    forms.CheckboxInput(attrs={"tag": "material-switch"})
+
+To change it for all fields, use the `WIDGET_RENDERERS` key of the `MATERIAL`
+settings.
 """
 
-from typing import Any
+import html
+import posixpath
+import re
+from contextlib import contextmanager
+from copy import copy
+from datetime import datetime
+from functools import lru_cache
+from typing import List, Optional, Type, Union
+from urllib.parse import urlencode
+from xml.etree import ElementTree
 
-from django.forms import BoundField, Form
-from django.forms.renderers import TemplatesSetting
+from django import forms
+from django.core.exceptions import ValidationError
+from django.db.models import fields as model_fields
+from django.utils.formats import get_format
+from django.utils.html import strip_tags
+from django.utils.translation import gettext
 
+from material.utils import MARKER
+from . import widgets
 
-class ProxyForm:
-    """Intercepts form.renderer access to inject bound_field into context."""
-
-    def __init__(self, bound_field: "MaterialBoundField", form: Form) -> None:
-        self._bound_field = bound_field
-        self._form = form
-
-    def __getattr__(self, attr: str) -> Any:
-        if attr == "renderer":
-            return BoundRenderer(self._bound_field)
-        return getattr(self._form, attr)
-
-
-class MaterialBoundField(BoundField):
-    """Replaces form attribute with proxy to enable renderer interception."""
-
-    def __getattribute__(self, name: str) -> Any:
-        if name == "form":
-            raw_form = object.__getattribute__(self, "form")
-            return ProxyForm(self, raw_form)
-
-        return object.__getattribute__(self, name)
+AUTO = MARKER("AUTO")
 
 
-class MaterialFormRenderer(TemplatesSetting):
-    """Custom form renderer with material design templates."""
+def _attributes(attrs):
+    """HTML attributes from the `attrs` of a widget."""
+    return {
+        key: key if value is True else str(value)
+        for key, value in attrs.items()
+        if value is not False and value is not None
+    }
 
-    form_template_name = "material/django/forms/div.html"
-    formset_template_name = "material/django/forms/formsets/div.html"
-    field_template_name = "material/django/forms/field.html"
 
-    bound_field_class = MaterialBoundField  # Enable our BoundField proxy
+def _plain_text(value, is_html=False):
+    """A label or a help text for an attribute, where markup has no meaning."""
+    value = str(value)
+    if is_html or hasattr(value, "__html__"):
+        value = re.sub(r"(<(?:li|p|br|div)\b)", r" \1", value)
+        value = " ".join(html.unescape(strip_tags(value)).split())
+    return value
 
 
-class BoundRenderer(MaterialFormRenderer):
-    """Injects bound_field into widget template context."""
+class WidgetRenderer:
+    """
+    Base class for rendering form widgets.
 
-    def __init__(self, bound_field: "MaterialBoundField") -> None:
-        self._bound_field = bound_field
+    Attributes:
+        tag (str): Default HTML tag used for rendering the widget.
+        root (ElementTree.Element): The element the widget is added to.
+        bound_field (forms.BoundField): The bound field associated with the widget.
+        layout_node (Optional[LayoutNode]): Optional layout node for custom layout handling.
+        field (forms.Field), widget (forms.Widget): Same as in the bound field,
+            or one part of them for a `forms.MultiWidget`.
+    """
+
+    tag = "material-textfield"
+
+    def __init__(
+        self,
+        root: ElementTree.Element,
+        bound_field: forms.BoundField,
+        layout_node: Optional["LayoutNode"] = None,
+    ):
+        self.root = root
+        self.bound_field = bound_field
+        self.layout_node = layout_node
+        self.field = bound_field.field
+        self.widget = bound_field.field.widget
+
+    def format_value(self, value):
+        if isinstance(value, (tuple, list)):
+            return ",".join(f"{item}" for item in value)
+        return f"{value}"
+
+    def is_required(self):
+        """
+        Django has no `required` for a widget where the browser would check it
+        in the wrong way. The tags know better.
+        """
+        return self.field.required and self.bound_field.form.use_required_attribute
+
+    def create_root(self, context):
+        widget = context["widget"]
+        tag = widget["attrs"].pop("tag", self.tag)
+
+        attrs = _attributes(widget["attrs"])
+        attrs["name"] = widget["name"]
+        if widget["value"] is not None:
+            attrs["value"] = self.format_value(widget["value"])
+        if self.bound_field.label:
+            attrs["label"] = _plain_text(self.bound_field.label)
+        if self.bound_field.errors:
+            attrs["error"] = "error"
+            attrs["error-text"] = " ".join(self.bound_field.errors)
+        if self.bound_field.help_text:
+            attrs["help-text"] = _plain_text(self.bound_field.help_text, is_html=True)
+
+        return ElementTree.SubElement(self.root, tag, attrs)
+
+    def render(self, template_name, context, request=None):
+        return self.create_root(context)
+
+    @staticmethod
+    def get_renderer(widget: forms.Widget) -> "Type[WidgetRenderer]":
+        return WidgetRenderer._get_renderer_for_class(type(widget))
+
+    @staticmethod
+    @lru_cache(maxsize=None)
+    def _get_renderer_for_class(
+        widget_class: "Type[forms.Widget]",
+    ) -> "Type[WidgetRenderer]":
+        from material.conf import settings
+
+        for klass in widget_class.mro()[:-2]:
+            try:
+                return settings.WIDGET_RENDERERS[klass]
+            except KeyError:
+                continue
+
+        return InputRenderer
+
+
+class CheckboxRenderer(WidgetRenderer):
+    """
+    Renderer for checkbox widgets.
+    """
+
+    tag = "material-checkbox"
+
+
+class InputRenderer(WidgetRenderer):
+    """
+    Renderer for input widgets.
+    """
+
+    def create_root(self, context):
+        root = super().create_root(context)
+        root.attrib["type"] = context["widget"].get("type", "text")
+        return root
+
+
+class NumberInputRenderer(WidgetRenderer):
+    """
+    Renderer for number widgets.
+    """
+
+    def create_root(self, context):
+        # The number field rounds to its step. A float has none.
+        if context["widget"]["attrs"].get("step") != "any":
+            self.tag = "material-number-field"
+        return super().create_root(context)
+
+
+class FileInputRenderer(WidgetRenderer):
+    """
+    Renderer for file input widgets.
+    """
+
+    tag = "material-file-field"
+
+    def create_root(self, context):
+        # The saved file, if the widget can clear it
+        saved, context["widget"]["value"] = context["widget"]["value"], None
+
+        root = super().create_root(context)
+        if saved:
+            root.attrib["current-name"] = posixpath.basename(str(saved))
+            root.attrib["current-url"] = saved.url
+        if self.is_required():
+            root.attrib["required"] = "required"
+        root.attrib["change-label"] = gettext("Choose a file")
+        root.attrib["clear-label"] = gettext("Clear")
+        root.attrib["undo-label"] = gettext("Undo")
+        root.attrib["download-label"] = gettext("Download")
+        return root
+
+
+class HiddenInputRenderer(WidgetRenderer):
+    """
+    Renderer for hidden input widgets.
+    """
+
+    tag = "input"
+
+    def create_root(self, context):
+        widget = context["widget"]
+        attrs = {**_attributes(widget["attrs"]), "type": "hidden"}
+        attrs["name"] = widget["name"]
+        if widget["value"] is not None:
+            attrs["value"] = self.format_value(widget["value"])
+        return ElementTree.SubElement(self.root, self.tag, attrs)
+
+
+class MultipleHiddenInputRenderer(HiddenInputRenderer):
+    """
+    Renderer for multiple hidden input widgets.
+    """
+
+    def create_root(self, context):
+        parent = self.root
+        self.root = ElementTree.SubElement(self.root, "div")
+
+        for subwidget in context["widget"]["subwidgets"]:
+            super().create_root({"widget": subwidget})
+
+        root, self.root = self.root, parent
+        return root
+
+
+class PasswordInputRenderer(InputRenderer):
+    """
+    Renderer for password input widgets.
+    """
+
+    def create_root(self, context):
+        context["widget"]["attrs"].setdefault("password-toggle", True)
+        return super().create_root(context)
+
+
+class TextareaRenderer(WidgetRenderer):
+    """
+    Renderer for textarea widgets.
+    """
+
+    tag = "material-textarea"
+
+    def create_root(self, context):
+        attrs = context["widget"]["attrs"]
+        # The size of all Django textareas. The field grows with the text.
+        if attrs.get("cols") == "40" and attrs.get("rows") == "10":
+            del attrs["cols"], attrs["rows"]
+            attrs["auto-resize"] = True
+        return super().create_root(context)
+
+
+class TrixEditorRenderer(WidgetRenderer):
+    """
+    Renderer for rich text widgets.
+    """
+
+    tag = "material-rich-text"
+
+
+class JSONFieldRenderer(WidgetRenderer):
+    """
+    Renderer for JSON editor widgets.
+    """
+
+    tag = "material-json-field"
+
+
+class TotalCounterRenderer(InputRenderer):
+    """
+    Renderer for total counter widgets, `django-material.js` counts the value.
+    """
+
+    def create_root(self, context):
+        context["widget"]["attrs"]["readonly"] = True
+        return super().create_root(context)
+
+
+class DateInputRenderer(WidgetRenderer):
+    """
+    Renderer for date input widgets.
+
+    The field keeps the value in the ISO format and posts it the same way. What
+    it can't show or post goes to a text field: a field with own
+    `input_formats` and no ISO format in them, a time with seconds, a wrong
+    date that has to be corrected.
+    """
+
+    tag = "material-date-field"
+    iso_format = "%Y-%m-%d"
+    format_key = "DATE_INPUT_FORMATS"
+
+    def get_formats(self):
+        """The formats set in the widget and the field, and all known ones."""
+        custom = [getattr(self.widget, "format", None) or ""]
+        if "input_formats" in vars(self.field):
+            custom.extend(self.field.input_formats or [])
+        custom = [item for item in custom if item]
+        return custom, [self.iso_format, *custom, *get_format(self.format_key)]
+
+    def accepts_iso(self):
+        formats = getattr(self.field, "input_formats", None)
+        return not formats or self.iso_format in formats
+
+    def parse(self, value, formats):
+        for item in formats:
+            try:
+                return datetime.strptime(value, item)
+            except ValueError:
+                continue
+
+    def create_root(self, context):
+        widget = context["widget"]
+        custom, known = self.get_formats()
+        value = self.parse(str(widget["value"]), known) if widget["value"] else None
+
+        if (
+            not self.accepts_iso()
+            or (widget["value"] and value is None)
+            or (value and (value.second or value.microsecond))
+        ):
+            widget["attrs"].setdefault(
+                "placeholder", self.date_format_placeholder(known[1])
+            )
+            widget["attrs"].setdefault("tag", WidgetRenderer.tag)
+            return super().create_root(context)
+
+        widget["value"] = value.strftime(self.iso_format) if value else None
+        if custom and not re.search(r"%[^dmbYHIMSp]", custom[0]):
+            widget["attrs"].setdefault("format", custom[0])
+        return self.create_picker(context)
+
+    def create_picker(self, context):
+        return super().create_root(context)
+
+    def date_format_placeholder(self, date_format):
+        i18n = {
+            "%Y": gettext("YYYY"),
+            "%m": gettext("MM"),
+            "%d": gettext("DD"),
+            "%H": gettext("HH"),
+            "%I": gettext("HH"),
+            "%M": gettext("MM"),
+            "%S": gettext("SS"),
+            "%p": gettext("AM/PM"),
+        }
+        return re.sub(r"%.", lambda m: i18n.get(m.group(), m.group()), date_format)
+
+
+class TimeInputRenderer(DateInputRenderer):
+    """
+    Renderer for time input widgets.
+    """
+
+    tag = "material-time-field"
+    iso_format = "%H:%M"
+    format_key = "TIME_INPUT_FORMATS"
+
+
+class DateTimeInputRenderer(DateInputRenderer):
+    """
+    Renderer for datetime input widgets.
+    """
+
+    tag = "material-datetime-field"
+    iso_format = "%Y-%m-%dT%H:%M"
+    format_key = "DATETIME_INPUT_FORMATS"
+
+    def accepts_iso(self):
+        return True  # `forms.DateTimeField` always does
+
+
+class InlineCalendarRenderer(DateInputRenderer):
+    """
+    Renderer for inline calendar widgets.
+
+    The calendar is not a form field, `django-material.js` puts its date into
+    the hidden one.
+    """
+
+    tag = "material-calendar"
+
+    def create_picker(self, context):
+        name, value = context["widget"]["name"], context["widget"]["value"] or ""
+        with _group(self.root, self.bound_field, context) as root:
+            hidden = {"type": "hidden", "name": name, "value": value}
+            ElementTree.SubElement(root, "input", hidden)
+            attrs = {"dense": "dense", "value": value}
+            ElementTree.SubElement(root, self.tag, attrs)
+        return root
+
+
+class SelectRenderer(WidgetRenderer):
+    """
+    Renderer for select widgets.
+    """
+
+    tag = "material-select"
+
+    def create_root(self, context):
+        context["widget"]["value"] = None  # the selected options say it
+        root = super().create_root(context)
+
+        has_blank = append_options(root, context["widget"]["optgroups"])
+        if self.is_required():
+            root.attrib["required"] = "required"
+        elif has_blank:
+            root.attrib["clearable"] = "clearable"
+        return root
+
+
+class SelectMultipleRenderer(SelectRenderer):
+    """
+    Renderer for multiple select widgets.
+    """
+
+
+class DependentSelectRenderer(SelectRenderer):
+    """
+    Renderer for dependent select widgets, `django-material.js` asks the server
+    for the new options.
+    """
+
+    def create_root(self, context):
+        root = super().create_root(context)
+        # all fields of a form in a formset have the same prefix
+        prefix = root.attrib["name"].removesuffix(self.bound_field.name)
+        root.attrib["data-depends-on"] = f"{prefix}{self.widget.depends_on}"
+        return root
+
+
+class CheckboxSelectMultipleRenderer(WidgetRenderer):
+    """
+    Renderer for multiple checkbox select widgets.
+    """
+
+    tag = "material-checkbox"
+
+    def create_root(self, context):
+        with _group(self.root, self.bound_field, context) as root:
+            for _, options, _ in context["widget"]["optgroups"]:
+                for option in options:
+                    attrs = _attributes(option["attrs"])
+                    attrs["name"] = option["name"]
+                    attrs["value"] = str(option["value"])
+                    attrs["label"] = _plain_text(option["label"])
+                    if self.bound_field.errors:
+                        attrs["error"] = "error"
+                    ElementTree.SubElement(root, attrs.pop("tag", self.tag), attrs)
+        return root
+
+
+class RadioSelectRenderer(WidgetRenderer):
+    """
+    Renderer for radio select widgets.
+    """
+
+    tag = "material-radio-group"
+
+    def create_root(self, context):
+        root = super().create_root(context)
+        for _, options, _ in context["widget"]["optgroups"]:
+            for option in options:
+                attrs = {"value": str(option["value"])}
+                attrs["label"] = _plain_text(option["label"])
+                if option["attrs"].get("disabled"):
+                    attrs["disabled"] = "disabled"
+                ElementTree.SubElement(root, "material-radio", attrs)
+        return root
+
+
+class AjaxModelSelectRenderer(WidgetRenderer):
+    """
+    Renderer for AJAX model select widgets.
+
+    The field asks the same page for the suggestions, see `FormAjaxCompleteMixin`.
+    """
+
+    tag = "material-autocomplete"
+
+    def get_selected(self):
+        try:
+            value = self.field.to_python(self.bound_field.value())
+        except ValidationError:
+            return []
+        return [] if value is None else [value]
+
+    def create_root(self, context):
+        context["widget"]["value"] = None  # the selected options say it
+        root = super().create_root(context)
+        root.attrib["src"] = "?" + urlencode({"_autocomplete": root.attrib["name"]})
+        if not self.field.required:
+            root.attrib["clearable"] = "clearable"
+        for item in self.get_selected():
+            attrs = {
+                "value": str(self.field.prepare_value(item)),
+                "selected": "selected",
+            }
+            option = ElementTree.SubElement(root, "material-option", attrs)
+            option.text = str(self.field.label_from_instance(item))
+        return root
+
+
+class AjaxMultipleModelSelectRenderer(AjaxModelSelectRenderer):
+    """
+    Renderer for AJAX multiple model select widgets.
+    """
+
+    def get_selected(self):
+        try:
+            return self.field.to_python(self.bound_field.value())
+        except ValidationError:
+            return []
+
+    def create_root(self, context):
+        context["widget"]["attrs"]["multiple"] = True
+        return super().create_root(context)
+
+
+class FormWidgetRenderer(WidgetRenderer):
+    """
+    Renderer for form widgets.
+    """
+
+    def render(self, template_name, context, request=None):
+        form = context["widget"]["value"]
+        root = ElementTree.SubElement(self.root, "fieldset", {"class": "mf-fieldset"})
+        _append_title(root, self.bound_field.label, tag="legend")
+
+        layout = getattr(form, "layout", None) or FormLayout()
+        root.append(layout.render_form(form))
+        return root
+
+
+class FormSetWidgetRenderer(WidgetRenderer):
+    """
+    Renderer for formsets, `django-material.js` adds the new forms.
+    """
+
+    def get_layout(self, form):
+        layout = getattr(form, "layout", None)
+        if layout is not None:
+            if "DELETE" in form.fields and "DELETE" not in layout.children:
+                layout = copy(layout)
+                layout.children = [*layout.children, Span("DELETE")]
+            return layout
+
+        names = [field.name for field in form.visible_fields()]
+        has_delete = "DELETE" in names
+        if has_delete:
+            names.remove("DELETE")
+        size = next(size for size in (4, 3, 2, 1) if len(names) % size == 0)
+        rows = [Row(*names[i : i + size]) for i in range(0, len(names), size)]
+        if has_delete:
+            rows = [Row(Column(*rows, desktop=10), "DELETE")]
+        return Layout(*rows)
+
+    def render_form(self, root: ElementTree.Element, form):
+        if isinstance(self.layout_node, FormSet):
+            attrs = {"variant": "outlined", "style": self.layout_node.card_style()}
+            root = ElementTree.SubElement(root, "material-card", attrs)
+        root.append(self.get_layout(form).render_form(form))
+
+    def render(self, template_name, context, request=None):
+        formset = context["widget"]["value"]
+        attrs = {"class": "mf-fieldset", "data-formset": formset.prefix}
+        root = ElementTree.SubElement(self.root, "fieldset", attrs)
+        _append_title(root, self.bound_field.label, tag="legend")
+
+        FormLayout().append_errors(formset.non_form_errors(), root)
+        FormLayout().append_hidden_fields(formset.management_form, root)
+
+        is_cards = isinstance(self.layout_node, FormSet)
+        attrs = {"class": "mf-forms mf-row" if is_cards else "mf-forms"}
+        forms_root = ElementTree.SubElement(root, "div", attrs)
+        for form in formset:
+            self.render_form(forms_root, form)
+
+        self.render_form(ElementTree.SubElement(root, "template"), formset.empty_form)
+
+        attrs = {"type": "button", "variant": "tonal", "icon": "add"}
+        button = ElementTree.SubElement(root, "material-button", attrs)
+        button.text = gettext("Add")
+        return root
+
+
+class MultiValueRender(WidgetRenderer):
+    """
+    Renderer for multi widgets: every part is a field in the same row.
+    """
+
+    spans = None
+
+    def render(self, template_name, context, request=None):
+        root = ElementTree.SubElement(self.root, "div", {"class": "mf-parts"})
+        parts = self.widget.widgets
+        fields = getattr(self.field, "fields", None) or [self.field] * len(parts)
+        sizes = _children_sizes(self.spans or [AUTO] * len(parts))
+
+        for index, subcontext in enumerate(context["widget"]["subwidgets"]):
+            cell = ElementTree.SubElement(
+                root, "div", {"style": f"flex:{sizes[index]}"}
+            )
+            renderer = WidgetRenderer.get_renderer(parts[index])(cell, self.bound_field)
+            renderer.field, renderer.widget = fields[index], parts[index]
+            element = renderer.create_root({"widget": subcontext})
+            if index > 0:  # one help text is enough
+                element.attrib.pop("help-text", None)
+                element.attrib.pop("error-text", None)
+        return root
+
+
+def append_options(root: ElementTree.Element, optgroups):
+    """
+    Append the choices of a select.
+
+    Returns True if there was the empty one of Django. The field shows its label
+    instead of "---------" and has a clear button.
+    """
+    blank_labels = ("---------", str(getattr(model_fields, "BLANK_CHOICE_LABEL", "")))
+    has_blank = False
+    for name, options, _ in optgroups:
+        parent = root
+        if name:
+            attrs = {"label": str(name)}
+            parent = ElementTree.SubElement(root, "material-optgroup", attrs)
+        for option in options:
+            if option["value"] in ("", None) and str(option["label"]) in blank_labels:
+                has_blank = True
+                continue
+            attrs = {**_attributes(option["attrs"]), "value": str(option["value"])}
+            element = ElementTree.SubElement(parent, "material-option", attrs)
+            element.text = _plain_text(option["label"])
+    return has_blank
+
+
+def _span_style(desktop: int, tablet: int, mobile: int):
+    """How many columns of a row the element takes, see `.mf-row`."""
+    return f"--desktop:{desktop};--tablet:{tablet};--mobile:{mobile}"
+
+
+def _append_title(root, text, tag, typescale="title-medium"):
+    if text:
+        attrs = {"class": f"md-typescale-{typescale}"}
+        ElementTree.SubElement(root, tag, attrs).text = str(text)
+
+
+@contextmanager
+def _group(root, bound_field, context):
+    """A caption, several tags, and a help or an error under them."""
+    attrs = {"class": "mf-group"}
+    if context["widget"]["attrs"].get("id"):
+        attrs["id"] = context["widget"]["attrs"]["id"]
+    group = ElementTree.SubElement(root, "fieldset", attrs)
+    _append_title(group, _plain_text(bound_field.label), "legend", "body-medium")
+
+    yield group
+
+    if bound_field.errors:
+        attrs = {"class": "mf-support mf-error", "role": "alert"}
+        ElementTree.SubElement(group, "p", attrs).text = " ".join(bound_field.errors)
+    elif bound_field.help_text:
+        text = _plain_text(bound_field.help_text, is_html=True)
+        ElementTree.SubElement(group, "p", {"class": "mf-support"}).text = text
+
+
+class FormLayout:
+    """
+    Default form layout for rendering Django forms into HTML
+    """
+
+    def append_errors(self, errors, root: ElementTree.Element):
+        """
+        Append the messages that don't belong to one visible field.
+        """
+        if errors:
+            attrs = {"class": "mf-errors", "role": "alert"}
+            wrapper = ElementTree.SubElement(root, "div", attrs)
+            for error in errors:
+                ElementTree.SubElement(wrapper, "p").text = str(error)
+
+    def append_non_field_errors(self, form: forms.Form, root: ElementTree.Element):
+        """
+        Collect and append any non-field-specific error messages from the form
+        to the XML structure.
+        """
+        errors = list(form.non_field_errors())
+        for bound_field in form.hidden_fields():
+            errors.extend(bound_field.errors)
+        self.append_errors(errors, root)
+
+    def append_hidden_fields(self, form: forms.Form, root: ElementTree.Element):
+        """
+        Find and append hidden fields from the form to the XML structure.
+        """
+        hidden_fields = form.hidden_fields()
+        if hidden_fields:
+            wrapper = ElementTree.SubElement(root, "div", {"hidden": "hidden"})
+            for bound_field in hidden_fields:
+                self.append_field(wrapper, bound_field)
+
+    def append_visible_fields(self, form: forms.Form, root: ElementTree.Element):
+        """
+        Find and append visible fields from the form to the XML structure.
+        """
+        for bound_field in form.visible_fields():
+            self.append_field(root, bound_field)
+
+    def append_field(
+        self,
+        root: ElementTree.Element,
+        bound_field: forms.BoundField,
+        renderer_class=None,
+        layout_node=None,
+    ):
+        """
+        Append a single form field to the XML structure, applying the appropriate widget renderer.
+        """
+        if renderer_class is None:
+            renderer_class = WidgetRenderer.get_renderer(bound_field.field.widget)
+
+        widget = bound_field.field.widget
+        if bound_field.field.localize:
+            widget.is_localized = True
+        attrs = bound_field.build_widget_attrs({}, widget)
+        # The tags have own help and error texts, there is nothing to refer to
+        attrs.pop("aria-describedby", None)
+        attrs.pop("aria-invalid", None)
+        if bound_field.auto_id and "id" not in widget.attrs:
+            attrs.setdefault("id", bound_field.auto_id)
+
+        widget.render(
+            name=bound_field.html_name,
+            value=bound_field.value(),
+            attrs=attrs,
+            renderer=renderer_class(root, bound_field, layout_node),
+        )
+
+    def render_form(self, form: forms.Form) -> ElementTree.Element:
+        """
+        Render the entire form into a structured XML element.
+        """
+        root = ElementTree.Element("div", {"class": "mf-form"})
+        self.append_non_field_errors(form, root)
+        self.append_hidden_fields(form, root)
+        self.append_visible_fields(form, root)
+        return root
+
+    def render(self, form: forms.Form, default_layout: Optional["FormLayout"] = None):
+        """
+        Render the form into an HTML string.
+        """
+        return ElementTree.tostring(
+            self.render_form(form),
+            encoding="unicode",
+            method="html",
+        )
+
+
+class Layout(FormLayout):
+    """
+    Customizable form layout that supports the dynamic arrangement of form fields.
+
+    This class provides an interface for arranging form elements in a structured manner.
+
+    Attributes:
+        children (list): A list of child elements to be added to the layout.
+
+
+    Example:
+
+    .. code-block:: python
+
+        layout = Layout(
+            "username",
+            Row("password", "confirm_password"),
+        )
+
+    """
+
+    def __init__(self, *elements, **kwargs):
+        self.children = _convert_to_children(elements)
+        super().__init__(**kwargs)
+
+    def append_visible_fields(self, form: forms.Form, root: ElementTree.Element):
+        for child in self.children:
+            child.append(self, form, root)
+
+
+class LayoutNode(object):
+    """
+    Base class for self-rendered nodes.
+
+    This class represents a node in a layout that can render itself based on
+    specified grid sizes for different devices: 12 columns on desktop, 8 on
+    tablet (a window under 840px) and 4 on mobile (under 600px).
+    """
+
+    def __init__(self, desktop=AUTO, tablet=AUTO, mobile=AUTO):
+        assert desktop == AUTO or 1 <= desktop <= 12
+        self.desktop = desktop
+
+        assert tablet == AUTO or 1 <= tablet <= 8
+        self.tablet = tablet
+
+        assert mobile == AUTO or 1 <= mobile <= 4
+        self.mobile = mobile
+
+    def append(self, layout: FormLayout, form: forms.Form, root: ElementTree.Element):
+        raise NotImplementedError("Subclass should override this")
+
+
+class Column(LayoutNode):
+    """
+    Represents a column in the layout, where elements are vertically stacked.
+
+    This class provides an interface for vertically arranging form elements in a column-like manner.
+    It's particularly useful for grouping form fields or other layout components in vertical stacks
+    within a broader grid layout.
+
+    Attributes:
+        ``id_`` (str, optional): Optional identifier for the column.
+        children (list): A list of child elements (converted from input elements) to be added to the column.
+
+    Example:
+
+    .. code-block:: python
+
+       layout = Layout(
+            Row(
+                Column('first_name', 'last_name', desktop=8, tablet=6),
+                'sex_options'
+            )
+        )
+    """
+
+    def __init__(self, *elements, **kwargs):
+        self.id_ = kwargs.pop("id_", None)
+        self.children = _convert_to_children(elements)
+        super().__init__(**kwargs)
+
+    def append(self, layout: FormLayout, form: forms.Form, root: ElementTree.Element):
+        if self.children:
+            wrapper = ElementTree.SubElement(root, "div", {"class": "mf-column"})
+            if self.id_:
+                wrapper.attrib["id"] = self.id_
+            for child in self.children:
+                child.append(layout, form, wrapper)
+
+
+class Row(LayoutNode):
+    """
+    Represents a row in the layout, where elements are aligned in a single line horizontally.
+
+    This class is used to horizontally arrange form elements or layout components.
+    Each element in a row is rendered side by side, taking into account the various device-specific grid settings
+    such as desktop, tablet, and mobile.
+
+    Attributes:
+        ``id_`` (str, optional): Optional identifier for the row.
+        children (list): A list of child elements (converted from input elements) to be added to the row.
+
+    Example:
+
+    .. code-block:: python
+
+        layout = Layout(
+            Row(
+                'first_name',
+                Row('last_name', 'sex', tablet=5)
+            )
+        )
+    """
+
+    def __init__(self, *elements, **kwargs):
+        self.id_ = kwargs.pop("id_", None)
+        self.children = _convert_to_children(elements)
+        super().__init__(**kwargs)
+
+    def append(self, layout: FormLayout, form: forms.Form, root: ElementTree.Element):
+        desktop = _children_sizes(
+            [child.desktop for child in self.children],
+            grid_size=12,
+            grid_name="desktop",
+            keep_in_row=True,
+        )
+        tablet = _children_sizes(
+            [child.tablet for child in self.children],
+            grid_size=8,
+            grid_name="tablet",
+            keep_in_row=False,
+        )
+        mobile = _children_sizes(
+            [child.mobile for child in self.children],
+            grid_size=4,
+            grid_name="mobile",
+            keep_in_row=False,
+        )
+
+        wrapper = ElementTree.SubElement(root, "div", {"class": "mf-row"})
+        if self.id_:
+            wrapper.attrib["id"] = self.id_
+        for child, *sizes in zip(self.children, desktop, tablet, mobile):
+            attrs = {"style": _span_style(*sizes)}
+            child.append(layout, form, ElementTree.SubElement(wrapper, "div", attrs))
+
+
+class Span(LayoutNode):
+    """
+    Represents a form field spanned over multiple columns within a layout.
+
+    The `Span` class allows form fields to span across multiple columns in a layout.
+    By default, the span size is determined automatically based on the row's configuration.
+    However, specific sizes for different device breakpoints (like desktop, tablet, and mobile) can also be provided.
+
+    Attributes:
+        field_name (str): Name of the form field that this span represents.
+
+    Example:
+
+    .. code-block:: python
+
+        layout = Layout(
+            Row(Span('first_name'), Span('last_name')),
+            Row(
+                Span('email', tablet=6, mobile=3),
+                'sex'
+            )
+        )
+
+    Behavior:
+        On desktop:
+            - All auto-sized elements will be spread equally over the free space of a row,
+              excluding space occupied by elements with specific sizes.
+
+        On tablet and mobile:
+            - If all elements in a row have auto-sizes, each element will be placed in a new line.
+            - If even one element in a row has a specific size, all auto-sized elements will be
+              kept in a single line, similar to desktop behavior.
+
+    """
+
+    def __init__(self, field_name, **kwargs):
+        self.field_name = field_name
+        super().__init__(**kwargs)
+
+    def __str__(self):
+        return f"Field {self.field_name} <{self.desktop}, {self.tablet}, {self.mobile}>"
+
+    def append(self, layout: FormLayout, form: forms.Form, root: ElementTree.Element):
+        try:
+            bound_field = form[self.field_name]
+        except KeyError as exc:
+            raise ValueError(
+                f"{self.field_name} field not found in the {type(form).__name__}"
+            ) from exc
+
+        layout.append_field(root, bound_field, layout_node=self)
+
+
+class Caption(LayoutNode):
+    """
+    A heading between the fields.
+    """
+
+    def __init__(self, text, **kwargs):
+        self.text = text
+        super().__init__(**kwargs)
+
+    def append(self, layout: FormLayout, form: forms.Form, root: ElementTree.Element):
+        _append_title(root, self.text, "h4", "title-small")
+
+
+class FieldSet(Column):
+    """
+    A column with a title.
+    """
+
+    def __init__(self, title, *elements, **kwargs):
+        self.title = title
+        super().__init__(*elements, **kwargs)
+
+    def append(self, layout: FormLayout, form: forms.Form, root: ElementTree.Element):
+        wrapper = ElementTree.SubElement(root, "fieldset", {"class": "mf-fieldset"})
+        _append_title(wrapper, self.title, "legend")
+        super().append(layout, form, wrapper)
+
+
+class Tag(LayoutNode):
+    """
+    Represents an HTML tag for custom layout definitions.
+
+    Attributes:
+        tag_name (str): The name of the HTML tag.
+        attrs (dict): Attributes to be set on the tag.
+
+    Example:
+
+    .. code-block:: python
+
+        layout = Layout(
+            "customer_name",
+            Row("quantity", "unit_price", "total"),
+            Tag("h4", class_="my_tag", text="Title"),
+        )
+    """
+
+    def __init__(self, tag_name, text=None, **attrs):
+        """
+        Initializes the Tag with its name, attributes, and text content.
+
+        Args:
+            tag_name (str): The name of the HTML tag.
+            text (str, optional): Textual content of the tag.
+            **attrs: Attributes for the tag.
+        """
         super().__init__()
+        self.tag_name = tag_name
+        self.text = text
 
-    def render(
-        self, template_name: str, context: dict[str, Any], request: Any | None = None
-    ) -> str:
-        # Make field accessible in widget templates
-        context["bound_field"] = self._bound_field
-        return super().render(f"material/{template_name}", context, request=request)
+        css_class = attrs.pop("class_", None)
+        if css_class:
+            attrs["class"] = css_class
+        self.attrs = attrs
+
+    def append(self, layout: FormLayout, form: forms.Form, root: ElementTree.Element):
+        element = ElementTree.SubElement(root, self.tag_name, _attributes(self.attrs))
+        element.text = None if self.text is None else str(self.text)
+        return element
+
+
+class FormSet(Span):
+    """
+    Render stacked inline formsets.
+
+    This class represents a formset field that is rendered as a stacked inline
+    layout, suitable for different device sizes (desktop, tablet, mobile).
+    It extends the `Span` class and adds specific attributes for card sizes.
+
+    Example:
+
+    .. code-block:: python
+
+        class AddressForm(Form):
+            line_1 = forms.CharField(max_length=250)
+            line_2 = forms.CharField(max_length=250)
+            state = forms.CharField(max_length=100)
+            city = forms.CharField(max_length=100)
+            zipcode = forms.CharField(max_length=10)
+
+            layout = Layout(
+                Caption("Address"),
+                "line_1",
+                "line_2",
+                "state",
+                Row("city", "zipcode"),
+            )
+
+
+        AddressFormSet = forms.formset_factory(AddressForm, extra=3, can_delete=True)
+
+        class SignupForm(Form):
+            username = forms.CharField(
+                max_length=50,
+                widget=forms.TextInput(attrs={"leading-icon": "account_box"}),
+            )
+            first_name = forms.CharField(max_length=250)
+            last_name = forms.CharField(max_length=250)
+            date_of_birth = forms.DateField()
+            emails = FormSetField(formset_class=EmailFormSet)
+            addresses = FormSetField(formset_class=AddressFormSet)
+
+            layout = Layout(
+                "username",
+                Row("first_name", "last_name", "date_of_birth"),
+                "emails",
+                FormSet("addresses", card_desktop=4),
+            )
+
+    """
+
+    def __init__(
+        self,
+        formset_field_name: str,
+        card_desktop: int = 12,
+        card_tablet: int = 8,
+        card_mobile: int = 4,
+        **kwargs,
+    ):
+        assert 1 <= card_desktop <= 12
+        self.card_desktop = card_desktop
+
+        assert 1 <= card_tablet <= 8
+        self.card_tablet = card_tablet
+
+        assert 1 <= card_mobile <= 4
+        self.card_mobile = card_mobile
+
+        super().__init__(formset_field_name, **kwargs)
+
+    def card_style(self):
+        return _span_style(self.card_desktop, self.card_tablet, self.card_mobile)
+
+
+def _convert_to_children(elements: List[Union[LayoutNode, str]]):
+    """
+    Convert a list of elements into a list of `LayoutNode` instances.
+
+    This function takes a list of elements that can either be `LayoutNode` instances or strings.
+    It converts all string elements into `Span` instances (a subclass of `LayoutNode`),
+    ensuring that the result is a list of `LayoutNode` instances only.
+
+    Args:
+        elements (List[Union[LayoutNode, str]]): A list of elements to be converted.
+                                                 Each element can be a `LayoutNode` or a string.
+
+    Returns:
+        List[LayoutNode]: A list where all original `LayoutNode` instances are preserved,
+                          and all string elements are converted to `Span` instances.
+
+    Raises:
+        ValueError: If an element in the list is neither a `LayoutNode` instance nor a string.
+
+    Examples:
+        >>> _convert_to_children([LayoutNode(), "header", LayoutNode()])
+        [<LayoutNode instance>, <Span instance>, <LayoutNode instance>]
+    """
+    result = []
+    for element in elements:
+        if isinstance(element, LayoutNode):
+            result.append(element)
+        elif isinstance(element, str):
+            result.append(Span(element))
+        else:
+            raise ValueError(f"Unknown element {element} type {type(element)}")
+    return result
+
+
+def _children_sizes(spans, grid_size=12, grid_name="desktop", keep_in_row=True):
+    """
+    Calculate the sizes of children elements in a grid layout.
+
+    This function determines the width of each child element in a grid layout,
+    based on predefined span values and the total available grid size. It
+    ensures that elements marked as `AUTO` are distributed evenly within the
+    remaining grid space.
+
+    Returns:
+        list: A list of integers representing the calculated sizes for each
+        child element.
+
+    Raises:
+        ValueError: If the spans cannot be evenly distributed within the grid
+        size.
+
+    Notes:
+        - If all child elements are set to `AUTO` and `keep_in_row` is `False`,
+          each child will take up the entire row.
+        - Without `AUTO` elements the sizes stay as they are. What doesn't fit
+          goes to the next row.
+        - If the remaining space cannot be evenly distributed among `AUTO`
+          elements, a ValueError is raised.
+
+    """
+    bound = sum(span for span in spans if span != AUTO)
+    auto_count = sum(1 for span in spans if span == AUTO)
+
+    if bound == 0 and not keep_in_row:
+        # If children AUTO-sized - put every child on the own row
+        return [grid_size for _ in spans]
+    elif auto_count == 0:
+        return list(spans)
+    else:
+        rest = grid_size - bound
+        if rest <= 0 or rest % auto_count != 0:
+            raise ValueError(
+                f"Can't equally spread {spans} over {grid_size} columns on a {grid_name} grid"
+            )
+        return [rest // auto_count if child == AUTO else child for child in spans]
+
+
+WIDGET_RENDERERS = {
+    forms.CheckboxInput: CheckboxRenderer,
+    forms.CheckboxSelectMultiple: CheckboxSelectMultipleRenderer,
+    forms.DateInput: DateInputRenderer,
+    forms.DateTimeInput: DateTimeInputRenderer,
+    forms.FileInput: FileInputRenderer,
+    forms.HiddenInput: HiddenInputRenderer,
+    forms.MultipleHiddenInput: MultipleHiddenInputRenderer,
+    forms.PasswordInput: PasswordInputRenderer,
+    forms.RadioSelect: RadioSelectRenderer,
+    forms.Select: SelectRenderer,
+    forms.SelectMultiple: SelectMultipleRenderer,
+    forms.Textarea: TextareaRenderer,
+    forms.TimeInput: TimeInputRenderer,
+    forms.NumberInput: NumberInputRenderer,
+    forms.MultiWidget: MultiValueRender,
+    widgets.JSONEditorWiget: JSONFieldRenderer,
+    widgets.FormWidget: FormWidgetRenderer,
+    widgets.FormSetWidget: FormSetWidgetRenderer,
+    widgets.InlineCalendar: InlineCalendarRenderer,
+    widgets.AjaxModelSelect: AjaxModelSelectRenderer,
+    widgets.AjaxMultipleModelSelect: AjaxMultipleModelSelectRenderer,
+    widgets.DependentModelSelect: DependentSelectRenderer,
+    widgets.TrixEditorWidget: TrixEditorRenderer,
+    widgets.TotalCounterWidget: TotalCounterRenderer,
+}
+
+
+try:
+    from djmoney.forms import MoneyWidget
+
+    class MoneyWidgetRenderer(MultiValueRender):
+        spans = [AUTO, 3]
+
+    WIDGET_RENDERERS[MoneyWidget] = MoneyWidgetRenderer
+except ImportError:
+    pass

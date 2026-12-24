@@ -1,0 +1,11 @@
+{% extends 'material/base_lockscreen.html' %}
+{% load i18n %}
+
+{% block title %}500 {% trans 'Server error' %} - {{ block.super }}{% endblock %}
+{% block lockscreen-content-icon %}error{% endblock %}
+{% block lockscreen-sidebar-header-title %}{% trans 'Server error' %}{% endblock %}
+{% block lockscreen-sidebar-header-subtitle %}500{% endblock %}
+
+{% block lockscreen-sidebar-content %}<p>{% trans "There's been an error. It's been reported to the site administrators via email and should be fixed shortly. Thanks for your patience." %}</p>{% endblock %}
+
+{% block lockscreen-sidebar-footer %}<material-button href="/">{% trans 'View site' %}</material-button>{% endblock %}
