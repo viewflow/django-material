@@ -81,13 +81,7 @@
     if (list) restoreSelection(list, body);
   };
 
-  // The rail keeps 40px free above its items. A section title is 40px high, so
-  // in the open navigation it stands there. A job for the library later on.
-  const titled = new CSSStyleSheet();
-  titled.replaceSync('.items.expanded { margin-top: 0; }');
-
   const start = () => {
-    document.querySelector('.mf-rail:has(> [slot="title"] + h3)')?.shadowRoot?.adoptedStyleSheets.push(titled);
     document.querySelectorAll('#messages > p').forEach((message) => {
       const link = message.querySelector('a');
       link?.remove();
@@ -253,11 +247,6 @@
     // Browsers with a transition go back to the place on the page themselves
     if (isReturn(ctx) && !window.navigation?.transition) scrollTo(0, history.state.top ?? 0);
     start();
-    // The navigation was open on the last page too, its title doesn't fade in
-    const settle = () => document.querySelector('.mf-rail')?.shadowRoot.getAnimations()
-      .forEach((animation) => animation.finish());
-    settle();
-    requestAnimationFrame(settle);
   });
 
   /* ---------- Lists ---------- */
