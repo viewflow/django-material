@@ -1,0 +1,274 @@
+from django import forms
+from django.contrib.auth.models import Permission, User
+from django.db import models
+from django.test import TestCase, override_settings
+from django.urls import path
+
+from material.forms import Caption, FieldSet, FormSet, Layout, ModelForm, Row
+from material.urls import (
+    Application,
+    DeleteViewMixin,
+    DetailViewMixin,
+    ModelViewset,
+    Site,
+    route,
+)
+from material.views import DetailModelView
+
+
+class DetailAuthor(models.Model):
+    name = models.CharField(max_length=50)
+
+    def __str__(self):
+        return self.name
+
+
+class DetailTag(models.Model):
+    name = models.CharField(max_length=50, primary_key=True)
+
+    def __str__(self):
+        return self.name
+
+
+class DetailShelf(models.Model):
+    author = models.ForeignKey(DetailAuthor, models.CASCADE)
+
+    def __str__(self):
+        return "Shelf"
+
+
+class DetailLetter(models.Model):
+    author = models.ForeignKey(DetailAuthor, models.CASCADE)
+
+
+class DetailBook(models.Model):
+    title = models.CharField(max_length=50)
+    notes = models.TextField(blank=True)
+    pages = models.IntegerField(null=True)
+    printed = models.BooleanField(default=False)
+    shop = models.URLField(blank=True)
+    cover = models.FileField(blank=True)
+    author = models.ForeignKey(DetailAuthor, models.CASCADE)
+    editor = models.ForeignKey(
+        DetailAuthor, models.CASCADE, null=True, related_name="edited"
+    )
+    shelf = models.ForeignKey(DetailShelf, models.CASCADE, null=True)
+    tags = models.ManyToManyField(DetailTag)
+
+
+class BookForm(ModelForm):
+    extra = forms.CharField()
+
+    layout = Layout(Row("author", "title"), "extra")
+
+    class Meta:
+        model = DetailBook
+        fields = ["author", "title"]
+
+
+class LetterViewset(ModelViewset):
+    model = DetailLetter
+    list_filter_fields = ["author"]
+
+
+class AuthorViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
+    icon = "person"
+    model = DetailAuthor
+    letters_path = route("<int:author>/letters/", LetterViewset())
+
+
+class TagViewset(DetailViewMixin, ModelViewset):
+    model = DetailTag
+
+
+class ShelfViewset(DetailViewMixin, ModelViewset):
+    model = DetailShelf
+    list_filter_fields = ["author"]
+
+
+class BookViewset(DetailViewMixin, ModelViewset):
+    model = DetailBook
+    list_filter_fields = ["author", "tags"]
+    form_layout = Layout(
+        "title",
+        FieldSet("In {braces}", Row("author", "pages"), Caption("More"), "tags"),
+        FieldSet("Password", Row("password1", "password2")),
+        FormSet("chapters"),
+    )
+
+    def get_queryset(self, request):
+        return DetailBook.objects.exclude(title="Secret").order_by("title")
+
+
+class FormBookViewset(BookViewset):
+    app_name = "formbook"
+    form_layout = DetailViewMixin.detail_layout
+    form_class = BookForm
+
+
+class TotalView(DetailModelView):
+    def get_object_data(self):
+        yield from super().get_object_data()
+        yield None, "Total", 5
+
+
+class OwnBookViewset(BookViewset):
+    app_name = "ownbook"
+    detail_layout = Layout("shop")
+    detail_view_class = TotalView
+
+
+site = Site(
+    title="Test",
+    viewsets=[
+        Application(
+            app_name="books",
+            viewsets=[
+                BookViewset(),
+                FormBookViewset(),
+                OwnBookViewset(),
+                AuthorViewset(),
+                TagViewset(),
+            ],
+        ),
+        Application(
+            app_name="closed", permission="tests.nobody", viewsets=[ShelfViewset()]
+        ),
+    ],
+)
+
+urlpatterns = [path("", site.urls)]
+
+
+@override_settings(ROOT_URLCONF=__name__)
+class Test(TestCase):
+    def setUp(self):
+        self.author = DetailAuthor.objects.create(name="Tom & <b>Jerry</b>")
+        self.book = DetailBook.objects.create(title="A <i>", author=self.author)
+        self.client.force_login(User.objects.create_superuser("admin"))
+
+    def login(self, *models):
+        user = User.objects.create_user("john")
+        names = [f"view_{model._meta.model_name}" for model in models]
+        user.user_permissions.set(Permission.objects.filter(codename__in=names))
+        self.client.force_login(user)
+
+    def get(self, name="detailbook", obj=None, page="detail"):
+        obj = obj or self.book
+        response = self.client.get(f"/books/{name}/{obj.pk}/{page}/")
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        return html[html.index('<header class="mf-header">') :]
+
+    def value(self, label):
+        return self.get().split(f"<span>{label}</span><div>")[1].split("</div>")[0]
+
+    def lists(self, name, obj):
+        return self.get(name, obj).split("<material-list-item ")[1:]
+
+    def test_header(self):
+        html = self.get("detailauthor", self.author)
+        self.assertRegex(html, r'<span class="mf-icon"><span [^>]+>person</span>')
+        self.assertIn("<h1>Tom &amp; &lt;b&gt;Jerry&lt;/b&gt;</h1>", html)
+        self.assertIn('<a href="/books/detailauthor/">Detail authors</a>', html)
+
+    def test_form_has_the_same_header(self):
+        detail = self.get("detailauthor", self.author).split("</div>")[0]
+        name = "Tom &amp; &lt;b&gt;Jerry&lt;/b&gt;"
+        link = f'<a href="/books/detailauthor/{self.author.pk}/detail/">{name}</a>'
+        for page in ("change", "delete"):
+            html = self.get("detailauthor", self.author, page).split("</div>")[0]
+            self.assertIn(link, html)
+            self.assertHTMLEqual(html.replace(link, name) + "</div>", detail + "</div>")
+
+    def test_values_are_where_the_form_has_the_fields(self):
+        html = self.get()
+
+        order = ["Title", "In {braces}", "Author", "Pages", "More", "Tags", "mf-rest"]
+        found = [html.index(text) for text in [*order, "Notes", "Printed", "Shop"]]
+        self.assertEqual(found, sorted(found))
+        self.assertEqual(html.count("--desktop:6"), 2)
+        for label in ("Title", "Author", "Pages", "Tags", "Notes", "Printed"):
+            self.assertEqual(html.count(f"<span>{label}</span>"), 1, label)
+
+    def test_group_without_values_is_left_out(self):
+        self.assertNotIn("Password", self.get())
+
+    def test_layout_of_the_form_class(self):
+        html = self.get("formbook")
+        self.assertLess(html.index(">Author<"), html.index(">Title<"))
+        self.assertNotIn("Extra", html)
+
+    def test_own_layout_and_value(self):
+        html = self.get("ownbook")
+        self.assertLess(html.index(">Shop<"), html.index("mf-rest"))
+        self.assertGreater(html.index(">Title<"), html.index("mf-rest"))
+        self.assertIn("<span>Total</span><div>5</div>", html)
+
+    def test_text_is_escaped(self):
+        self.assertEqual(self.value("Title"), "A &lt;i&gt;")
+        self.assertIn(">Tom &amp; &lt;b&gt;Jerry&lt;/b&gt;</a>", self.value("Author"))
+
+    def test_values(self):
+        self.assertEqual(self.value("Pages"), "—")
+        self.assertEqual(self.value("Notes"), "—")
+        self.assertEqual(self.value("Tags"), "—")
+        self.assertEqual(self.value("Cover"), "—")
+        self.assertTrue(self.value("Printed").endswith("</span> No"))
+
+        self.book.pages, self.book.printed = 0, True
+        self.book.shop, self.book.cover = "https://example.com/?a=1&b=2", "cover.pdf"
+        self.book.save()
+        self.book.tags.set([DetailTag.objects.create(name=name) for name in "xy"])
+        self.assertEqual(self.value("Pages"), "0")
+        self.assertRegex(self.value("Tags"), r"^<a [^>]+>x</a>, <a [^>]+>y</a>$")
+        self.assertTrue(self.value("Printed").endswith("</span> Yes"))
+        self.assertIn('href="https://example.com/?a=1&amp;b=2"', self.value("Shop"))
+        self.assertIn(">cover.pdf</a>", self.value("Cover"))
+
+    def test_link_to_an_object_needs_its_permission(self):
+        self.book.shelf = DetailShelf.objects.create(author=self.author)
+        self.book.save()
+        url = f'href="/books/detailauthor/{self.author.pk}/detail/"'
+        self.assertIn(url, self.value("Author"))
+        self.assertIn('<a href="/closed/', self.value("Shelf"))
+
+        self.login(DetailBook, DetailShelf)
+        self.assertEqual(self.value("Author"), "Tom &amp; &lt;b&gt;Jerry&lt;/b&gt;")
+        self.assertEqual(self.value("Shelf"), "Shelf")
+
+    def test_lists_that_refer_to_the_object(self):
+        other = DetailAuthor.objects.create(name="Other")
+        for title in ("B", "Secret"):
+            DetailBook.objects.create(title=title, author=self.author, editor=other)
+
+        (item,) = self.lists("detailauthor", self.author)
+        url = f"/books/detailbook/?author={self.author.pk}"
+        self.assertIn(f'supporting-text="Author" trailing-text="2" href="{url}"', item)
+        self.assertEqual(self.client.get(url).context["paginator"].count, 2)
+
+        # No filter by the editor, no books and no address without a parameter
+        DetailLetter.objects.create(author=other)
+        self.assertEqual(self.lists("detailauthor", other), [])
+
+    def test_list_by_a_key_with_special_characters(self):
+        tag = DetailTag.objects.create(name="C++ & co")
+        self.book.tags.add(tag)
+
+        (item,) = self.lists("detailtag", tag)
+        url = "/books/detailbook/?tags=C%2B%2B+%26+co"
+        self.assertIn(f'label="Detail books" trailing-text="1" href="{url}"', item)
+        self.assertEqual(self.client.get(url).context["paginator"].count, 1)
+
+    def test_lists_need_permission(self):
+        DetailShelf.objects.create(author=self.author)
+        self.assertEqual(len(self.lists("detailauthor", self.author)), 2)
+
+        self.login(DetailAuthor, DetailBook, DetailShelf)
+        (item,) = self.lists("detailauthor", self.author)
+        self.assertIn("Detail books", item)
+
+        self.client.logout()
+        User.objects.all().delete()
+        self.login(DetailAuthor)
+        self.assertEqual(self.lists("detailauthor", self.author), [])

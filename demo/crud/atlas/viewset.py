@@ -70,7 +70,9 @@ class ContinentResource(ModelResource):
         import_id_fields = ["name"]
 
 
-class ContinentViewset(ImportViewsetMixin, ExportViewsetMixin, ModelViewset):
+class ContinentViewset(
+    ImportViewsetMixin, ExportViewsetMixin, DetailViewMixin, ModelViewset
+):
     """
     A viewset for displaying and editing continent instances.
 
@@ -129,7 +131,7 @@ class ContinentViewset(ImportViewsetMixin, ExportViewsetMixin, ModelViewset):
     surrounded_oceans.short_description = _("Surrounded oceans")
 
 
-class CountryViewset(DeleteViewMixin, ModelViewset):
+class CountryViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
     icon = "nature_people"
     update_form_class = forms.CountryForm
     model = models.Country
@@ -173,7 +175,7 @@ ocean_viewset = ReadonlyModelViewset(
 )
 
 
-class SeaViewset(DeleteViewMixin, ModelViewset):
+class SeaViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
     icon = "beach_access"
     model = models.Sea
     list_columns = (

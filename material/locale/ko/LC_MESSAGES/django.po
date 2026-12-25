@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-material\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 18:00+0500\n"
+"POT-Creation-Date: 2026-12-25 23:06+0500\n"
 "PO-Revision-Date: 2026-12-24 11:06+0000\n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
@@ -206,13 +206,13 @@ msgstr "애플리케이션"
 msgid "Actions"
 msgstr "작업"
 
-msgid "Delete"
-msgstr "삭제"
-
 #, python-format
 msgid ""
 "\"%(escaped_object)s\" and all of the following related items will be deleted"
 msgstr "\"%(escaped_object)s\" 및 다음의 관련 항목이 모두 삭제됩니다"
+
+msgid "Delete"
+msgstr "삭제"
 
 msgid "All objects will be deleted together with everything related to them."
 msgstr "모든 객체와 관련된 모든 항목이 삭제됩니다."
@@ -225,6 +225,9 @@ msgid_plural ""
 "%(objects_count)s objects will be deleted together with everything related "
 "to them."
 msgstr[0] "객체 %(objects_count)s개와 관련된 모든 항목이 삭제됩니다."
+
+msgid "Related"
+msgstr "관련 항목"
 
 msgid "Change"
 msgstr "변경"

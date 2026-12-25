@@ -161,7 +161,7 @@ class Icon:
 def get_object_data(obj: models.Model) -> Iterator[Tuple[models.Field, str, Any]]:
     """
     List of object fields to display. Choice fields values are expanded to
-    readable choice label.
+    readable choice label, yes and no are words.
 
     Returns a list of (field, label, value) tuples for the fields of the given
     object.
@@ -170,7 +170,8 @@ def get_object_data(obj: models.Model) -> Iterator[Tuple[models.Field, str, Any]
     # imported here, the module is loaded before the app registry is ready
     from django.contrib.auth.base_user import AbstractBaseUser
 
-    for field in obj._meta.fields:
+    many_to_many = obj._meta.many_to_many if obj.pk else ()
+    for field in (*obj._meta.fields, *many_to_many):
         if isinstance(field, models.AutoField):
             continue
         elif field.auto_created:
@@ -185,13 +186,14 @@ def get_object_data(obj: models.Model) -> Iterator[Tuple[models.Field, str, Any]
         else:
             value = getattr(obj, field.name)
 
-        if value is True:
-            value = Icon("check", label=_("Yes"))
+        if field.many_to_many:
+            value = value.all()
+        elif value is True:
+            value = format_html("{} {}", str(Icon("check")), _("Yes"))
         elif value is False:
-            value = Icon("close", label=_("No"))
+            value = format_html("{} {}", str(Icon("close")), _("No"))
 
-        if value is not None:
-            yield (field, field.verbose_name.capitalize(), value)
+        yield (field, field.verbose_name.capitalize(), value)
 
 
 PATH_PARAMETER_COMPONENT_RE = re.compile(

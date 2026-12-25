@@ -188,10 +188,16 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
   min-block-size: 3.5rem;
 }
 
-.mf-header h1 {
+.mf-header > div {
+  flex: 1;
   min-inline-size: 0;
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: 500;
+}
+
+.mf-header h1 {
   margin: 0;
-  margin-inline-end: auto;
+  color: var(--md-sys-color-on-surface);
   font: 500 1.75rem/2.25rem var(--md-sys-typescale-brand-font);
   overflow-wrap: break-word;
 }
@@ -201,6 +207,25 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
   color: var(--md-sys-color-on-surface-variant);
   font: 400 1rem/1.5rem var(--md-sys-typescale-plain-font);
 }
+
+.mf-header h1 a { color: inherit; }
+
+:is(.mf-header, .mf-value) a:not(:hover) { text-decoration: none; }
+
+/* What kind of object it is, next to its name */
+.mf-icon {
+  display: grid;
+  flex: none;
+  place-content: center;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  margin-inline-end: 1rem;
+  border-radius: 1rem;
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.mf-icon > span { font-size: 2rem; }
 
 .mf-content p,
 .mf-errors p { margin: 0; }
@@ -434,54 +459,110 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
 
 .mf-actions:not(:has(*)) { display: none; }
 
-/* Object data */
+/* The page of an object. The lists that refer to it are at the side, if there is
+   room. */
 
-.mf-details {
-  display: grid;
-  gap: 0.125rem;
-  margin: 0;
+.mf-object {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  max-inline-size: 80rem;
 }
 
-.mf-details > div {
-  display: grid;
-  gap: 0 1rem;
-  padding: 0.75rem 1rem;
+.mf-object > div {
+  flex: 3 1 36rem;
+  min-inline-size: 0;
+  max-inline-size: 60rem;
+}
+
+.mf-object > aside { flex: 1 1 16rem; }
+
+.mf-object h2 { margin: 0 0 0.75rem; }
+
+/* The data of an object: Google's connected fields, in the layout of the form */
+
+.mf-details,
+.mf-details :is(.mf-row, .mf-column, .mf-rest) { gap: 0.125rem; }
+
+.mf-details :is(.mf-row, .mf-column, .mf-rest) { overflow: clip; }
+
+.mf-details :is(.mf-column, .mf-value) { block-size: 100%; }
+
+.mf-value {
+  box-sizing: border-box;
+  min-block-size: 3.5rem;
+  padding: 0.5rem 1rem;
   border-radius: 0.25rem;
   background: var(--mf-sheet);
+  font-size: 1rem;
+  line-height: 1.5rem;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
 }
 
-.mf-details > :first-child {
+.mf-value > span {
+  display: block;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.mf-value .material-symbols-outlined {
+  font-size: 1.25rem;
+  vertical-align: text-bottom;
+}
+
+/* The outer corners of a group */
+:is(.mf-details, .mf-details .mf-fieldset > div) > div:not(div + div) {
   border-start-start-radius: 1rem;
   border-start-end-radius: 1rem;
 }
 
-.mf-details > :last-child {
+:is(.mf-details, .mf-details .mf-fieldset > div) > div:not(:has(+ div)) {
   border-end-start-radius: 1rem;
   border-end-end-radius: 1rem;
 }
 
-.mf-details dt { color: var(--md-sys-color-on-surface-variant); }
+.mf-details :is(legend, h4) { margin-block: 0 0.75rem; }
 
-.mf-details dd {
-  margin: 0;
-  font-size: 1rem;
-  line-height: 1.5rem;
-  overflow-wrap: anywhere;
+.mf-details :is(.mf-fieldset, .mf-row:has(.mf-fieldset), h4):not(:first-child),
+.mf-details :is(.mf-fieldset, .mf-row:has(.mf-fieldset)) + * { margin-block-start: 1.5rem; }
+
+/* A value needs less room than its field, and takes the place of one that isn't
+   there */
+@container mf-form (width >= 36rem) {
+  .mf-details .mf-row {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .mf-details .mf-row > * { flex: var(--desktop, 12) 1 calc(var(--desktop, 12) * 100% / 12 - 0.125rem); }
 }
 
-/* As high as the line, the text next to it stays in place */
-.mf-details .material-symbols-outlined { vertical-align: bottom; }
+.mf-details .mf-row > :empty { display: none; }
+
+/* Groups side by side */
+.mf-details .mf-row:has(.mf-fieldset) {
+  flex-wrap: nowrap;
+  gap: 1.5rem;
+  overflow: visible;
+}
+
+/* Two in a row, but one that needs more than a half has the row for itself */
+.mf-rest {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.mf-rest > .mf-value {
+  flex: 1 1 max(16rem, 40%);
+  min-inline-size: fit-content;
+  block-size: auto;
+}
 
 .mf-list td .material-symbols-outlined {
   font-size: 1.25rem;
   vertical-align: bottom;
-}
-
-@media (width >= 600px) {
-  .mf-details > div {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-    align-items: baseline;
-  }
 }
 
 .mf-profile {
@@ -653,7 +734,12 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
   background: linear-gradient(100deg, var(--mf-brand) 30%, var(--mf-brand-deep));
 }
 
-[data-brand~="title"] .mf-header small { color: inherit; }
+[data-brand~="title"] .mf-header :is(div, h1, small, a) { color: inherit; }
+
+[data-brand~="title"] .mf-icon {
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  color: inherit;
+}
 
 /* The same space on three sides */
 [data-brand~="bar"][data-brand~="title"] .mf-page { --mf-gap: 1rem; }

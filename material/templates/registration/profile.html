@@ -16,9 +16,7 @@
       {% block form-header-subtitle %}{{ request.user.email }}{% endblock %}
     </div>
   </div>
-  <dl class="mf-details mf-narrow">
-    {% for field, field_name, value in view.get_object_data %}<div><dt>{{ field_name }}</dt><dd>{{ value }}</dd></div>{% endfor %}
-  </dl>
+  <div class="mf-narrow">{% object_data view.get_object_data %}</div>
   <div class="mf-actions">
     {% url 'profile_edit' as profile_edit_url %}{% if profile_edit_url %}<material-button href="{{ profile_edit_url }}">{% trans 'Edit' %}</material-button>{% endif %}
     {% url 'password_change' as password_change_url %}{% if password_change_url %}<material-button variant="outlined" href="{{ password_change_url }}">{% trans 'Change password' %}</material-button>{% endif %}

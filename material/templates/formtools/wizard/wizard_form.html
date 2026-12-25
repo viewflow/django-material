@@ -3,11 +3,7 @@
 
 {% block form-header-title %}{{ view|class_title }}{% endblock %}
 
-{% block breadcrumbs_items %}
-  <span>{{ viewset|class_title }}</span>
-  <span>{{ view|class_title }}</span>
-  <span>{{ form|class_title }}</span>
-{% endblock %}
+{% block breadcrumbs_items %}{{ form|class_title }}{% endblock %}
 
 {% block form-actions-list %}
   {{ wizard.management_form }}

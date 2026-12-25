@@ -3,12 +3,7 @@
 
 {% block form-header-menu %}{% endblock %}
 
-{% block breadcrumbs_items %}{% block confirm-header-subtitle %}
-  <a href="{% current_viewset_reverse viewset 'list' %}">{{ view.model|verbose_name_plural|capfirst }}</a>
-  {% current_viewset_reverse viewset 'detail' view.object.pk as detail_url %}
-  <a href="{% if detail_url %}{{ detail_url }}{% else %}{% current_viewset_reverse viewset 'change' view.object.pk %}{% endif %}">{{ view.object }}</a>
-  <span>{% trans 'Delete' %}</span>
-{% endblock %}{% endblock %}
+{% block breadcrumbs_items %}{% block confirm-header-subtitle %}<a href="{% current_viewset_reverse viewset 'list' %}">{{ view.model|verbose_name_plural|capfirst }}</a>{% endblock %}{% endblock %}
 
 {% block form-fields %}
   <p>{% blocktranslate with escaped_object=object %}"{{ escaped_object }}" and all of the following related items will be deleted{% endblocktranslate %}</p>

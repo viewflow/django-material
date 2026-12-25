@@ -3,25 +3,18 @@
 
 {% block extrahead %}{{ block.super }}{{ form.media }}{% endblock %}
 
-{% block page-title %}{% block form-header-title %}{% if view.object.pk %}{{ view.object }}{% else %}{% trans 'New' %}{% endif %}{% endblock %}{% endblock %}
+{% block page-icon %}{% if viewset.icon %}<span class="mf-icon">{{ viewset.icon }}</span>{% endif %}{% endblock %}
+
+{% block page-title %}{% block form-header-title %}{% if view.object.pk %}
+  {% current_viewset_reverse viewset 'detail' view.object.pk as detail_url %}
+  {% if detail_url %}<a href="{{ detail_url }}">{{ view.object }}</a>{% else %}{{ view.object }}{% endif %}
+{% else %}{% trans 'New' %}{% endif %}{% endblock %}{% endblock %}
+
+{% block page-subtitle %}{% block form-header-subtitle %}{% block breadcrumbs_items %}<a href="{% current_viewset_reverse viewset 'list' %}">{{ view.model|verbose_name_plural|capfirst }}</a>{% endblock %}{% endblock %}{% endblock %}
 
 {% block page-toolbar-actions %}{% block form-header-menu %}{% include 'material/includes/view_action_menu.html' %}{% endblock %}{{ block.super }}{% endblock %}
 
 {% block content %}
-  {% block form-header-subtitle %}
-    <material-breadcrumbs>
-      {% block breadcrumbs_items %}
-        <a href="{% current_viewset_reverse viewset 'list' %}">{{ view.model|verbose_name_plural|capfirst }}</a>
-        {% if view.object.pk %}
-          {% current_viewset_reverse viewset 'detail' view.object.pk as detail_url %}
-          {% if detail_url %}<a href="{{ detail_url }}">{{ view.object }}</a>{% endif %}
-          <span>{% if detail_url %}{% trans 'Change' %}{% else %}{{ view.object }}{% endif %}</span>
-        {% else %}
-          <span>{% trans 'Add' %}</span>
-        {% endif %}
-      {% endblock %}
-    </material-breadcrumbs>
-  {% endblock form-header-subtitle %}
   {% block form-cell %}
     <div class="mf-pane {% block detail-cell-span %}mf-narrow{% endblock %}">
       {% block form %}

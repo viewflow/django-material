@@ -8,6 +8,7 @@ class FilterableViewMixin(object):
 
     filterset_class = None
     filterset_initial = None
+    filterset_data = None
     filter_fields = None
     strict_filter = False
 
@@ -30,7 +31,7 @@ class FilterableViewMixin(object):
             kwargs = self.viewset.get_filterset_kwargs(self.request)
 
         # filterset initial
-        data = self.request.GET or None
+        data = self.filterset_data or self.request.GET or None
         if self.filterset_initial:
             if data is None:
                 data = self.filterset_initial

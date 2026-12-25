@@ -80,8 +80,8 @@ class Test(TestCase):  # noqa: D101
             field.name: str(value) for field, _, value in utils.get_object_data(user)
         }
 
-        self.assertIn('aria-label="Yes"', data["is_staff"])
-        self.assertIn('aria-label="No"', data["is_superuser"])
+        self.assertIn(">check</span> Yes", data["is_staff"])
+        self.assertIn(">close</span> No", data["is_superuser"])
 
     def test_list_path_components(self):
         path1 = "/prefix/<str:pk>"

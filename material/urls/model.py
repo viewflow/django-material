@@ -314,11 +314,24 @@ class DetailViewMixin(metaclass=ViewsetMeta):
     Detail
     """
     detail_view_class = DetailModelView
+    detail_layout = DEFAULT
     detail_page_actions = DEFAULT
     detail_page_object_actions = DEFAULT
 
     def get_detail_view_kwargs(self, **kwargs):
-        view_kwargs = {**self.detail_view_kwargs, **kwargs}
+        view_kwargs = {
+            "form_class": first_not_default(
+                getattr(self, "update_form_class", DEFAULT),
+                getattr(self, "form_class", DEFAULT),
+            ),
+            "layout": first_not_default(
+                self.detail_layout,
+                getattr(self, "update_form_layout", DEFAULT),
+                getattr(self, "form_layout", DEFAULT),
+            ),
+            **self.detail_view_kwargs,
+            **kwargs,
+        }
         return self.filter_kwargs(self.detail_view_class, **view_kwargs)
 
     @viewprop

@@ -19,7 +19,8 @@ Use `uv` for Python packages.
 - `material/urls`: `Site` > `Application` > viewsets, the menu comes from them
 - `material/views`: list, create, update, detail, delete, bulk actions
 - `material/forms`: layouts, fields and widgets. `renderers.py` turns a Django
-  widget into a `material-*` tag
+  widget into a `material-*` tag, and its `ValueLayout` puts the values of an
+  object into the layout of the form
 - `material/templates/material`: three base templates and the pages. Keep them
   compact, keep the names of the blocks
 - `material/static/material/css/django-material.css`: the page layout, classes

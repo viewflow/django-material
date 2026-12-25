@@ -9,13 +9,18 @@ import re
 from functools import lru_cache
 
 from django import forms, template
-from django.db.models import Model
+from django.core.validators import EMPTY_VALUES
+from django.db.models import EmailField, Model, QuerySet, URLField
+from django.db.models.fields.files import FieldFile
+from django.template.base import render_value_in_context
+from django.template.defaultfilters import urlize
 from django.urls import NoReverseMatch, URLResolver, get_resolver
 from django.utils.encoding import force_str
-from django.utils.html import conditional_escape
+from django.utils.html import conditional_escape, format_html, format_html_join
 
 from material.contrib import auth
 from material.forms import FormLayout
+from material.forms.renderers import ValueLayout
 from material.urls import Site, Viewset, current_viewset_reverse
 from material.utils import camel_case_to_title
 from material.views.list import orderby_prefix
@@ -185,6 +190,48 @@ class FormNode(template.Node):
             )
 
         return layout.render(form) if layout else self.default_layout.render(form)
+
+
+def _link(url, text):
+    return format_html('<a href="{}">{}</a>', url, text) if url else text
+
+
+def _object_link(context, obj):
+    """A link, if the site has a page for the object and the user may see it."""
+    try:
+        site = context["request"].resolver_match.site
+        return _link(site.get_absolute_url(context["request"], obj), obj)
+    except (AttributeError, NoReverseMatch):
+        return obj
+
+
+def _display(context, field, value):
+    if value in EMPTY_VALUES:
+        return "—"
+    if isinstance(value, QuerySet):
+        links = [(_object_link(context, obj),) for obj in value]
+        return format_html_join(", ", "{}", links) or "—"
+    if isinstance(value, Model):
+        return _object_link(context, value)
+    if isinstance(value, FieldFile):
+        return _link(value.url, value)
+    if isinstance(field, (EmailField, URLField)):
+        return urlize(value)
+    return render_value_in_context(value, context)
+
+
+@register.simple_tag(takes_context=True)
+def object_data(context, data, layout=None):
+    """
+    The data of an object. With the layout of a form it looks like the form.
+
+    Example::
+        {% object_data view.get_object_data view.layout %}
+    """
+    return ValueLayout(layout).render(
+        (getattr(field, "name", label), (label, _display(context, field, value)))
+        for field, label, value in data
+    )
 
 
 @lru_cache

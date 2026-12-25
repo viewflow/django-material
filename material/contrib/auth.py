@@ -45,7 +45,8 @@ class ProfileView(generic.DetailView):
     template_name = "registration/profile.html"
 
     def get_object_data(self):
-        return get_object_data(self.object)
+        data = get_object_data(self.object)
+        return [item for item in data if not item[0].many_to_many]
 
     def get_object(self):
         return self.request.user

@@ -5,18 +5,23 @@
 # LICENSE_EXCEPTION and the Commercial license defined in file 'COMM_LICENSE',
 # which is part of this source code package.
 
+from urllib.parse import urlencode
+
 from django.contrib.admin.utils import unquote
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.http import Http404
+from django.http import Http404, QueryDict
+from django.urls import NoReverseMatch
 from django.utils.decorators import method_decorator
 from django.views import generic
 
 from material.utils import has_object_perm, get_object_data
 
+from .base import FormLayoutMixin
+
 
 @method_decorator(login_required, name="dispatch")
-class DetailModelView(generic.DetailView):
+class DetailModelView(FormLayoutMixin, generic.DetailView):
     viewset = None
     page_actions = None
     object_actions = None
@@ -34,6 +39,41 @@ class DetailModelView(generic.DetailView):
         Choice fields values are expanded to readable choice label.
         """
         return get_object_data(self.object)
+
+    def get_related_lists(self):
+        """
+        The lists of the site with the objects that refer to this one: viewset,
+        field, url and count. A list has to have a filter by the field. The name
+        of the field is only for a model that refers to the object twice.
+        """
+        site = getattr(self.request.resolver_match, "site", None)
+        relations = self.object._meta.related_objects if site else ()
+        models = [relation.related_model for relation in relations]
+        result = []
+        for model, relation in zip(models, relations):
+            viewset, field = site._viewset_models.get(model), relation.field
+            if not hasattr(viewset, "list_view_class") or not all(
+                item.has_view_permission(self.request.user)
+                for item in (viewset.parent, viewset)
+            ):
+                continue
+            value = getattr(self.object, field.target_field.attname)
+            query = urlencode({field.name: value})
+            try:
+                url = f"{viewset.reverse('index')}?{query}"
+            except NoReverseMatch:  # the address of the list has a parameter
+                continue
+            view = viewset.list_view_class(
+                **viewset.get_list_view_kwargs(filterset_data=QueryDict(query))
+            )
+            view.setup(self.request)
+            objects = view.get_queryset()
+            filterset = getattr(view, "filterset", None)
+            if filterset and filterset.form.cleaned_data.get(field.name):
+                name = field.verbose_name if models.count(model) > 1 else ""
+                if count := objects.count():
+                    result.append((viewset, name, url, count))
+        return result
 
     def get_page_actions(self, *actions):
         if self.viewset:

@@ -242,6 +242,8 @@ class Site(IndexViewMixin, Viewset):
     def get_absolute_url(self, request, obj):
         model = type(obj)
         if model in self._viewset_models:
-            return self._viewset_models[model].get_object_url(request, obj)
+            viewset = self._viewset_models[model]
+            if viewset.parent.has_view_permission(request.user):
+                return viewset.get_object_url(request, obj)
         else:
             raise NoReverseMatch("Viewset for {} not found".format(model.__name__))

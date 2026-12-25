@@ -1,13 +1,8 @@
 {% extends 'material/views/form.html' %}
 {% load i18n material %}
 
-{% block form-header-title %}{{ view.model|verbose_name_plural|capfirst }}{% endblock %}
+{% block form-header-title %}{% trans 'Export' %}{% endblock %}
 {% block form-header-menu %}{% endblock %}
-
-{% block breadcrumbs_items %}
-  <a href="{% current_viewset_reverse viewset 'list' %}">{{ view.model|verbose_name_plural|capfirst }}</a>
-  <span>{% trans 'Export' %}</span>
-{% endblock %}
 
 {% block form-attrs %} hx-boost="false"{% endblock %}
 

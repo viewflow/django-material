@@ -1,22 +1,28 @@
 {% extends request.resolver_match.app.base_template_name|default:'material/base_page.html' %}
 {% load i18n material %}
 
+{% block page-icon %}{% if viewset.icon %}<span class="mf-icon">{{ viewset.icon }}</span>{% endif %}{% endblock %}
+
 {% block page-title %}{{ view.object }}{% endblock %}
+
+{% block page-subtitle %}{% block detail-header %}<a href="{% current_viewset_reverse viewset 'list' %}">{{ view.model|verbose_name_plural|capfirst }}</a>{% endblock %}{% endblock %}
 
 {% block page-toolbar-actions %}{% include 'material/includes/view_action_menu.html' %}{{ block.super }}{% endblock %}
 
 {% block content %}
-  {% block detail-header %}
-    <material-breadcrumbs>
-      <a href="{% current_viewset_reverse viewset 'list' %}">{{ view.model|verbose_name_plural|capfirst }}</a>
-      <span>{{ view.object }}</span>
-    </material-breadcrumbs>
-  {% endblock detail-header %}
   {% block detail-content %}
-    <dl class="mf-details mf-narrow">
-      {% for field, field_name, value in view.get_object_data %}<div><dt>{{ field_name }}</dt><dd>{{ value }}</dd></div>{% endfor %}
-      {% block detail-extra %}{% endblock %}
-    </dl>
+    <div class="mf-object">
+      <div>
+        {% object_data view.get_object_data view.layout %}
+        {% block detail-extra %}{% endblock %}
+      </div>
+      {% block detail-related %}{% with lists=view.get_related_lists %}{% if lists %}<aside>
+        <h2 class="md-typescale-title-medium">{% trans 'Related' %}</h2>
+        <material-list segmented>
+          {% for list_viewset, field, url, count in lists %}<material-list-item leading-icon="{{ list_viewset.icon.icon_name }}" label="{{ list_viewset.title }}"{% if field %} supporting-text="{{ field|capfirst }}"{% endif %} trailing-text="{{ count }}" href="{{ url }}"></material-list-item>{% endfor %}
+        </material-list>
+      </aside>{% endif %}{% endwith %}{% endblock %}
+    </div>
   {% endblock detail-content %}
   {% block detail-actions %}
     <div class="mf-actions">

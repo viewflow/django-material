@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-material\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 18:00+0500\n"
+"POT-Creation-Date: 2026-12-25 23:06+0500\n"
 "PO-Revision-Date: 2026-12-24 11:06+0000\n"
 "Language: kk\n"
 "MIME-Version: 1.0\n"
@@ -209,14 +209,14 @@ msgstr "Қолданбалар"
 msgid "Actions"
 msgstr "Әрекеттер"
 
-msgid "Delete"
-msgstr "Жою"
-
 #, python-format
 msgid ""
 "\"%(escaped_object)s\" and all of the following related items will be deleted"
 msgstr ""
 "«%(escaped_object)s» және келесі байланысты элементтердің барлығы жойылады"
+
+msgid "Delete"
+msgstr "Жою"
 
 msgid "All objects will be deleted together with everything related to them."
 msgstr "Барлық нысан және оларға қатысты барлық деректер жойылады."
@@ -231,6 +231,9 @@ msgid_plural ""
 msgstr[0] "%(objects_count)s нысан және оған қатысты барлық деректер жойылады."
 msgstr[1] ""
 "%(objects_count)s нысан және оларға қатысты барлық деректер жойылады."
+
+msgid "Related"
+msgstr "Байланысты"
 
 msgid "Change"
 msgstr "Өзгерту"

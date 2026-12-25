@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-material\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 18:00+0500\n"
+"POT-Creation-Date: 2026-12-25 23:06+0500\n"
 "PO-Revision-Date: 2026-12-24 11:06+0000\n"
 "Language: pt\n"
 "MIME-Version: 1.0\n"
@@ -209,14 +209,14 @@ msgstr "Aplicações"
 msgid "Actions"
 msgstr "Ações"
 
-msgid "Delete"
-msgstr "Apagar"
-
 #, python-format
 msgid ""
 "\"%(escaped_object)s\" and all of the following related items will be deleted"
 msgstr ""
 "\"%(escaped_object)s\" e todos os itens relacionados a seguir serão apagados"
+
+msgid "Delete"
+msgstr "Apagar"
 
 msgid "All objects will be deleted together with everything related to them."
 msgstr ""
@@ -235,6 +235,9 @@ msgstr[0] ""
 msgstr[1] ""
 "%(objects_count)s objetos e tudo o que está relacionado com eles serão "
 "apagados."
+
+msgid "Related"
+msgstr "Relacionados"
 
 msgid "Change"
 msgstr "Alterar"

@@ -49,7 +49,11 @@
       {% block page-content %}
         <main class="mf-content">
           {% block page-header %}<header class="mf-header">
-            <h1>{% block page-title %}{{ app.title|default:site.title|default:'Django Material' }}{% endblock %}</h1>
+            {% block page-icon %}{% endblock %}
+            <div>
+              <h1>{% block page-title %}{{ app.title|default:site.title|default:'Django Material' }}{% endblock %}</h1>
+              {% block page-subtitle %}{% endblock %}
+            </div>
             {% block page-toolbar-actions %}{% endblock %}
           </header>{% endblock %}
           {% block content %}<p>To place content here override {% templatetag openblock %} block content {% templatetag closeblock %} in your template</p>{% endblock %}

@@ -95,6 +95,18 @@ Add a mixin to get more pages: `DetailViewMixin` for a read-only page of the
 object, `DeleteViewMixin` for deleting one object or the selected ones.
 `ReadonlyModelViewset` has only the list and the detail page.
 
+## The page of an object
+
+One template shows the objects of all models. The values are where the form has
+the fields, in the same rows and groups, and what the form doesn't have comes
+after them. To arrange the page in another way, give the viewset a
+`detail_layout`. An object, a file and an address are links, an empty value is a
+dash.
+
+At the side are the lists that refer to the object, with the number of rows: a
+country has a link to its cities. For that the other list needs a filter by the
+field, here `list_filter_fields = ["country"]` in `CityViewset`.
+
 ## Forms
 
 Without any settings a form shows its fields one under another. A layout puts

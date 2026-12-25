@@ -21,6 +21,7 @@ settings.
 import html
 import posixpath
 import re
+from collections import defaultdict
 from contextlib import contextmanager
 from copy import copy
 from datetime import datetime
@@ -33,7 +34,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.db.models import fields as model_fields
 from django.utils.formats import get_format
-from django.utils.html import strip_tags
+from django.utils.html import format_html, strip_tags
 from django.utils.translation import gettext
 
 from material.utils import MARKER
@@ -1103,6 +1104,46 @@ class FormSet(Span):
 
     def card_style(self):
         return _span_style(self.card_desktop, self.card_tablet, self.card_mobile)
+
+
+class ValueLayout(FormLayout):
+    """
+    The values of an object in the layout of its form, each one where the form
+    has the field. What the form doesn't have comes after it.
+    """
+
+    slot = "\ue000"
+    groups = ("mf-row", "mf-column", "mf-fieldset")
+
+    def __init__(self, layout=None):
+        self.children = getattr(layout, "children", ())
+
+    def append_field(self, root, bound_field, renderer_class=None, layout_node=None):
+        item = self.data.pop(layout_node.field_name, None)
+        if item:
+            element = ElementTree.SubElement(root, "div", {"class": "mf-value"})
+            ElementTree.SubElement(element, "span").text = self.slot
+            ElementTree.SubElement(element, "div").text = self.slot
+            self.texts += item
+
+    def render(self, data):
+        """`data` has a label and a value for the name of a field."""
+        self.data, self.texts = dict(data), []
+        root = ElementTree.Element("div", {"class": "mf-form mf-details"})
+        for child in self.children:
+            child.append(self, defaultdict(str), root)
+        for parent in list(root.iter()):
+            for child in list(parent):
+                empty = self.slot not in "".join(child.itertext())
+                if empty and child.get("class") in self.groups:
+                    parent.remove(child)
+        if self.data:
+            rest = ElementTree.SubElement(root, "div", {"class": "mf-rest"})
+            for name in list(self.data):
+                self.append_field(rest, None, layout_node=Span(name))
+        html = ElementTree.tostring(root, encoding="unicode", method="html")
+        html = html.replace("{", "{{").replace("}", "}}").replace(self.slot, "{}")
+        return format_html(html, *self.texts)
 
 
 def _convert_to_children(elements: List[Union[LayoutNode, str]]):
