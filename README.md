@@ -15,7 +15,7 @@ templates, so there is no frontend project to build.
 
 ## Install
 
-Python 3.10 and Django 5.2 are the oldest versions that work. Version 3 is an
+Python 3.12 and Django 6.1 are the oldest versions that work. Version 3 is an
 alpha and isn't on PyPI yet, install it from this repository:
 
 ```bash

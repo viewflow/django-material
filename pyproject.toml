@@ -7,7 +7,7 @@ name = "django-material"
 version = "3.0.0a1" # the same as material.__version__
 description = "Ready-made CRUD pages for Django in Google's Material 3 Expressive style"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 license = "AGPL-3.0-or-later"
 license-files = ["LICENSE", "LICENSE_EXCEPTION", "COMM-LICENSE"]
 authors = [{ name = "Mikhail Podgurskiy", email = "mikhail@viewflow.io" }]
@@ -16,28 +16,25 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Web Environment",
     "Framework :: Django",
-    "Framework :: Django :: 5.2",
-    "Framework :: Django :: 6.0",
     "Framework :: Django :: 6.1",
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Topic :: Software Development :: User Interfaces",
 ]
-dependencies = ["django>=5.2", "django-filter>=25.1"]
+dependencies = ["django>=6.1", "django-filter>=26.2"]
 
 [project.optional-dependencies]
-import-export = ["django-import-export>=4.3.7"]
-jsonstore = ["django-jsonstore>=26.7.0"]
-wizard = ["django-formtools>=2.5.1"]
+import-export = ["django-import-export>=4.4"]
+jsonstore = ["django-jsonstore>=26.11"]
+wizard = ["django-formtools>=2.7"]
 
 [project.urls]
 Homepage = "https://material.viewflow.io"
@@ -48,18 +45,18 @@ Changelog = "https://github.com/viewflow/django-material/releases"
 
 [dependency-groups]
 dev = [
-    "ansible>=9.5.0",
-    "black>=25.1.0",
-    "build>=1.2.2.post1",
-    "django-formtools>=2.5.1",
-    "django-import-export>=4.3.7",
-    "django-jsonstore>=26.7.0",
+    "ansible>=14.7",
+    "black>=26.12",
+    "build>=1.6",
+    "django-formtools>=2.7",
+    "django-import-export>=4.4",
+    "django-jsonstore>=26.11",
     "html5lib>=1.1",
-    "pillow>=11.0",
-    "ruff>=0.5.0",
-    "twine>=6.1.0",
+    "pillow>=13.0",
+    "ruff>=0.17",
+    "twine>=7.0",
 ]
-prod = ["gunicorn>=21.2.0"]
+prod = ["gunicorn>=27.0"]
 
 [tool.setuptools]
 include-package-data = true
@@ -69,10 +66,10 @@ include = ["material*"]
 
 [tool.black]
 line-length = 88
-target-version = ["py310"]
+target-version = ["py312"]
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py312"
 line-length = 88
 
 [tool.ruff.lint]
