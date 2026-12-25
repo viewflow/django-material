@@ -6,11 +6,21 @@
  * expanded.
  */
 
-/* Page */
+/* Page. What lies on the window is always the lighter one of the two. */
+
+:root {
+  --mf-window: var(--md-sys-color-surface-container);
+  --mf-sheet: var(--md-sys-color-surface);
+}
+
+.dark {
+  --mf-window: var(--md-sys-color-surface);
+  --mf-sheet: var(--md-sys-color-surface-container);
+}
 
 body {
   margin: 0;
-  background: var(--md-sys-color-surface);
+  background: var(--mf-window);
   color: var(--md-sys-color-on-surface);
   font: 400 0.875rem/1.25rem var(--md-sys-typescale-plain-font);
 }
@@ -22,7 +32,8 @@ body {
 
 [hidden] { display: none !important; }
 
-a { color: var(--md-sys-color-primary); }
+/* These two color their links themselves */
+a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-color-primary); }
 
 /* While the next page is on its way, after half a second */
 .mf-progress {
@@ -37,6 +48,9 @@ a { color: var(--md-sys-color-primary); }
 @keyframes mf-wait { from, to { visibility: hidden; } }
 
 .mf-page {
+  /* The space under the top bar, and under what stays at the bottom */
+  --mf-gap: 0.5rem;
+  --mf-bottom: 1rem;
   display: flex;
   min-block-size: 100dvh;
 }
@@ -44,6 +58,7 @@ a { color: var(--md-sys-color-primary); }
 .mf-rail {
   --material-rail-expanded-width: 16rem;
   --material-rail-indicator-width: 100%;
+  --md-sys-color-surface: transparent;
   position: sticky;
   z-index: 3;
   inset-block-start: 0;
@@ -73,23 +88,40 @@ a { color: var(--md-sys-color-primary); }
   inset-block-start: 0;
 }
 
-.mf-toolbar h1 {
-  overflow: hidden;
-  margin: 0;
-  font: inherit;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+.mf-toolbar::part(bar) { background: var(--mf-window); }
 
-.mf-toolbar h1[slot="leading"] {
-  padding-inline: 0.75rem;
-  font: 400 1.375rem/1.75rem var(--md-sys-typescale-brand-font);
-}
+.mf-toolbar::part(search) { background: var(--md-sys-color-surface-bright); }
 
-.mf-toolbar-actions {
+/* The logo and the name of the site */
+.mf-brand {
   display: flex;
   align-items: center;
+  gap: 0.75rem;
+  inline-size: fit-content;
+  color: inherit;
+  font: 500 1rem/1.25rem var(--md-sys-typescale-brand-font);
+  text-decoration: none;
 }
+
+.mf-brand :is(img, svg) {
+  block-size: 2rem;
+  max-inline-size: 100%;
+  object-fit: contain;
+}
+
+/* Two lines at most */
+.mf-brand span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+
+/* As wide as in the open menu, so the name keeps its lines while that opens */
+.mf-rail .mf-brand { inline-size: 10.5rem; }
+
+.mf-toolbar .mf-brand { padding-inline: 0.5rem; }
 
 .mf-menu:not(:has(material-menu-item)) { display: none; }
 
@@ -105,9 +137,10 @@ a { color: var(--md-sys-color-primary); }
   cursor: pointer;
 }
 
-.mf-user:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 8%, transparent); }
+.mf-user:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
 
-.mf-user:focus-visible {
+.mf-user:focus-visible,
+.mf-brand:focus-visible {
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: calc(-1 * var(--md-focus-ring-width));
 }
@@ -118,15 +151,27 @@ a { color: var(--md-sys-color-primary); }
 }
 
 .mf-panes {
+  --md-sys-color-surface: var(--mf-sheet);
   display: flex;
   flex: 1;
 }
 
 .mf-panes > material-side-sheet[data-effective-variant="standard"] {
+  --side-sheet-width: clamp(16rem, 28vw, 25rem);
   position: sticky;
-  inset-block-start: 4rem;
-  block-size: calc(100dvh - 4rem);
+  inset-block-start: calc(4rem + var(--mf-gap));
+  block-size: calc(100dvh - 4rem - var(--mf-gap) - var(--mf-bottom));
+  transition: inline-size var(--md-motion-panel), margin var(--md-motion-panel);
 }
+
+.mf-panes > material-side-sheet[data-effective-variant="standard"][open] { margin-inline-end: 1.5rem; }
+
+.mf-panes > material-side-sheet[data-effective-variant="standard"]::part(sheet) {
+  border: 0;
+  border-radius: 1rem;
+}
+
+.mf-panes > material-side-sheet::part(actions) { border: 0; }
 
 .mf-content {
   display: flex;
@@ -134,7 +179,27 @@ a { color: var(--md-sys-color-primary); }
   flex-direction: column;
   gap: 1rem;
   min-inline-size: 0;
-  padding: 0.5rem 1rem 1rem;
+  padding: var(--mf-gap) 1rem 1rem;
+}
+
+.mf-header {
+  display: flex;
+  align-items: center;
+  min-block-size: 3.5rem;
+}
+
+.mf-header h1 {
+  min-inline-size: 0;
+  margin: 0;
+  margin-inline-end: auto;
+  font: 500 1.75rem/2.25rem var(--md-sys-typescale-brand-font);
+  overflow-wrap: break-word;
+}
+
+.mf-header small {
+  margin-inline-start: 0.25rem;
+  color: var(--md-sys-color-on-surface-variant);
+  font: 400 1rem/1.5rem var(--md-sys-typescale-plain-font);
 }
 
 .mf-content p,
@@ -144,12 +209,28 @@ a { color: var(--md-sys-color-primary); }
 
 .mf-narrow { max-inline-size: 60rem; }
 
+.mf-pane {
+  box-sizing: border-box;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: var(--mf-sheet);
+}
+
+/* The rows lie on the window */
+.mf-list {
+  --md-sys-color-surface-container: var(--mf-window);
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
 /* What stays at the bottom of the window: the toolbar of the selected rows in
    the middle, the main action at the end. */
 .mf-float {
+  container-type: inline-size;
   position: sticky;
   z-index: 2;
-  inset-block-end: 1rem;
+  inset-block-end: var(--mf-bottom);
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
@@ -168,33 +249,86 @@ a { color: var(--md-sys-color-primary); }
 
 .mf-bulk span { white-space: nowrap; }
 
+/* There is no room for both */
+@container (width < 50rem) {
+  .mf-float > form:not([hidden]) {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  .mf-float > form:not([hidden]) ~ material-fab { display: none; }
+}
+
+/* Only the icons are left of the buttons */
+@container (width < 36rem) {
+  .mf-bulk material-button[icon]::part(button) {
+    gap: 3rem;
+    justify-content: start;
+    inline-size: 3rem;
+    padding-inline: 0.875rem;
+    overflow: hidden;
+  }
+}
+
 @media (width < 600px) {
-  .mf-toolbar h1[slot="leading"] {
+  /* There is no room for the name next to the search field */
+  material-search-app-bar .mf-brand span {
     position: absolute;
     clip-path: inset(50%);
     inline-size: 1px;
   }
 
+  material-search-app-bar .mf-brand :is(img, svg) { max-inline-size: 5rem; }
+
+  material-search-app-bar .mf-brand:not(:has(img, svg)) { display: none; }
+
   .mf-list > footer {
     flex-wrap: wrap;
     justify-content: center;
   }
-
-  .mf-float > form:not([hidden]) { grid-column: 1 / -1; }
-
-  .mf-float > form:not([hidden]) ~ material-fab { display: none; }
 }
 
 @media (width >= 600px) {
+  .mf-page { --mf-bottom: 1.5rem; }
+
   .mf-rail-trigger { display: none; }
 
-  .mf-toolbar h1 { padding-inline-start: 0.5rem; }
+  /* It comes into the bar while the menu folds, at the pace of the menu, so the
+     search field doesn't jump */
+  .mf-toolbar-brand {
+    display: grid;
+    grid-template-columns: 1fr;
+    inline-size: fit-content;
+    transition: grid-template-columns var(--md-motion-panel), opacity var(--md-motion-effects) 100ms;
+  }
 
-  .mf-toolbar h1[slot="leading"] { padding-inline: 1.25rem; }
+  .mf-toolbar .mf-brand {
+    overflow: hidden;
+    inline-size: auto;
+    min-inline-size: 0;
+    padding-inline: 1.25rem;
+    transition: padding var(--md-motion-panel);
+  }
 
-  .mf-content { padding: 0.5rem 1.5rem 1.5rem; }
+  .mf-toolbar .mf-brand > * {
+    flex: none;
+    max-inline-size: 25vw;
+  }
 
-  .mf-float { inset-block-end: 1.5rem; }
+  .mf-rail[expanded] ~ .mf-body .mf-toolbar-brand {
+    visibility: hidden;
+    grid-template-columns: 0fr;
+    opacity: 0;
+    transition: grid-template-columns var(--md-motion-panel), opacity var(--md-motion-effects), visibility var(--md-motion-effects);
+  }
+
+  .mf-rail[expanded] ~ .mf-body .mf-toolbar .mf-brand { padding-inline: 0; }
+
+  .mf-content { padding: var(--mf-gap) 1.5rem 1.5rem; }
+
+  .mf-header h1 { font-size: 2rem; line-height: 2.5rem; }
+
+  .mf-pane { padding: 1.5rem; }
 }
 
 /* Forms. The rows look at the width of the form, not of the window: the same
@@ -303,14 +437,27 @@ a { color: var(--md-sys-color-primary); }
 /* Object data */
 
 .mf-details {
+  display: grid;
+  gap: 0.125rem;
   margin: 0;
 }
 
 .mf-details > div {
   display: grid;
   gap: 0 1rem;
-  padding-block: 0.75rem;
-  border-block-end: 1px solid var(--md-sys-color-outline-variant);
+  padding: 0.75rem 1rem;
+  border-radius: 0.25rem;
+  background: var(--mf-sheet);
+}
+
+.mf-details > :first-child {
+  border-start-start-radius: 1rem;
+  border-start-end-radius: 1rem;
+}
+
+.mf-details > :last-child {
+  border-end-start-radius: 1rem;
+  border-end-end-radius: 1rem;
 }
 
 .mf-details dt { color: var(--md-sys-color-on-surface-variant); }
@@ -396,7 +543,7 @@ a { color: var(--md-sys-color-primary); }
   align-content: start;
   gap: 1.5rem;
   padding: 1.5rem;
-  background: var(--md-sys-color-surface-container-lowest);
+  background: var(--mf-sheet);
 }
 
 .mf-lock-header h1 {
@@ -426,10 +573,7 @@ a { color: var(--md-sys-color-primary); }
 .mf-lock .mf-actions > :only-child { margin-inline-start: auto; }
 
 @media (width >= 600px) {
-  .mf-lock {
-    place-content: center;
-    background: var(--md-sys-color-surface-container);
-  }
+  .mf-lock { place-content: center; }
 
   .mf-lock-card {
     inline-size: min(100vw - 3rem, 28rem);
@@ -446,4 +590,137 @@ a { color: var(--md-sys-color-primary); }
   }
 
   .mf-lock-content { padding-block-start: 1.5rem; }
+}
+
+/* The brand, see `Site.brand_areas`. Its color goes over into a deeper tone. */
+
+[data-brand] { --mf-brand-wash: linear-gradient(var(--mf-brand) 6rem, var(--mf-brand-deep) calc(100% - 3rem)); }
+
+[data-brand] .mf-lock { background: var(--mf-brand-wash); }
+
+/* A phone shows the color around the card too */
+[data-brand] .mf-lock-card {
+  align-self: center;
+  margin: 1rem;
+  border-radius: 1.75rem;
+}
+
+[data-brand~="menu"] .mf-rail,
+[data-brand~="bar"] .mf-toolbar,
+[data-brand~="title"] .mf-header {
+  --icon-button-color: var(--mf-on-brand);
+  --md-focus-ring-color: var(--mf-on-brand);
+  color: var(--mf-on-brand);
+}
+
+/* What lies on top of it has its own colors again */
+[data-brand] .mf-page material-menu,
+[data-brand] .mf-toolbar [slot="inside-trailing"] {
+  --icon-button-color: var(--md-sys-color-on-surface-variant);
+  --md-focus-ring-color: var(--md-sys-color-secondary);
+  color: var(--md-sys-color-on-surface);
+}
+
+[data-brand~="menu"]::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: var(--mf-brand-wash);
+}
+
+[data-brand~="menu"] .mf-rail {
+  --md-sys-color-on-surface: var(--mf-on-brand);
+  --md-sys-color-on-surface-variant: var(--mf-on-brand);
+  --md-sys-color-secondary: var(--mf-on-brand);
+  --md-sys-color-secondary-container: var(--mf-window);
+  --md-sys-color-on-secondary-container: var(--mf-on-brand);
+  background: var(--mf-brand-wash);
+}
+
+[data-brand~="menu"] .mf-rail [active] { --md-sys-color-on-secondary-container: var(--md-sys-color-on-background); }
+
+[data-brand~="menu"] .mf-rail::part(sheet) { --sheet-color: var(--mf-brand); }
+
+[data-brand~="bar"] .mf-toolbar::part(bar) { background: var(--mf-brand); }
+
+[data-brand~="bar"] .mf-toolbar material-button,
+[data-brand~="title"] .mf-header material-badge { --md-sys-color-primary: var(--mf-on-brand); }
+
+[data-brand~="title"] .mf-header {
+  padding: 1.5rem;
+  border-radius: 1.75rem;
+  background: linear-gradient(100deg, var(--mf-brand) 30%, var(--mf-brand-deep));
+}
+
+[data-brand~="title"] .mf-header small { color: inherit; }
+
+/* The same space on three sides */
+[data-brand~="bar"][data-brand~="title"] .mf-page { --mf-gap: 1rem; }
+
+/* The page is a sheet with round corners on the brand. An empty box of its size
+   lies over it, whose shadow is cut to the corners, so the page scrolls under
+   them. */
+[data-brand~="menu"] .mf-body {
+  --mf-top: 0rem;
+  --mf-edge: 0rem;
+  background: var(--mf-window);
+}
+
+[data-brand~="menu"] .mf-body::before,
+[data-brand~="bar"]:not([data-brand~="menu"]) .mf-page::after {
+  content: "";
+  z-index: 3;
+  box-shadow: 0 -50dvh var(--mf-brand), 0 50dvh var(--mf-brand-deep);
+  pointer-events: none;
+}
+
+[data-brand~="menu"] .mf-body::before {
+  position: sticky;
+  inset-block-start: var(--mf-top);
+  block-size: calc(100dvh - var(--mf-top) - var(--mf-edge));
+  margin-block-end: calc(var(--mf-top) + var(--mf-edge) - 100dvh);
+  clip-path: inset(0 0 calc(-1 * var(--mf-edge)));
+}
+
+[data-brand~="menu"][data-brand~="bar"] .mf-body { --mf-top: 4rem; }
+
+[data-brand~="menu"][data-brand~="bar"] .mf-body::before { border-radius: 1.75rem 1.75rem 0 0; }
+
+/* Without the menu the bar goes on over it */
+[data-brand~="bar"]:not([data-brand~="menu"]) .mf-page::after {
+  position: fixed;
+  inset: 4rem 0 0;
+  border-radius: 1.75rem 1.75rem 0 0;
+  clip-path: inset(0);
+}
+
+[data-brand~="bar"]:not([data-brand~="menu"]) .mf-rail:not([data-modal]) { background: linear-gradient(var(--mf-brand) 4rem, transparent 0); }
+
+[data-brand~="bar"] .mf-toolbar .mf-brand,
+[data-brand~="bar"] .mf-rail:not([data-modal]) .mf-brand,
+[data-brand~="bar"] .mf-rail:not([data-modal])::part(toggle) {
+  --md-focus-ring-color: var(--mf-on-brand);
+  color: var(--mf-on-brand);
+}
+
+@media (width >= 600px) {
+  [data-brand~="bar"][data-brand~="title"] .mf-page { --mf-gap: 1.5rem; }
+
+  [data-brand~="menu"] .mf-rail ~ .mf-body::before {
+    border-start-start-radius: 1.75rem;
+    border-end-start-radius: 1.75rem;
+  }
+
+  [data-brand~="menu"][data-brand~="bar"] .mf-body {
+    --mf-edge: 0.75rem;
+    margin-inline-end: var(--mf-edge);
+    padding-block-end: var(--mf-edge);
+  }
+
+  [data-brand~="menu"][data-brand~="bar"] .mf-body:first-child { margin-inline-start: var(--mf-edge); }
+
+  [data-brand~="menu"][data-brand~="bar"] .mf-body::before { border-radius: 1.75rem; }
+
+  [data-brand~="menu"][data-brand~="bar"] .mf-page { --mf-bottom: 2.25rem; }
 }

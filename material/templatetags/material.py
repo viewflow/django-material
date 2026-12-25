@@ -6,10 +6,11 @@
 # which is part of this source code package.
 
 import re
+from functools import lru_cache
 
 from django import forms, template
 from django.db.models import Model
-from django.urls import NoReverseMatch
+from django.urls import NoReverseMatch, URLResolver, get_resolver
 from django.utils.encoding import force_str
 from django.utils.html import conditional_escape
 
@@ -184,6 +185,32 @@ class FormNode(template.Node):
             )
 
         return layout.render(form) if layout else self.default_layout.render(form)
+
+
+@lru_cache
+def _first_site(resolver):
+    for pattern in resolver.url_patterns:
+        if isinstance(pattern, URLResolver):
+            site = getattr(pattern, "extra", {}).get("site") or _first_site(pattern)
+            if site:
+                return site
+
+
+@register.simple_tag(takes_context=True)
+def site_branding(context):
+    """
+    The site with the title, the logo and the colours for the page.
+
+    A page outside of the sites, such as the login page, looks like the first one.
+
+    Example::
+        {% site_branding as branding %}
+    """
+    request = context.get("request")
+    site = getattr(getattr(request, "resolver_match", None), "site", None)
+    if not site:
+        site = _first_site(get_resolver(getattr(request, "urlconf", None)))
+    return site and site.branding
 
 
 @register.tag("get_absolute_url")

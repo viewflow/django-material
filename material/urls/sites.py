@@ -126,21 +126,31 @@ class Application(IndexViewMixin, Viewset):
                 yield url_pattern.menu_item
 
 
+BRAND_AREAS = ("menu", "bar", "title")
+
+
 class Site(IndexViewMixin, Viewset):
     """
     Applications under one menu.
 
-    With `primary_color="#rrggbb"` the site gets a colour scheme of its own, a
-    light and a dark one, the way Google makes them from a colour.
-    `secondary_color` is for the less prominent parts, by default it follows the
-    primary one.
+    With `primary_color="#rrggbb"`, the colour of the brand, the site gets a
+    colour scheme of its own, a light and a dark one, the way Google makes them
+    from a colour. `secondary_color` is for the less prominent parts, by default
+    it follows the primary one, `tertiary_color` is an accent for the main action
+    of a page.
+
+    `brand_areas` names the parts of a page that are filled with the colour of
+    the brand: "menu", "bar" and "title". `logo` is a static file.
     """
 
     title = None
     icon = Icon("view_comfy")
     menu_template_name = "material/includes/site_menu.html"
+    logo = None
     primary_color = None
     secondary_color = None
+    tertiary_color = None
+    brand_areas = ()
     permission = None
 
     def __init__(self, *, title=None, **kwargs):
@@ -160,6 +170,12 @@ class Site(IndexViewMixin, Viewset):
             if not self.title:
                 self.title = "Django Material"
 
+        if isinstance(self.brand_areas, str):
+            self.brand_areas = (self.brand_areas,)
+        for area in self.brand_areas:
+            if area not in BRAND_AREAS:
+                raise ValueError(f"No {area!r} in brand_areas, only {BRAND_AREAS}")
+
     def __getattribute__(self, name):
         attr = super().__getattribute__(name)
 
@@ -178,8 +194,16 @@ class Site(IndexViewMixin, Viewset):
 
     @property
     def theme_css(self):
-        if self.primary_color or self.secondary_color:
-            return theme_css(self.primary_color, self.secondary_color)
+        colors = (self.primary_color, self.secondary_color, self.tertiary_color)
+        if any(colors) or self.brand_areas:
+            return theme_css(*colors)
+
+    @property
+    def branding(self):
+        """The site to take the logo and the colours from: this one or its parent."""
+        if isinstance(self.parent, Site) and not (self.logo or self.theme_css):
+            return self.parent.branding
+        return self
 
     def menu_items(self):
         for viewset in self._children:

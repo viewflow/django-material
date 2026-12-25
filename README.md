@@ -125,15 +125,52 @@ inherit from `material.forms.Form` or `ModelForm`, and print the form with
 | `FormField`, `ForeignKeyFormField` | A form inside a form |
 | `InlineCalendar`, `TotalCounterWidget`, `JSONEditorWiget`, `TrixEditorWidget` | A calendar on the page, a running total, a JSON editor and a rich text editor |
 
-## Colours
+## Branding
 
 ```python
-site = Site(title="My site", primary_color="#00695c", viewsets=[...])
+site = Site(
+    title="My site",
+    logo="mysite/logo.svg",
+    primary_color="#0b4f9e",
+    brand_areas=("menu", "bar"),
+    viewsets=[...],
+)
 ```
 
-From this colour the package makes the whole Material 3 scheme, for the light
-and for the dark theme. The page follows the theme of the user's system. To
-keep one theme, set the class of the page:
+| Option | What it does |
+| --- | --- |
+| `title`, `logo` | The name and the logo in the menu, in the top bar and on the login page. The logo is a static file, the browser tab shows it too. Take a square picture with its own background, like the icon of an app: it fits every look |
+| `primary_color` | The colour of your brand. The package makes the whole Material 3 scheme from it, for the light and for the dark theme |
+| `secondary_color` | The colour of the current menu item and of the selected rows. By default a calm tone of the primary colour |
+| `tertiary_color` | An accent for the main action of a page, such as "Add new" |
+| `brand_areas` | The parts of a page that are filled with the colour of your brand |
+
+There are three areas, use none, one or several of them:
+
+| `brand_areas` | What the page looks like |
+| --- | --- |
+| `()` | The default. The page is neutral, your colour is in the logo, the buttons and the marks |
+| `"title"` | The title of the page stands on a band of your colour |
+| `"menu"` | The menu is filled |
+| `"bar"` | The top bar is filled |
+| `("menu", "bar")` | The menu and the top bar are a frame around the page |
+
+With any of the areas the login page has your colour in the background.
+
+If your logo is the name itself, or if you want other markup there, put your own
+`material/includes/site_brand.html` into the templates of your project. An
+inline SVG takes the colour of the text around it, so one drawing is enough for
+the menu, the bar and the login page:
+
+```html
+{% load material %}
+<a class="mf-brand" href="{% reverse branding 'index' %}" aria-label="{{ branding.title }}">
+  <svg viewBox="0 0 96 32" fill="currentColor"><path d="..."/></svg>
+</a>
+```
+
+The page follows the light or dark theme of the user's system. To keep one
+theme, set the class of the page:
 
 ```html
 {% extends "material/base_page.html" %}
@@ -145,7 +182,8 @@ keep one theme, set the class of the page:
 There are three base templates:
 
 - `material/base.html`: an empty page with the styles and the scripts
-- `material/base_page.html`: the menu, the top bar and a place for the content
+- `material/base_page.html`: the menu, the top bar, the title and a place for
+  the content
 - `material/base_lockscreen.html`: a card in the middle, for login pages
 
 ```html

@@ -4,7 +4,7 @@
 <div class="mf-page">
   {% block page-menu %}{% if site and user.is_authenticated %}
     <material-navigation-rail class="mf-rail" modality="auto" activation="manual" aria-label="{% trans 'Main menu' %}" toggle-label="{% trans 'Toggle navigation' %}"{% if request.COOKIES.mf_rail != 'collapsed' %} expanded{% endif %}>
-      <div slot="title">{% block page-menu-header %}{{ site.title }}{% endblock %}</div>
+      <div slot="title">{% block page-menu-header %}{% include 'material/includes/site_brand.html' %}{% endblock %}</div>
       {% block page-menu-content %}
         {% block page-menu-primary %}
           {% block page-menu-app %}
@@ -22,10 +22,9 @@
       {% if view.search_enabled %}<material-search-app-bar class="mf-toolbar" name="_search" value="{{ view.get_search_term|default:'' }}" placeholder="{% trans 'Search' %}">{% else %}<material-app-bar class="mf-toolbar">{% endif %}
         {% if not site %}<material-icon-button slot="leading" variant="standard" icon="arrow_back" href="/" aria-label="{% trans 'View site' %}"></material-icon-button>
         {% elif user.is_authenticated %}<material-icon-button slot="leading" class="mf-rail-trigger" variant="standard" icon="menu" aria-label="{% trans 'Toggle navigation' %}"></material-icon-button>{% endif %}
-        <h1 slot="{{ view.search_enabled|yesno:'leading,headline' }}">{% block page-title %}{{ app.title|default:site.title|default:'Django Material' }}{% endblock %}</h1>
+        <div slot="{{ view.search_enabled|yesno:'leading,headline' }}" class="mf-toolbar-brand">{% block page-toolbar-brand %}{% if branding %}{% include 'material/includes/site_brand.html' %}{% endif %}{% endblock %}</div>
         {% if view.search_enabled and view.get_search_term %}<material-icon-button slot="inside-trailing" variant="standard" icon="close" href="{{ request.path }}{% querystring _search=None page=None %}" aria-label="{% trans 'Clear' %}"></material-icon-button>{% endif %}
-        <div slot="trailing" class="mf-toolbar-actions">
-          {% block page-toolbar-actions %}{% endblock %}
+        <div slot="trailing">
           {% block page-menu-user %}{% if user.is_authenticated %}
             <button type="button" class="mf-user" popovertarget="user-menu" aria-label="{{ user.get_full_name|default:user.get_username }}">
               {% block page-menu-avatar %}<material-avatar size="s" src="{{ user|user_avatar_url }}" name="{{ user.get_full_name|default:user.get_username }}"></material-avatar>{% endblock %}
@@ -49,6 +48,10 @@
     <div class="mf-panes">
       {% block page-content %}
         <main class="mf-content">
+          {% block page-header %}<header class="mf-header">
+            <h1>{% block page-title %}{{ app.title|default:site.title|default:'Django Material' }}{% endblock %}</h1>
+            {% block page-toolbar-actions %}{% endblock %}
+          </header>{% endblock %}
           {% block content %}<p>To place content here override {% templatetag openblock %} block content {% templatetag closeblock %} in your template</p>{% endblock %}
         </main>
       {% endblock page-content %}

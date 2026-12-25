@@ -43,18 +43,29 @@
  * @import-ed by src/global/material.css into Tailwind's `components` layer —
  * below `utilities` — so any Tailwind class on the markup still wins.
  *
- * Visual style is the M2 data-table anatomy (M3 never shipped one) redrawn
- * with M3 tokens: 12dp rounded outline container on surface, outline-variant
- * row dividers, 8% on-surface hover, secondary-container selection tint.
+ * M3 has no data table, so this one is Google's segmented list (md.comp.list)
+ * with columns: filled rows 2dp apart, whose corners answer to the pointer, on
+ * a pane of its own. Colors, corners and states are those of material-list.
  * All sizes in rem so the A−/A/A+ density picker scales them.
  */
 
 material-data-table {
+  --_height: 3.5rem;
+  --_space: 0.5rem;
   display: block;
+  box-sizing: border-box;
   overflow: auto;
-  background: var(--md-sys-color-surface);
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: 0.75rem;
+  /* The padding of the pane is a border, or the rows would scroll through it.
+     The table has a gap above its first and below its last row. */
+  border: solid var(--md-sys-color-surface-container);
+  border-width: 0.375rem 0.5rem;
+  border-radius: 1.5rem;
+  background: var(--md-sys-color-surface-container);
+}
+
+material-data-table[dense] {
+  --_height: 2.5rem;
+  --_space: 0;
 }
 
 material-data-table table {
@@ -62,27 +73,24 @@ material-data-table table {
   /* when column widths get frozen to px (resize / virtual), a narrow sum
      still stretches to fill the container */
   min-width: 100%;
-  /* `separate` (not collapse) so the sticky header keeps its border while
-     the rows scroll under it; dividers are per-cell border-bottoms. */
   border-collapse: separate;
-  border-spacing: 0;
+  border-spacing: 0 0.125rem;
   font-size: 0.875rem;
   line-height: 1.25rem;
-  color: var(--md-sys-color-on-surface);
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 /* --- header ------------------------------------------------------------- */
 
-material-data-table th {
-  height: 3.5rem;
-  padding-inline: 1rem;
+material-data-table thead th {
+  box-sizing: border-box;
+  height: min(3rem, var(--_height));
+  padding: 0 1rem;
   text-align: start;
   font-size: 0.875rem;
   font-weight: 500;
   white-space: nowrap;
-  color: var(--md-sys-color-on-surface-variant);
-  background: var(--md-sys-color-surface); /* opaque for sticky mode */
-  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container); /* opaque for sticky mode */
 }
 
 material-data-table[sticky-header] thead th {
@@ -98,7 +106,7 @@ material-data-table th[aria-sort] {
 
 /* Sort controls: server-driven <a href="?o=…"> or client-side <button>
    inside th[data-sort]. Same anatomy either way. */
-material-data-table th a,
+material-data-table thead a,
 material-data-table th[data-sort] button {
   display: inline-flex;
   align-items: center;
@@ -110,15 +118,21 @@ material-data-table th[data-sort] button {
   padding: 0;
   margin: 0;
   font: inherit;
+  vertical-align: bottom;
   cursor: pointer;
 }
 
-material-data-table th a:hover,
+/* The label ends where the numbers do, the arrow goes before it. */
+material-data-table thead .numeric :is(a, button) {
+  flex-direction: row-reverse;
+}
+
+material-data-table thead a:hover,
 material-data-table th[data-sort] button:hover {
   color: var(--md-sys-color-on-surface);
 }
 
-material-data-table th a:focus-visible,
+material-data-table thead a:focus-visible,
 material-data-table th[data-sort] button:focus-visible {
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
@@ -128,7 +142,7 @@ material-data-table th[data-sort] button:focus-visible {
 
 /* Direction arrow — Material Symbols ligature. Hidden until the column is
    sorted; sortable columns preview it faintly on hover. */
-material-data-table th a::after,
+material-data-table thead a::after,
 material-data-table th[data-sort] button::after {
   content: 'arrow_upward';
   font-family: 'Material Symbols Outlined';
@@ -160,42 +174,100 @@ material-data-table th[aria-sort='descending'] button::after {
 
 /* --- body ----------------------------------------------------------------- */
 
-material-data-table td {
-  height: 3.25rem;
-  padding-inline: 1rem;
-  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+/* The row has the colors and the corners, its cells draw them. */
+material-data-table tbody tr {
+  --_corner: 0.25rem;
+  --_first: 0px;
+  --_last: 0px;
+  --_top: max(var(--_corner), var(--_first));
+  --_bottom: max(var(--_corner), var(--_last));
+  --_fill: var(--md-sys-color-surface);
+  --_layer: 0%;
+  --_row: color-mix(in srgb, var(--md-sys-color-on-surface) var(--_layer), var(--_fill));
+  --_text: var(--md-sys-color-on-surface);
+  --_detail: var(--md-sys-color-on-surface-variant);
+  --_link: var(--md-sys-color-primary);
 }
 
-material-data-table tbody tr:last-child td {
-  border-bottom: 0;
+/* The outer corners of the list, and of every group in it. */
+material-data-table tbody tr:where(:nth-child(1 of :not([hidden], .v-spacer)), .row-group + *) {
+  --_first: 1rem;
 }
 
-material-data-table tbody tr:not(:has(td.empty)):hover td {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+material-data-table tbody tr:where(:nth-last-child(1 of :not([hidden], .v-spacer)), :has(+ .row-group)) {
+  --_last: 1rem;
+}
+
+material-data-table tbody tr:hover {
+  --_corner: 0.75rem;
+  --_layer: 8%;
+}
+
+material-data-table tbody tr:active {
+  --_corner: 1rem;
 }
 
 /* Checked rows — set by the component from the row checkbox state. */
-material-data-table tbody tr.selected td {
-  background: color-mix(in srgb, var(--md-sys-color-secondary-container) 40%, transparent);
+material-data-table tbody tr.selected {
+  --_corner: 1rem;
+  --_fill: var(--md-sys-color-secondary-container);
+  --_text: var(--md-sys-color-on-secondary-container);
+  --_detail: var(--md-sys-color-on-secondary-container);
+  --_link: var(--md-sys-color-on-secondary-container);
 }
 
-material-data-table tbody tr.selected:hover td {
-  background: color-mix(in srgb, var(--md-sys-color-secondary-container) 60%, transparent);
+/* These don't answer to the pointer. */
+material-data-table tbody tr:is(.detail-row, :has(> .empty)) {
+  --_corner: 0.25rem;
+  --_layer: 0%;
+}
+
+material-data-table tbody tr > * {
+  box-sizing: border-box;
+  height: var(--_height);
+  padding: var(--_space) 1rem;
+  text-align: start;
+  font-weight: 400;
+  color: var(--_detail);
+  background: var(--_row);
+  transition: border-radius var(--md-motion-spatial);
+}
+
+material-data-table tbody tr > :where(:nth-child(1 of :not(.col-hidden))) {
+  border-start-start-radius: var(--_top);
+  border-end-start-radius: var(--_bottom);
+}
+
+material-data-table tbody tr > :where(:nth-last-child(1 of :not(.col-hidden))) {
+  border-start-end-radius: var(--_top);
+  border-end-end-radius: var(--_bottom);
+}
+
+/* The first column says what the row is about, like the label of a list item. */
+material-data-table tbody tr > :where(:nth-child(1 of :not(.cell-select, .col-hidden))) {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  color: var(--_text);
 }
 
 material-data-table tr[data-row-link] {
   cursor: pointer;
 }
 
-/* In-cell links (row title, related object) — primary-tinted, underline on
-   hover only, so dense tables don't turn into underline soup. */
-material-data-table td a {
-  color: var(--md-sys-color-primary);
+/* In-cell links (row title, related object) — underline on hover only, so
+   dense tables don't turn into underline soup. */
+material-data-table tbody a {
+  color: var(--_link);
   text-decoration: none;
 }
 
-material-data-table td a:hover {
+material-data-table tbody a:hover {
   text-decoration: underline;
+}
+
+material-data-table tbody tr > :where(:nth-child(1 of :not(.cell-select, .col-hidden))) a {
+  font-weight: 500;
+  color: inherit;
 }
 
 /* --- cell modifiers ------------------------------------------------------- */
@@ -213,8 +285,15 @@ material-data-table td.numeric {
    before the checkbox hydrates to its full size. */
 material-data-table th.cell-select,
 material-data-table td.cell-select {
+  /* The whole ring fits before the edge of the row. */
+  --md-focus-ring-offset: 0px;
   width: 2.75rem;
-  padding-inline: 0;
+  padding: 0;
+}
+
+/* The touch target of a button is higher than what there is to see of it. */
+material-data-table td:has(> material-icon-button) {
+  padding-block: 0;
 }
 
 /* Native inputs have no halo — give them the inset themselves. */
@@ -241,7 +320,8 @@ material-data-table td.empty {
   height: auto;
   padding: 3rem 1rem;
   text-align: center;
-  color: var(--md-sys-color-on-surface-variant);
+  font-size: inherit;
+  color: var(--_detail);
 }
 
 /* --- states / addons ------------------------------------------------------ */
@@ -253,14 +333,6 @@ material-data-table tbody {
 material-data-table[loading] tbody {
   opacity: 0.38;
   pointer-events: none;
-}
-
-material-data-table[dense] th {
-  height: 2.75rem;
-}
-
-material-data-table[dense] td {
-  height: 2.5rem;
 }
 
 /* --- column resize / reorder (v2) ----------------------------------------- */
@@ -340,7 +412,6 @@ material-data-table th.drop-after::before {
 material-data-table .pinned {
   position: sticky;
   z-index: 1;
-  background: var(--md-sys-color-surface);
 }
 
 material-data-table thead th.pinned {
@@ -348,18 +419,25 @@ material-data-table thead th.pinned {
   z-index: 2;
 }
 
-/* Hover/selected tints are translucent; pinned cells need them opaque so
-   scrolled-under content can't bleed through. */
-material-data-table tbody tr:not(:has(td.empty)):hover td.pinned {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, var(--md-sys-color-surface));
+/* The other cells scroll under a pinned one and would show in the corners of
+   the row, so it is a piece of the pane with the row on it. */
+material-data-table tbody .pinned {
+  border-radius: 0;
+  background: var(--md-sys-color-surface-container);
 }
 
-material-data-table tbody tr.selected td.pinned {
-  background: color-mix(in srgb, var(--md-sys-color-secondary-container) 40%, var(--md-sys-color-surface));
+material-data-table tbody .pinned::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--_row);
+  transition: border-radius var(--md-motion-spatial);
 }
 
-material-data-table tbody tr.selected:hover td.pinned {
-  background: color-mix(in srgb, var(--md-sys-color-secondary-container) 60%, var(--md-sys-color-surface));
+material-data-table tbody .pinned:nth-child(1 of :not(.col-hidden))::before {
+  border-start-start-radius: var(--_top);
+  border-end-start-radius: var(--_bottom);
 }
 
 /* Edge shadow once the table is scrolled sideways. */
@@ -386,11 +464,20 @@ material-data-table[data-inline-scrolled] .pinned-last::after {
 
 /* --- row grouping (v2) ------------------------------------------------------ */
 
-material-data-table tr.row-group td {
-  background: var(--md-sys-color-surface-container-low);
-  font-weight: 500;
+/* A label on the pane, the rows below it are a list of their own. */
+material-data-table tbody tr.row-group {
+  --_first: 0px;
+  --_last: 0px;
+  --_fill: transparent;
   cursor: pointer;
   user-select: none;
+}
+
+material-data-table tbody tr.row-group > * {
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: 500;
+  color: var(--_detail);
 }
 
 /* Injected toggle — a real button carries tabindex/aria-expanded (a tr may
@@ -486,11 +573,11 @@ material-data-table .row-more {
   font-family: 'Material Symbols Outlined';
   font-size: 1.25rem;
   line-height: 1;
-  color: var(--md-sys-color-on-surface-variant);
+  color: inherit;
 }
 
 material-data-table .row-more:hover {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+  background: color-mix(in srgb, currentColor 8%, transparent);
 }
 
 material-data-table .row-more:focus-visible {
@@ -504,10 +591,9 @@ material-data-table .row-more[aria-expanded='true'] {
   color: var(--md-sys-color-on-secondary-container);
 }
 
-material-data-table tr.detail-row td {
+material-data-table tbody tr.detail-row td {
   height: auto;
-  padding-block: 0.625rem;
-  background: var(--md-sys-color-surface-container-low);
+  padding-block: 1rem;
 }
 
 material-data-table tr.detail-row dl {
@@ -515,12 +601,13 @@ material-data-table tr.detail-row dl {
   grid-template-columns: max-content 1fr;
   gap: 0.375rem 1.25rem;
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
 }
 
 material-data-table tr.detail-row dt {
   font-weight: 500;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--_detail);
 }
 
 material-data-table tr.detail-row dd {
@@ -529,31 +616,33 @@ material-data-table tr.detail-row dd {
 
 /* --- virtual rows (v2) ------------------------------------------------------- */
 
-material-data-table tr.v-spacer td {
+material-data-table tbody tr.v-spacer td {
   height: 0;
   padding: 0;
-  border: 0;
+  background: none;
 }
 
-/* With the bottom spacer as :last-child, the closing-divider suppression
-   must reach the last data row instead. Only visible when scrolled to the
-   very bottom, where the spacer is 0 high. */
-material-data-table tbody tr:nth-last-child(2):has(+ .v-spacer) td {
-  border-bottom: 0;
-}
-
-/* Pagination / status bar slot: a plain <footer> after the table. Its
-   border-top is the closing divider — the last row's own divider is already
-   suppressed above. */
+/* Pagination / status bar slot: a plain <footer> after the table. */
 material-data-table > footer {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 0.25rem;
-  padding: 0.5rem 1rem;
-  border-top: 1px solid var(--md-sys-color-outline-variant);
+  padding: 0.5rem 1rem 0;
   font-size: 0.875rem;
   color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Windows High Contrast: the pane and the rows lose their fill, so lines show
+   where they end. */
+@media (forced-colors: active) {
+  material-data-table {
+    border-width: 1px;
+  }
+
+  material-data-table tbody tr > * {
+    border-block-end: 1px solid;
+  }
 }
 
 /* material-breadcrumbs — light-DOM styles (NOT a Stencil styleUrl).

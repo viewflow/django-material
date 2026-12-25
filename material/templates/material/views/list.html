@@ -1,7 +1,7 @@
 {% extends request.resolver_match.app.base_template_name|default:'material/base_page.html' %}
 {% load i18n l10n material %}
 
-{% block page-title %}{% block list-header-title %}{% firstof view.title view.model|verbose_name_plural|capfirst %}{% endblock %}{% endblock %}
+{% block page-title %}{% block list-header-title %}{% firstof view.title view.model|verbose_name_plural|capfirst %}{% endblock %}{% if paginator %} <small>{{ paginator.count }}</small>{% endif %}{% endblock %}
 
 {% block page-toolbar-actions %}
   {% block list-header-menu %}
@@ -42,6 +42,6 @@
   {% endblock list-cell %}
   <div class="mf-float">
     {% block list-bulk-actions %}{% include 'material/includes/list_bulk_actions.html' %}{% endblock %}
-    {% block list-fab %}{% for action in view.get_page_actions %}{% if action.fab %}<material-fab size="small" icon="{{ action.icon.icon_name }}" href="{{ action.url }}" label="{{ action.name }}"></material-fab>{% endif %}{% endfor %}{% endblock %}
+    {% block list-fab %}{% for action in view.get_page_actions %}{% if action.fab %}<material-fab size="small"{% if branding.tertiary_color %} variant="tertiary-container"{% endif %} icon="{{ action.icon.icon_name }}" href="{{ action.url }}" label="{{ action.name }}"></material-fab>{% endif %}{% endfor %}{% endblock %}
   </div>
 {% endblock content %}

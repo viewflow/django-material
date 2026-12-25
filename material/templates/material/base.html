@@ -1,17 +1,17 @@
-{% load i18n static %}{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as LANGUAGE_BIDI %}<!DOCTYPE html>
+{% load i18n material static %}{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as LANGUAGE_BIDI %}<!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE|default:'en' }}"{% if LANGUAGE_BIDI %} dir="rtl"{% endif %} class="{% block theme-class %}{% endblock %}">
-{% with site=request.resolver_match.site app=request.resolver_match.app viewset=request.resolver_match.viewset %}
+{% with site=request.resolver_match.site app=request.resolver_match.app viewset=request.resolver_match.viewset %}{% site_branding as branding %}
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{% if view.object.pk %}{{ view.object }} - {% elif viewset.title %}{{ viewset.title }} - {% endif %}{{ site.title|default:'Django Material' }}{% endblock %}</title>
-  {% block favicon %}<link rel="icon" href="{% static 'material/img/favicon.png' %}" type="image/png">{% endblock %}
+  <title>{% block title %}{% if view.object.pk %}{{ view.object }} - {% elif viewset.title %}{{ viewset.title }} - {% endif %}{% firstof site.title branding.title 'Django Material' %}{% endblock %}</title>
+  {% block favicon %}<link rel="icon" href="{% static branding.logo|default:'material/img/favicon.png' %}">{% endblock %}
   {% block css %}{% include 'material/includes/css.html' %}{% endblock css %}
-  {% block theme %}{% if site.theme_css %}<style data-track>{{ site.theme_css }}</style>{% endif %}{% endblock theme %}
+  {% block theme %}{% if branding.theme_css %}<style data-track>{{ branding.theme_css }}</style>{% endif %}{% endblock theme %}
   {% block js %}{% include 'material/includes/js.html' %}{% endblock js %}
   {% block extrahead %}{% endblock %}
 </head>
-<body hx-boost:inherited="swap:outerSync" hx-indicator:inherited=".mf-progress">
+<body{% if branding.brand_areas %} data-brand="{{ branding.brand_areas|join:' ' }}"{% endif %} hx-boost:inherited="swap:outerSync" hx-indicator:inherited=".mf-progress">
   <material-linear-progress class="mf-progress" label="{% trans 'Loading…' %}"></material-linear-progress>
   {% block body %}{% endblock %}
   {% block snackbar %}{% include 'material/includes/snackbar.html' %}{% endblock %}

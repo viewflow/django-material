@@ -4,7 +4,7 @@
   <material-toolbar variant="floating" color="vibrant" aria-label="{% trans 'Selected objects' %}">
     <material-icon-button variant="standard" icon="close" data-select="none" aria-label="{% trans 'Clear selection' %}"></material-icon-button>
     <span role="status"></span>
-    <material-button variant="text" type="button" data-select="all">{% trans 'Select all' %}</material-button>
+    <material-button variant="text" icon="select_all" type="button" data-select="all">{% trans 'Select all' %}</material-button>
     {% for action in bulk_actions %}<material-button variant="text"{% if action.icon %} icon="{{ action.icon.icon_name }}"{% endif %} data-action="{% if action.viewname %}{% current_viewset_reverse viewset action.viewname %}{% else %}{{ action.url }}{% endif %}?{% firstof view.filterset.data.urlencode request.GET.urlencode %}">{{ action.name }}</material-button>{% endfor %}
   </material-toolbar>
 </form>

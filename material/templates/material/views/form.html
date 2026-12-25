@@ -23,7 +23,7 @@
     </material-breadcrumbs>
   {% endblock form-header-subtitle %}
   {% block form-cell %}
-    <div class="{% block detail-cell-span %}mf-narrow{% endblock %}">
+    <div class="mf-pane {% block detail-cell-span %}mf-narrow{% endblock %}">
       {% block form %}
         <form method="post" action="{{ request.get_full_path }}"{% if form.is_multipart %} enctype="multipart/form-data"{% endif %}{% block form-attrs %}{% endblock %}>
           {% csrf_token %}

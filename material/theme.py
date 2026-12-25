@@ -6,18 +6,21 @@
 # which is part of this source code package.
 
 """
-Google's colour scheme from the colour of a site, see `Site.primary_color`.
+Google's colour scheme from the colour of a brand, see `Site.primary_color`.
 
 A role is a hue and a chroma of CAM16 with a lightness of L*a*b*, that is what
-Google calls HCT. The numbers are the ones of the Material Theme Builder, its
-theme for `DEFAULT_COLOR` is `theme.css`.
+Google calls HCT, and the lightness is the tone. The scheme is "fidelity": the
+`primary-container` is the exact colour of the brand, and the tones around it
+move away as far as a readable text needs. The neutral colours have the tint of the
+"vibrant" scheme, a grey brand leaves them grey.
 """
 
 import re
 from functools import lru_cache
 from math import atan2, copysign, cos, pi, radians, sin, sqrt
 
-DEFAULT_COLOR = "#769cdf"
+# The primary colour of `theme.css`
+DEFAULT_COLOR = "#415f91"
 
 # What an eye sees of a linear RGB colour on a screen in a usual room, and back
 EYE_FROM_RGB = (
@@ -37,14 +40,7 @@ WHITE, BACKGROUND, SURROUND = 29.980997194447333, 1.0169191804458755, 0.69
 EXPONENT = SURROUND * 1.909169568483652
 CHROMA_FACTOR = (1.64 - 0.29**0.18418651851244416) ** 0.73
 
-# Palette: how far is the hue, what is the chroma
-PALETTES = {
-    "primary": (0, 36),
-    "secondary": (0, 16),
-    "tertiary": (60, 24),
-    "neutral": (0, 6),
-    "variant": (0, 8),
-}
+# Hue and chroma
 ERROR = (25, 84)
 
 # Role: palette, light tone, dark tone
@@ -91,8 +87,22 @@ def _multiply(matrix, vector):
     return [sum(a * b for a, b in zip(row, vector)) for row in matrix]
 
 
-def _hue(color):
-    """The hue of a `#rrggbb` or a `#rgb` colour, in degrees."""
+def _factor(hue):
+    return (cos(radians(hue) + 2) + 3.8) / 4 * 50000 / 13 * BACKGROUND
+
+
+def _luminance(tone):
+    return 100 * ((tone + 16) / 116) ** 3 if tone > 8 else tone * 2700 / 24389
+
+
+def _tone(luminance):
+    if luminance > 8 * 2700 / 24389:
+        return 116 * (luminance / 100) ** (1 / 3) - 16
+    return luminance * 24389 / 2700
+
+
+def _hct(color):
+    """The hue in degrees, the chroma and the tone of a `#rrggbb` or a `#rgb`."""
     if not re.fullmatch("#([0-9a-fA-F]{3}){1,2}", color):
         raise ValueError(f"The colour has to be a #rrggbb: {color!r}")
     color = color[1:] if len(color) == 7 else "".join(c * 2 for c in color[1:])
@@ -103,17 +113,19 @@ def _hue(color):
     ]
     eye = [abs(value) ** 0.42 for value in _multiply(EYE_FROM_RGB, linear)]
     red, green, blue = (400 * value / (value + 27.13) for value in eye)
-    return (
-        atan2((red + green - 2 * blue) / 9, (11 * red - 12 * green + blue) / 11)
-        * 180
-        / pi
+    a, b = (11 * red - 12 * green + blue) / 11, (red + green - 2 * blue) / 9
+    hue = atan2(b, a) * 180 / pi % 360
+    gray = (40 * red + 20 * green + blue) / 20 * BACKGROUND / WHITE
+    chroma_part = (20 * _factor(hue) * sqrt(a * a + b * b)) / (
+        20 * red + 20 * green + 21 * blue + 6.1
     )
+    chroma = chroma_part**0.9 * CHROMA_FACTOR * sqrt(gray**EXPONENT)
+    return hue, chroma, _tone(sum(x * y for x, y in zip(LUMINANCE, linear)))
 
 
 def _linear_rgb(hue, chroma, luminance):
     """The colour in linear RGB, None if a screen can't show it."""
-    angle = radians(hue)
-    factor = (cos(angle + 2) + 3.8) / 4 * 50000 / 13 * BACKGROUND
+    angle, factor = radians(hue), _factor(hue)
     lightness = sqrt(luminance) * 11
 
     for step in range(5):
@@ -146,11 +158,11 @@ def _linear_rgb(hue, chroma, luminance):
 @lru_cache(maxsize=1024)
 def _color(hue, chroma, tone):
     """A `#rrggbb` with the chroma, or with the highest one a screen can show."""
-    if tone in (0, 100):
-        return "#000000" if tone == 0 else "#ffffff"
-    luminance = 100 * ((tone + 16) / 116) ** 3 if tone > 8 else tone * 2700 / 24389
+    if not 0 < tone < 98.5:
+        return "#ffffff" if tone > 0 else "#000000"
+    luminance = _luminance(tone)
 
-    rgb = _linear_rgb(hue, chroma, luminance)
+    rgb = _linear_rgb(hue, chroma, luminance) if chroma else [luminance] * 3
     if rgb is None:
         low, high = 0, chroma
         for _ in range(20):
@@ -168,34 +180,118 @@ def _color(hue, chroma, tone):
     return "#" + "".join(f"{min(255, max(0, round(c * 255))):02x}" for c in channels)
 
 
-def color_scheme(primary=None, secondary=None):
+def _vivid_tone(hue, chroma, tones):
+    """The first of the tones where a screen can show the chroma, or most of it."""
+    best = 0
+    for tone in tones:
+        shown = _hct(_color(hue, chroma, tone))[1]
+        if chroma - shown < 0.4 or shown < best:
+            break
+        best = shown
+    return tone
+
+
+def _pair(tone, dark):
+    """
+    The tones of a container and of the role it belongs to.
+
+    They are 10 apart, and the container isn't in the fifties, where neither a
+    white nor a black text is easy to read.
+    """
+    if 50 <= tone < 60:
+        tone = 60 if dark else 49
+    if dark:
+        return min(tone, 90), min(100, max(80, tone + 10))
+    return max(tone, 10), max(0, min(40, tone - 10))
+
+
+def _text(tone):
+    """The tone of a text: white, or almost black where white is hard to read."""
+    luminance = _luminance(tone) + 5
+    if 105 / luminance >= 4.5:
+        return 100
+    return min(10, _tone(luminance / 4.5 - 5) - 0.4)
+
+
+def color_scheme(primary=None, secondary=None, tertiary=None):
     """
     The colours of the light and of the dark theme, by the role.
     """
-    hue = _hue(primary or DEFAULT_COLOR)
+    hue, chroma, tone = _hct(primary or DEFAULT_COLOR)
+    calm_hue, calm_chroma, _ = _hct(secondary or primary or DEFAULT_COLOR)
+    tint = min(chroma / 4, 10)
     palettes = {
-        name: ((hue + shift) % 360, chroma)
-        for name, (shift, chroma) in PALETTES.items()
+        "primary": (hue, chroma),
+        "secondary": (calm_hue, max(calm_chroma - 32, calm_chroma / 2)),
+        "tertiary": _hct(tertiary)[:2] if tertiary else ((hue + 60) % 360, 24),
+        "neutral": (hue, tint),
+        "variant": (hue, tint + 2),
+        "error": ERROR,
     }
-    palettes["error"] = ERROR
-    if secondary:
-        palettes["secondary"] = (_hue(secondary) % 360, PALETTES["secondary"][1])
+    # Up to a chroma of 3 the grays are warmer than the gray of a screen
+    for name in ("secondary", "neutral", "variant"):
+        if palettes[name][1] < 3:
+            palettes[name] = (hue, 0)
 
-    light, dark = {}, {}
-    for role, (palette, light_tone, dark_tone) in ROLES.items():
-        light[role] = _color(*palettes[palette], light_tone)
-        dark[role] = _color(*palettes[palette], dark_tone)
-    return light, dark
+    schemes = []
+    for dark in (False, True):
+        tones = {role: row[1 + dark] for role, row in ROLES.items()}
+        # Google goes on until the chroma is there, but then a selected row of a
+        # red brand looks like an error
+        calm_tones = range(30, 41) if dark else range(90, 79, -1)
+        tones["secondary-container"] = _vivid_tone(*palettes["secondary"], calm_tones)
+        exact = {"primary": tone}
+        if tertiary:
+            exact["tertiary"] = _hct(tertiary)[2]
+        for name, container in exact.items():
+            container, tones[name] = _pair(container, dark)
+            tones[f"{name}-container"] = container
+            tones[f"on-{name}-container"] = _text(container)
+        schemes.append(
+            {
+                role: _color(*palettes[ROLES[role][0]], role_tone)
+                for role, role_tone in tones.items()
+            }
+        )
+    return schemes
+
+
+def brand_colors(primary=None):
+    """
+    The brand as a large area of the light and of the dark theme.
+
+    That is the exact colour in the light one and a dark tone of it in the other
+    one, the text on it, and the tone that it turns to at its other end: a deeper
+    one, or a lighter one where a dark text needs it.
+    """
+    hue, chroma, tone = _hct(primary or DEFAULT_COLOR)
+    result = []
+    for area in (tone, min(tone, 22)):
+        text, deep = _text(area), max(6, area - 12)
+        if text < 100 and deep < 55:
+            deep = area + 8
+        result.append(
+            {
+                "brand": _color(hue, chroma, area),
+                "on-brand": _color(hue, min(chroma, 16), text),
+                "brand-deep": _color(hue, chroma, deep),
+            }
+        )
+    return result
 
 
 @lru_cache(maxsize=32)
-def theme_css(primary=None, secondary=None):
+def theme_css(primary=None, secondary=None, tertiary=None):
     """
     The style for a page, it goes after `theme.css`.
     """
+    schemes = color_scheme(primary, secondary, tertiary)
     return "".join(
         f".{name}{{"
         + ";".join(f"--md-sys-color-{role}:{color}" for role, color in colors.items())
+        + "".join(f";--mf-{role}:{color}" for role, color in brand.items())
         + "}"
-        for name, colors in zip(("light", "dark"), color_scheme(primary, secondary))
+        for name, colors, brand in zip(
+            ("light", "dark"), schemes, brand_colors(primary)
+        )
     )

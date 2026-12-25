@@ -5,7 +5,7 @@
   <div class="mf-lock-card">
     {% block lockscreen-sidebar %}
       <header class="mf-lock-header">
-        {% block lockscreen-content %}<div class="mf-lock-icon" aria-hidden="true">{% block lockscreen-content-icon %}{% endblock %}</div>{% endblock %}
+        {% block lockscreen-content %}{% if branding %}{% include 'material/includes/site_brand.html' %}{% else %}<div class="mf-lock-icon" aria-hidden="true">{% block lockscreen-content-icon %}{% endblock %}</div>{% endif %}{% endblock %}
         {% block lockscreen-sidebar-header %}
           <h1>{% block lockscreen-sidebar-header-title %}{% endblock %}</h1>
           <p>{% block lockscreen-sidebar-header-subtitle %}{% endblock %}</p>

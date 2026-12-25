@@ -28,7 +28,8 @@ Use `uv` for Python packages.
   components and htmx don't do. Plain JavaScript, no build
 - Pages change by `hx-boost` on `<body>`. The files with `data-track` have to be
   the same on both pages, otherwise the browser loads the next page in full
-- `material/theme.py`: Google's colour scheme from `Site.primary_color`
+- `material/theme.py`: Google's colour scheme from `Site.primary_color`, and the
+  colours for `Site.brand_areas`
 - `demo/`: the example site, `tests/test_demo.py` opens all its pages
 
 ## Look
@@ -36,6 +37,11 @@ Use `uv` for Python packages.
 - Follow Google's Material 3 Expressive exactly, take sizes, states and motion
   from the components. No second look, no own shapes or fonts
 - Fix a component in `../material`, not here with CSS
+- Rows, forms and panels are `--mf-sheet` on `--mf-window`, without borders and
+  lines. The sheet is the lighter one of the two, in the dark theme too
+- The brand is a setting of `Site`. An area is a word in `data-brand` of
+  `<body>`, its styles are at the end of `django-material.css`. The page takes
+  the logo and the colours from `branding`, not from `site`
 
 ## Files that come from elsewhere
 

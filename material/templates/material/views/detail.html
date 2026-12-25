@@ -22,6 +22,6 @@
     <div class="mf-actions">
       {% block detail-actions-list %}{% for action in view.get_object_actions %}<material-button variant="outlined"{% if action.icon %} icon="{{ action.icon.icon_name }}"{% endif %} href="{{ action.url }}">{{ action.name }}</material-button>{% endfor %}{% endblock %}
     </div>
-    {% with change_link=view.get_object_change_link %}{% if change_link %}<div class="mf-float"><material-fab size="small" icon="edit" href="{{ change_link }}" label="{% trans 'Change' %}"></material-fab></div>{% endif %}{% endwith %}
+    {% with change_link=view.get_object_change_link %}{% if change_link %}<div class="mf-float"><material-fab size="small"{% if branding.tertiary_color %} variant="tertiary-container"{% endif %} icon="edit" href="{{ change_link }}" label="{% trans 'Change' %}"></material-fab></div>{% endif %}{% endwith %}
   {% endblock detail-actions %}
 {% endblock content %}
