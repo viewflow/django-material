@@ -116,6 +116,11 @@
     document.cookie = `mf_rail=${detail.expanded ? 'expanded' : 'collapsed'}; path=/; max-age=31536000; samesite=lax`;
   });
 
+  // On a narrow window the navigation closes when a place in it is chosen
+  addEventListener('materialSelect', ({target}) => {
+    if (!wide.matches) target.closest('.mf-rail')?.collapse();
+  });
+
   addEventListener('materialMenuSelect', ({target}) => {
     if (target.dataset.href) follow(target.dataset.href, target);
     if (target.dataset.submit) document.getElementById(target.dataset.submit).requestSubmit();

@@ -61,6 +61,14 @@ class Test(TestCase):
             self.client.get("/reports/test/test/").content.decode(),
         )
 
+    def test_menu__current_application(self):
+        self.assertTrue(self.client.login(username="admin", password="admin"))
+        # It stays marked next to the current page in its own menu
+        content = self.client.get("/application/test/test/").content.decode()
+        self.assertIn('label="Test Viewset" href="/application/test/" active', content)
+        self.assertIn('label="Test Application" href="/application/" active', content)
+        self.assertNotIn('label="Reports" href="/reports/" active', content)
+
     def test_menu_path(self):
         self.assertTrue(self.client.login(username="admin", password="admin"))
         response = self.client.get("/pages/api/")

@@ -43,6 +43,7 @@ a { color: var(--md-sys-color-primary); }
 
 .mf-rail {
   --material-rail-expanded-width: 16rem;
+  --material-rail-indicator-width: 100%;
   position: sticky;
   z-index: 3;
   inset-block-start: 0;

@@ -3,7 +3,7 @@
 {% block body %}
 <div class="mf-page">
   {% block page-menu %}{% if site and user.is_authenticated %}
-    <material-navigation-rail class="mf-rail" modality="auto" aria-label="{% trans 'Main menu' %}" toggle-label="{% trans 'Toggle navigation' %}"{% if request.COOKIES.mf_rail != 'collapsed' %} expanded{% endif %}>
+    <material-navigation-rail class="mf-rail" modality="auto" activation="manual" aria-label="{% trans 'Main menu' %}" toggle-label="{% trans 'Toggle navigation' %}"{% if request.COOKIES.mf_rail != 'collapsed' %} expanded{% endif %}>
       <div slot="title">{% block page-menu-header %}{{ site.title }}{% endblock %}</div>
       {% block page-menu-content %}
         {% block page-menu-primary %}

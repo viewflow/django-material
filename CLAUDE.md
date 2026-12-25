@@ -40,7 +40,10 @@ Use `uv` for Python packages.
 ## Files that come from elsewhere
 
 - From `../material`: `cdn/material.min.js`, `css/material.css` and
-  `css/theme.css`. Copy them over after a release of the library, change nothing
+  `css/theme.css`. The two projects change together and this one works with the
+  library as it is there now, not with its last release. After a change in
+  `../material` run `npm run build` in it, copy the three files over and commit
+  them here too. Never edit the copies
 - `js/htmx.min.js` is htmx 4.0.2, `dist/htmx.min.js` of npm `htmx.org`
 
 ## Translations

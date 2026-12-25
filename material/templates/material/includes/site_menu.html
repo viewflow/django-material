@@ -4,6 +4,6 @@
   {% if parent_url %}<material-navigation-item icon="arrow_back" label="{% trans 'Back' %}" href="{{ parent_url }}"></material-navigation-item>{% endif %}
 {% endif %}{% endblock %}
 {% block app_links %}{% for item in site.menu_items %}{% if item|has_perm:request.user %}
-  <material-navigation-item icon="{{ item.icon.icon_name|default:'view_carousel' }}" label="{{ item.title }}" href="{% reverse item 'index' %}"{% if item == app and not app.menu_template_name %} active{% endif %}{% if item.boost_disabled or viewset.boost_disabled %} hx-boost="false"{% endif %}></material-navigation-item>
+  <material-navigation-item icon="{{ item.icon.icon_name|default:'view_carousel' }}" label="{{ item.title }}" href="{% reverse item 'index' %}"{% if item == app %} active{% endif %}{% if item.boost_disabled or viewset.boost_disabled %} hx-boost="false"{% endif %}></material-navigation-item>
   {% block app_links_extra %}{% endblock %}
 {% endif %}{% empty %}<p>No applications found.</p>{% endfor %}{% endblock app_links %}
