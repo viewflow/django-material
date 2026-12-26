@@ -18,15 +18,44 @@ class Test(TestCase):
     def setUp(self):
         self.client.force_login(User.objects.get(username="admin"))
 
+    def check(self, response):
+        """
+        The HTML is valid, a strict Content Security Policy forbids none of it, nothing
+        comes from another host, and a screen reader finds its way. Returns the title.
+        """
+        parser = html5lib.HTMLParser(strict=True, namespaceHTMLElements=False)
+        page = parser.parse(response.content)
+        for element in page.iter():
+            self.assertNotEqual(element.tag, "style")
+            if element.tag == "script":
+                self.assertIn("src", element.attrib)
+            for name in element.attrib:
+                self.assertFalse(name == "style" or str(name).startswith("on"), name)
+            if element.tag in ("script", "link", "img"):
+                self.assertRegex(element.get("src") or element.get("href"), "^/[^/]")
+            if element.tag == "script" or element.get("rel") == "stylesheet":
+                self.assertIn("nonce", element.attrib)
+            if element.tag.startswith("material-") and element.get("name"):
+                names = map(element.get, ("label", "aria-label", "placeholder"))
+                self.assertTrue(any(names) or element.tag == "material-avatar")
+            if element.get("href", "").startswith("#"):
+                self.assertIsNotNone(
+                    page.find(f".//*[@id='{element.get('href')[1:]}']")
+                )
+
+        self.assertEqual(page.get("lang"), "en")
+        for tag in ("title", "main", "h1"):
+            self.assertEqual(len(page.findall(f".//{tag}")), 1, tag)
+        self.assertTrue("".join(page.find(".//h1").itertext()).strip())
+        return page.find(".//title").text
+
     def test_pages(self):
         city, country, sea = (
             model.objects.order_by("pk").first().pk for model in (City, Country, Sea)
         )
+        titles = set()
         for url in (
             "/atlas/city/",
-            "/atlas/city/?_search=par",
-            "/atlas/city/?_orderby=-population&page=3",
-            "/atlas/city/?is_capital=true",
             "/atlas/city/add/",
             f"/atlas/city/{city}/detail/",
             f"/atlas/city/{city}/change/",
@@ -60,7 +89,18 @@ class Test(TestCase):
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertEqual(response.status_code, 200)
-                html5lib.HTMLParser(strict=True).parse(response.content)
+                title = self.check(response)
+                self.assertNotIn(title, titles)
+                titles.add(title)
+
+        for query in ("_search=par", "_orderby=-population&page=3", "is_capital=true"):
+            with self.subTest(query=query):
+                self.check(self.client.get(f"/atlas/city/?{query}"))
+
+    def test_browser_can_fill_in_the_login(self):
+        response = self.client.get("/accounts/login/")
+        self.assertContains(response, 'autocomplete="username"')
+        self.assertContains(response, 'autocomplete="current-password"')
 
     def test_panel(self):
         response = self.client.get("/atlas/city/")
@@ -75,7 +115,7 @@ class Test(TestCase):
         response = self.client.get("/atlas/city/")
         self.assertContains(response, "<title>Cities - The &quot;Best&quot;</title>")
         self.assertContains(response, r'title="The \&quot;Best\&quot;"')
-        self.assertContains(response, 'style="--own: #6a1b9a"')
+        self.assertContains(response, 'name="own" value="#6a1b9a"')
         self.assertContains(response, "--mf-brand:#8c1d40")
         self.assertContains(response, 'data-brand="menu"')
         self.assertContains(response, 'tertiary_color="#ffb000"')
@@ -100,4 +140,4 @@ class Test(TestCase):
             with self.subTest(url=url):
                 response = self.client.post(url, {})
                 self.assertContains(response, "This field is required.")
-                html5lib.HTMLParser(strict=True).parse(response.content)
+                self.check(response)

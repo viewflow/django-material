@@ -5,10 +5,16 @@
  */
 (() => {
   const root = document.documentElement;
+  const {nonce} = document.currentScript;
   const wide = matchMedia('(min-width: 840px)');
   const gettext = (text) => (window.gettext ? window.gettext(text) : text);
 
   /* ---------- Theme and zoom ---------- */
+
+  // The colours of the site come in a <meta>: a strict Content Security Policy
+  // forbids a <style>.
+  const colors = new CSSStyleSheet();
+  document.adoptedStyleSheets.push(colors);
 
   // The user chooses them in the menu, the browser keeps them. Django's admin
   // has the theme under the same name, so it is the same there.
@@ -26,6 +32,7 @@
   };
 
   const applySettings = (body = document) => {
+    colors.replaceSync(document.querySelector('meta[name=mf-colors]')?.content ?? '');
     if (themeClass) {
       body.querySelector('[data-setting="theme"]')?.remove();
     } else {
@@ -79,6 +86,15 @@
   const notify = (message) => customElements.whenDefined('material-snackbar-host')
     .then(() => document.querySelector('material-snackbar-host')?.enqueue(message));
 
+  /** A message that stays until the user closes it. */
+  const warn = (message) => notify({assertive: true, duration: 0, closable: true, ...message});
+
+  /** The first of the fields that takes the focus. */
+  const focusFirst = (selector) => [...document.querySelectorAll(selector)].some((field) => {
+    field.focus();
+    return field.matches(':focus-within');
+  });
+
   /** The page the form came from, a wrong form is shown at another address. */
   const formUrl = (form, params) => {
     const url = new URL(form.getAttribute('action') || location.href, location.href);
@@ -95,10 +111,11 @@
     if (!wide.matches) body.querySelector('.mf-rail')?.removeAttribute('expanded');
 
     const filter = body.querySelector('#filter');
-    if (filter && wide.matches) {
+    if (filter) {
       const saved = session.get('filter');
-      const open = saved?.path === url.pathname ? saved.open : 'active' in filter.dataset;
+      const open = wide.matches && (saved?.path === url.pathname ? saved.open : 'active' in filter.dataset);
       filter.toggleAttribute('open', open);
+      toggleOf(filter, body)?.setAttribute('aria-expanded', open);
     }
 
     const list = body.querySelector('.mf-list');
@@ -111,17 +128,27 @@
       const link = message.querySelector('a');
       link?.remove();
       const elsewhere = link && link.pathname !== location.pathname;
-      notify({
+      (/error|warning/.test(message.dataset.level) ? warn : notify)({
         message: message.textContent.trim(),
-        assertive: message.dataset.level === 'error',
         ...(elsewhere && {actionLabel: link.textContent, onAction: () => follow(link.href)}),
       });
       message.remove();
     });
     document.querySelectorAll('form').forEach(countTotals);
     nextFrame(() => {
-      passAttributes(document);
-      if (document.activeElement === document.body) document.querySelector('[autofocus]')?.focus();
+      if (document.activeElement === document.body) focusFirst('.mf-errors, form [error], .mf-group:has(.mf-error) *') || focusFirst('[autofocus]');
+    });
+  };
+
+  // The browser says the title of a page that it loads. htmx only changes the
+  // body, so the focus goes to the heading.
+  const startNext = () => {
+    start();
+    nextFrame(() => {
+      const heading = document.querySelector('h1');
+      if (!heading || document.activeElement !== document.body) return;
+      heading.tabIndex = -1;
+      heading.focus({preventScroll: true});
     });
   };
 
@@ -132,7 +159,8 @@
 
   addEventListener('materialRailToggle', ({detail}) => {
     if (!wide.matches) return;
-    document.cookie = `mf_rail=${detail.expanded ? 'expanded' : 'collapsed'}; path=/; max-age=31536000; samesite=lax`;
+    const secure = location.protocol === 'https:' ? '; secure' : '';
+    document.cookie = `mf_rail=${detail.expanded ? 'expanded' : 'collapsed'}; path=/; max-age=31536000; samesite=lax${secure}`;
   });
 
   // On a narrow window the navigation closes when a place in it is chosen
@@ -151,13 +179,16 @@
     }
   });
 
-  addEventListener('click', ({target}) => {
+  addEventListener('click', ({target, detail}) => {
     if (target.closest?.('.mf-rail-trigger')) document.querySelector('.mf-rail').expanded = true;
 
     const toggle = target.closest?.('[data-toggle]');
     if (toggle) {
       const sheet = document.getElementById(toggle.dataset.toggle);
       sheet.open = !sheet.open;
+      // The sheet is at the end of the page, the keyboard goes there. A click with
+      // the mouse has a `detail`.
+      if (sheet.open && wide.matches && !detail) nextFrame(() => focusFirst(`#${sheet.id} form *`));
     }
   });
 
@@ -167,7 +198,7 @@
   addEventListener('click', (event) => {
     const link = event.composedPath().find((node) => node.localName === 'a');
     if (!link?.href || link.dataset.htmxPowered || event.defaultPrevented || withKey(event)
-      || link.target || link.download) return;
+      || link.target || link.download || link.getAttribute('href').startsWith('#')) return;
     event.preventDefault();
     follow(link.getAttribute('href'), document.contains(link) ? link : event.target);
   });
@@ -181,17 +212,36 @@
   const isReturn = ({request: {headers}}) => 'HX-History-Restore-Request' in headers;
   const isPage = (ctx) => ctx.target === document.body && ('HX-Boosted' in ctx.request.headers || isReturn(ctx));
 
+  // Every answer of the server has a new nonce, the browser wants the one of the
+  // first page. Only the nonce of the policy is replaced: a script that somebody
+  // has smuggled into the page has another one and stays blocked.
+  const readPage = async (response) => {
+    const html = await response.text();
+    const [, own] = /'nonce-([^']+)/.exec([...response.headers]) ?? [];
+    return own ? html.replaceAll(own, nonce) : html;
+  };
+
+  // With `'strict-dynamic'` in the policy, everything that a script adds to the page
+  // may run. What the browser stops in a full load is left out here.
+  const dropScripts = (page, {headers}) => {
+    if (!headers.get('content-security-policy')?.includes("'strict-dynamic'")) return;
+    page.querySelectorAll('script').forEach((script) => {
+      if (script.nonce !== nonce && /^$|script|module|map/.test(script.type)) script.remove();
+    });
+  };
+
+  const source = (node) => node.outerHTML.replace(/ nonce="[^"]*"/, '');
+
   /** What has to be the same to change only the body of the page. */
   const frame = ({documentElement, head, body}) => [
     documentElement.lang, documentElement === root ? themeClass : documentElement.className,
-    body.getAttribute('hx-boost:inherited'),
-    ...[...head.querySelectorAll('[data-track]')].map((node) => node.outerHTML),
+    body.getAttribute('hx-boost:inherited'), ...[...head.querySelectorAll('[data-track]')].map(source),
   ].join();
 
   /** The styles and the scripts that only some pages have, such as `form.media`, in their order. */
   const loadHead = async (head) => {
     for (const node of head.querySelectorAll('link[rel=stylesheet], style, script')) {
-      if ([...document.head.children].some((loaded) => loaded.isEqualNode(node))) continue;
+      if ([...document.head.children].some((loaded) => source(loaded) === source(node))) continue;
       const copy = document.createElement(node.localName);
       [...node.attributes].forEach(({name, value}) => copy.setAttribute(name, value));
       copy.textContent = node.textContent;
@@ -217,11 +267,13 @@
   const loadPage = async (url, options, loading) => {
     const response = await fetch(url, {...options, signal: loading.signal});
     const isHtml = /html/.test(response.headers.get('content-type'));
-    const html = isHtml ? await response.clone().text() : '';
+    const html = isHtml ? await readPage(response) : '';
     const next = new DOMParser().parseFromString(html, 'text/html');
     if (frame(next) === frame(document)) {
+      dropScripts(next, response);
       await loadHead(next.head);
       loading.signal.throwIfAborted();
+      response.text = async () => html;
       return response;
     }
 
@@ -258,7 +310,7 @@
   addEventListener('htmx:error', ({detail: {ctx}}) => {
     if (!ctx || !isPage(ctx)) return;
     if (ctx.request.method === 'GET') leave(ctx.request.action, ctx.request);
-    else notify({message: gettext('No connection to the server')});
+    else warn({message: gettext('No connection to the server')});
   });
 
   addEventListener('htmx:before:swap', ({detail: {ctx, tasks}}) => {
@@ -271,6 +323,7 @@
     const next = isAnswer ? location : url;
     if (isAnswer && url.pathname !== location.pathname) ctx.push = location.href;
     else if (next.href === location.href) ctx.push = 'false';
+    dropScripts(tasks[0].fragment, ctx.response);
     prepare(tasks[0].fragment, next);
   });
 
@@ -278,7 +331,7 @@
     if (!isPage(ctx)) return;
     // Browsers with a transition go back to the place on the page themselves
     if (isReturn(ctx) && !window.navigation?.transition) scrollTo(0, history.state.top ?? 0);
-    start();
+    startNext();
   });
 
   /* ---------- Lists ---------- */
@@ -300,7 +353,9 @@
     const total = Number(list.dataset.total);
     const count = all ? total : values.length;
     form.hidden = !count;
-    form.querySelector('[role=status]').textContent = `${count} / ${total}`;
+    form.querySelector('[data-count]').textContent = `${count} / ${total}`;
+    form.previousElementSibling.textContent = count && gettext('%(count)s of %(total)s selected')
+      .replace('%(count)s', count).replace('%(total)s', total);
     form.querySelector('[data-select=all]').hidden = count >= total;
   };
 
@@ -366,7 +421,13 @@
     follow(url);
   });
 
+  const toggleOf = (sheet, body = document) => body.querySelector(`[data-toggle="${sheet.id}"]`);
+
   ['materialSheetOpen', 'materialSheetClose'].forEach((type) => addEventListener(type, ({target}) => {
+    const toggle = toggleOf(target);
+    toggle?.setAttribute('aria-expanded', target.open);
+    // It was open from the start and doesn't know where the focus was before
+    if (!target.open && target.contains(document.activeElement)) toggle?.focus();
     if (target.id === 'filter' && wide.matches) {
       session.set('filter', {path: location.pathname, open: target.open});
     }
@@ -421,7 +482,7 @@
     const counter = (name) => formset.querySelector(`[name="${prefix}-${name}"]`);
     const total = counter('TOTAL_FORMS');
     if (Number(total.value) >= Number(counter('MAX_NUM_FORMS').value)) {
-      notify({message: gettext('No more forms can be added')});
+      warn({message: gettext('No more forms can be added')});
       return;
     }
     // A formset inside of the form keeps its own `__prefix__`.
@@ -430,8 +491,9 @@
     const forms = formset.querySelector(':scope > .mf-forms');
     forms.insertAdjacentHTML('beforeend', html);
     total.value = Number(total.value) + 1;
+    forms.lastElementChild.ariaLabel += ` ${total.value}`;
     countTotals(formset.closest('form'));
-    requestAnimationFrame(() => passAttributes(forms.lastElementChild));
+    nextFrame(() => focusFirst(`[data-formset="${prefix}"] > .mf-forms > :last-child *`));
   };
 
   // The options of a dependent select come from the page itself.
@@ -496,16 +558,6 @@
     if (form) countTotals(form);
   }));
 
-  // The text field keeps these to itself, the browser looks at the real input.
-  const passAttributes = (scope) => {
-    scope.querySelectorAll('material-textfield').forEach((field) => {
-      const input = field.shadowRoot?.querySelector('input');
-      ['autocomplete', 'autocapitalize', 'inputmode', 'maxlength', 'minlength', 'spellcheck'].forEach((name) => {
-        if (input && field.hasAttribute(name)) input.setAttribute(name, field.getAttribute(name));
-      });
-    });
-  };
-
   /** The middle of the picture, 256 by 256. */
   const uploadAvatar = async (input) => {
     try {
@@ -520,7 +572,7 @@
       input.files = files.files;
       input.form.requestSubmit();
     } catch {
-      notify({message: gettext('The file is not an image')});
+      warn({message: gettext('The file is not an image')});
     }
   };
 })();

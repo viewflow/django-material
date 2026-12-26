@@ -32,12 +32,8 @@ class AuthenticationForm(auth_forms.AuthenticationForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.fields["username"].widget = forms.TextInput(
-            attrs={"autofocus": True, "leading-icon": "account_box"},
-        )
-        self.fields["password"].widget = forms.PasswordInput(
-            attrs={"leading-icon": "lock"}
-        )
+        self.fields["username"].widget.attrs["leading-icon"] = "account_box"
+        self.fields["password"].widget.attrs["leading-icon"] = "lock"
 
 
 @method_decorator(user_passes_test(lambda u: u.is_authenticated), name="dispatch")

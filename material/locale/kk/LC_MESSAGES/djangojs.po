@@ -16,6 +16,9 @@ msgstr ""
 msgid "AM or PM"
 msgstr "AM немесе PM"
 
+msgid "AM"
+msgstr "AM"
+
 msgid "Add item"
 msgstr "Элемент қосу"
 
@@ -33,6 +36,9 @@ msgstr "Бас тарту"
 
 msgid "Choose all"
 msgstr "Барлығын таңдау"
+
+msgid "Choose file"
+msgstr "Файлды таңдау"
 
 msgid "Choose selected"
 msgstr "Белгіленгендерді таңдау"
@@ -70,6 +76,9 @@ msgstr "Күн мен уақыт рұқсат етілген аралықтан 
 msgid "Decrease"
 msgstr "Азайту"
 
+msgid "Download file"
+msgstr "Файлды жүктеп алу"
+
 msgid "Drag files here"
 msgstr "Файлдарды осында сүйреңіз"
 
@@ -78,6 +87,10 @@ msgstr "Сүйреу тұтқасы"
 
 msgid "Empty"
 msgstr "Бос"
+
+#, python-format
+msgid "Example: %s"
+msgstr "Мысалы: %s"
 
 msgid "Expand"
 msgstr "Жаю"
@@ -90,6 +103,9 @@ msgstr "Сүзу…"
 
 msgid "Formatting"
 msgstr "Пішімдеу"
+
+msgid "From"
+msgstr "Бастап"
 
 #, python-format
 msgid "Hour %s of 12"
@@ -129,6 +145,10 @@ msgstr "Уақыт жарамсыз"
 msgid "Invalid"
 msgstr "Жарамсыз"
 
+#, python-format
+msgid "Item %(index)s of %(count)s"
+msgstr "%(count)s элементтің %(index)s-і"
+
 msgid "JSON editor"
 msgstr "JSON өңдегіші"
 
@@ -138,8 +158,14 @@ msgstr "Кілт"
 msgid "Link URL"
 msgstr "Сілтеме мекенжайы"
 
+msgid "Loading"
+msgstr "Жүктелуде"
+
 msgid "Loading…"
 msgstr "Жүктелуде…"
+
+msgid "Main menu"
+msgstr "Негізгі мәзір"
 
 #, python-format
 msgid "Minute %s of 60"
@@ -147,6 +173,12 @@ msgstr "60 минуттың %s-і"
 
 msgid "Minute"
 msgstr "Минут"
+
+msgid "More fields"
+msgstr "Басқа өрістер"
+
+msgid "More options"
+msgstr "Басқа нұсқалар"
 
 msgid "Move down"
 msgstr "Төмен жылжыту"
@@ -156,6 +188,9 @@ msgstr "Элементтерді жылжыту"
 
 msgid "Move up"
 msgstr "Жоғары жылжыту"
+
+msgid "New notification"
+msgstr "Жаңа хабарландыру"
 
 msgid "Next month"
 msgstr "Келесі ай"
@@ -175,6 +210,10 @@ msgstr "Нәтиже жоқ"
 msgid "OK"
 msgstr "OK"
 
+#, python-format
+msgid "Only %s files are accepted"
+msgstr "Тек мына түрдегі файлдар қабылданады: %s"
+
 msgid "Open calendar"
 msgstr "Күнтізбені ашу"
 
@@ -186,6 +225,9 @@ msgstr "Тізімді ашу"
 
 msgid "Open time picker"
 msgstr "Уақытты таңдауды ашу"
+
+msgid "PM"
+msgstr "PM"
 
 msgid "Page"
 msgstr "Бет"
@@ -201,6 +243,9 @@ msgstr "Уақытты таңдау"
 
 msgid "Please add a file"
 msgstr "Файл қосыңыз"
+
+msgid "Please check this box."
+msgstr "Осы құсбелгіні қойыңыз."
 
 msgid "Please choose at least one option"
 msgstr "Кемінде бір нұсқаны таңдаңыз"
@@ -219,6 +264,9 @@ msgstr "Нұсқаны таңдаңыз"
 
 msgid "Please select at least one option"
 msgstr "Кемінде бір нұсқаны таңдаңыз"
+
+msgid "Please turn on this switch."
+msgstr "Осы қосқышты қосыңыз."
 
 msgid "Previous month"
 msgstr "Алдыңғы ай"
@@ -244,6 +292,9 @@ msgstr "Белгіленгендерді алып тастау"
 msgid "Remove"
 msgstr "Алып тастау"
 
+msgid "Search"
+msgstr "Іздеу"
+
 msgid "Select date"
 msgstr "Күнді таңдаңыз"
 
@@ -265,11 +316,21 @@ msgstr "Уақытты таңдаңыз"
 msgid "Select year"
 msgstr "Жылды таңдаңыз"
 
+msgid "Show password"
+msgstr "Құпиясөзді көрсету"
+
+#, python-format
+msgid "The file is too large, the limit is %s"
+msgstr "Файл тым үлкен, шегі — %s"
+
 msgid "Time not on allowed step"
 msgstr "Уақыт рұқсат етілген қадамға сәйкес емес"
 
 msgid "Time outside allowed range"
 msgstr "Уақыт рұқсат етілген аралықтан тыс"
+
+msgid "To"
+msgstr "Дейін"
 
 msgid "Toggle dial picker"
 msgstr "Циферблатқа ауысу"
@@ -279,6 +340,16 @@ msgstr "Топты ашу немесе жабу"
 
 msgid "Toggle input picker"
 msgstr "Мәтін енгізуге ауысу"
+
+msgid "Toggle menu"
+msgstr "Мәзірді көрсету немесе жасыру"
+
+msgid "Toggle navigation"
+msgstr "Мәзірді көрсету немесе жасыру"
+
+#, python-format
+msgid "Too many files, the limit is %s"
+msgstr "Файлдар тым көп, шегі — %s"
 
 msgid "Type a command or search…"
 msgstr "Пәрменді немесе іздеу сөзін енгізіңіз…"
@@ -296,6 +367,9 @@ msgstr "Болдырмау"
 msgid "Upload failed"
 msgstr "Жүктеп салу сәтсіз аяқталды"
 
+msgid "Uploaded"
+msgstr "Жүктеп салынды"
+
 msgid "Value outside allowed range"
 msgstr "Мән рұқсат етілген аралықтан тыс"
 
@@ -305,8 +379,14 @@ msgstr "Мән"
 msgid "browse"
 msgstr "шолу"
 
+msgid "carousel"
+msgstr "карусель"
+
 msgid "root"
 msgstr "түбір"
+
+msgid "slide"
+msgstr "слайд"
 
 msgid "Bold"
 msgstr "Қалың"
@@ -334,6 +414,10 @@ msgstr "Сервермен байланыс жоқ"
 
 msgid "The file is not an image"
 msgstr "Файл сурет емес"
+
+#, python-format
+msgid "%(count)s of %(total)s selected"
+msgstr "%(total)s ішінен %(count)s таңдалды"
 
 msgid "January"
 msgstr "Қаңтар"

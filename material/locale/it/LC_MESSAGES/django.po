@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-material\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 11:11+0500\n"
+"POT-Creation-Date: 2026-12-26 17:16+0500\n"
 "PO-Revision-Date: 2026-12-24 11:06+0000\n"
 "Language: it\n"
 "MIME-Version: 1.0\n"
@@ -69,18 +69,6 @@ msgstr "Impossibile leggere il file. Il formato è corretto?"
 msgid "Imported %(count)d rows."
 msgstr "Righe importate: %(count)d."
 
-msgid "Choose a file"
-msgstr "Scegli un file"
-
-msgid "Clear"
-msgstr "Svuota"
-
-msgid "Undo"
-msgstr "Annulla"
-
-msgid "Download"
-msgstr "Scarica"
-
 msgid "YYYY"
 msgstr "AAAA"
 
@@ -101,6 +89,12 @@ msgstr "AM/PM"
 
 msgid "Add"
 msgstr "Aggiungi"
+
+msgid "Time"
+msgstr "Ora"
+
+msgid "Currency"
+msgstr "Valuta"
 
 msgid "Bad Request"
 msgstr "Richiesta negativa"
@@ -155,14 +149,17 @@ msgstr "primo passo"
 msgid "Loading…"
 msgstr "Caricamento…"
 
-msgid "Main menu"
-msgstr "Menu principale"
+msgid "Skip to main content"
+msgstr "Vai al contenuto principale"
+
+msgid "Search"
+msgstr "Cerca"
 
 msgid "Toggle navigation"
 msgstr "Mostra o nascondi la navigazione"
 
-msgid "Search"
-msgstr "Cerca"
+msgid "Clear"
+msgstr "Svuota"
 
 msgid "Profile"
 msgstr "Profilo"
@@ -271,6 +268,9 @@ msgid "%(total)s item"
 msgid_plural "%(total)s items"
 msgstr[0] "%(total)s elemento"
 msgstr[1] "%(total)s elementi"
+
+msgid "On"
+msgstr "Attivo"
 
 msgid "Nothing found"
 msgstr "Nessun risultato"

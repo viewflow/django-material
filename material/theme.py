@@ -44,43 +44,44 @@ CHROMA_FACTOR = (1.64 - 0.29**0.18418651851244416) ** 0.73
 # Hue and chroma
 ERROR = (25, 84)
 
-# Role: palette, light tone, dark tone
+# Role: palette, light tone, dark tone, and both for a user who has asked the
+# system for more contrast
 ROLES = {
-    "background": ("neutral", 98, 6),
-    "on-background": ("neutral", 10, 90),
-    "surface": ("neutral", 98, 6),
-    "on-surface": ("neutral", 10, 90),
-    "surface-tint": ("primary", 40, 80),
-    "surface-variant": ("variant", 90, 30),
-    "on-surface-variant": ("variant", 30, 80),
-    "outline": ("variant", 50, 60),
-    "outline-variant": ("variant", 80, 30),
-    "shadow": ("neutral", 0, 0),
-    "scrim": ("neutral", 0, 0),
-    "inverse-surface": ("neutral", 20, 90),
-    "inverse-on-surface": ("neutral", 95, 20),
-    "inverse-primary": ("primary", 80, 40),
-    "surface-dim": ("neutral", 87, 6),
-    "surface-bright": ("neutral", 98, 24),
-    "surface-container-lowest": ("neutral", 100, 4),
-    "surface-container-low": ("neutral", 96, 10),
-    "surface-container": ("neutral", 94, 12),
-    "surface-container-high": ("neutral", 92, 17),
-    "surface-container-highest": ("neutral", 90, 22),
+    "background": ("neutral", 98, 6, 98, 6),
+    "on-background": ("neutral", 10, 90, 10, 90),
+    "surface": ("neutral", 98, 6, 98, 6),
+    "on-surface": ("neutral", 10, 90, 0, 100),
+    "surface-tint": ("primary", 40, 80, 40, 80),
+    "surface-variant": ("variant", 90, 30, 90, 30),
+    "on-surface-variant": ("variant", 30, 80, 0, 100),
+    "outline": ("variant", 50, 60, 18, 95),
+    "outline-variant": ("variant", 80, 30, 31, 79),
+    "shadow": ("neutral", 0, 0, 0, 0),
+    "scrim": ("neutral", 0, 0, 0, 0),
+    "inverse-surface": ("neutral", 20, 90, 20, 90),
+    "inverse-on-surface": ("neutral", 95, 20, 100, 0),
+    "inverse-primary": ("primary", 80, 40, 80, 31),
+    "surface-dim": ("neutral", 87, 6, 75, 6),
+    "surface-bright": ("neutral", 98, 24, 98, 34),
+    "surface-container-lowest": ("neutral", 100, 4, 100, 0),
+    "surface-container-low": ("neutral", 96, 10, 95, 12),
+    "surface-container": ("neutral", 94, 12, 90, 20),
+    "surface-container-high": ("neutral", 92, 17, 85, 25),
+    "surface-container-highest": ("neutral", 90, 22, 80, 30),
 }
 for name in ("primary", "secondary", "tertiary", "error"):
     ROLES |= {
-        name: (name, 40, 80),
-        f"on-{name}": (name, 100, 20),
-        f"{name}-container": (name, 90, 30),
-        f"on-{name}-container": (name, 30, 90),
+        name: (name, 40, 80, 18, 95),
+        f"on-{name}": (name, 100, 20, 100, 0),
+        f"{name}-container": (name, 90, 30, 31, 79),
+        f"on-{name}-container": (name, 30, 90, 100, 3),
     }
 for name in ("primary", "secondary", "tertiary"):
     ROLES |= {
-        f"{name}-fixed": (name, 90, 90),
-        f"on-{name}-fixed": (name, 10, 10),
-        f"{name}-fixed-dim": (name, 80, 80),
-        f"on-{name}-fixed-variant": (name, 30, 30),
+        f"{name}-fixed": (name, 90, 90, 31, 90),
+        f"on-{name}-fixed": (name, 10, 10, 100, 0),
+        f"{name}-fixed-dim": (name, 80, 80, 21, 80),
+        f"on-{name}-fixed-variant": (name, 30, 30, 100, 5),
     }
 
 
@@ -214,7 +215,7 @@ def _text(tone):
     return min(10, _tone(luminance / 4.5 - 5) - 0.4)
 
 
-def color_scheme(primary=None, secondary=None, tertiary=None):
+def color_scheme(primary=None, secondary=None, tertiary=None, high_contrast=False):
     """
     The colours of the light and of the dark theme, by the role.
     """
@@ -236,14 +237,17 @@ def color_scheme(primary=None, secondary=None, tertiary=None):
 
     schemes = []
     for dark in (False, True):
-        tones = {role: row[1 + dark] for role, row in ROLES.items()}
-        # Google goes on until the chroma is there, but then a selected row of a
-        # red brand looks like an error
-        calm_tones = range(30, 41) if dark else range(90, 79, -1)
-        tones["secondary-container"] = _vivid_tone(*palettes["secondary"], calm_tones)
-        exact = {"primary": tone}
-        if tertiary:
-            exact["tertiary"] = _hct(tertiary)[2]
+        column = 1 + dark + 2 * high_contrast
+        tones = {role: row[column] for role, row in ROLES.items()}
+        exact = {}
+        if not high_contrast:
+            # Google goes on until the chroma is there, but then a selected row of
+            # a red brand looks like an error
+            calm = range(30, 41) if dark else range(90, 79, -1)
+            tones["secondary-container"] = _vivid_tone(*palettes["secondary"], calm)
+            exact["primary"] = tone
+            if tertiary:
+                exact["tertiary"] = _hct(tertiary)[2]
         for name, container in exact.items():
             container, tones[name] = _pair(container, dark)
             tones[f"{name}-container"] = container
@@ -257,7 +261,7 @@ def color_scheme(primary=None, secondary=None, tertiary=None):
     return schemes
 
 
-def brand_colors(primary=None):
+def brand_colors(primary=None, high_contrast=False):
     """
     The brand as a large area of the light and of the dark theme.
 
@@ -266,6 +270,8 @@ def brand_colors(primary=None):
     one, or a lighter one where a dark text needs it.
     """
     hue, chroma, tone = _hct(primary or DEFAULT_COLOR)
+    if high_contrast:
+        tone = min(tone, 30)
     result = []
     for area in (tone, 22):
         text, deep = _text(area), max(6, area - 12)
@@ -286,13 +292,20 @@ def theme_css(primary=None, secondary=None, tertiary=None):
     """
     The style for a page, it goes after `theme.css`.
     """
-    schemes = color_scheme(primary, secondary, tertiary)
-    return "".join(
-        f".{name}{{"
-        + ";".join(f"--md-sys-color-{role}:{color}" for role, color in colors.items())
-        + "".join(f";--mf-{role}:{color}" for role, color in brand.items())
-        + "}"
-        for name, colors, brand in zip(
-            ("light", "dark"), schemes, brand_colors(primary)
+    styles = [
+        "".join(
+            rule
+            % ";".join(
+                [f"--md-sys-color-{role}:{color}" for role, color in roles.items()]
+                + [f"--mf-{role}:{color}" for role, color in brand.items()]
+            )
+            for rule, roles, brand in zip(
+                # On paper the dark theme is light too
+                (".light,.dark{%s}", "@media not print{.dark{%s}}"),
+                color_scheme(primary, secondary, tertiary, high_contrast),
+                brand_colors(primary, high_contrast),
+            )
         )
-    )
+        for high_contrast in (False, True)
+    ]
+    return "{}@media(prefers-contrast:more){{{}}}".format(*styles)

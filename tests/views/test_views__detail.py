@@ -169,7 +169,7 @@ class Test(TestCase):
     def test_header(self):
         html = self.get("detailauthor", self.author)
         self.assertRegex(html, r'<span class="mf-icon"><span [^>]+>person</span>')
-        self.assertIn("<h1>Tom &amp; &lt;b&gt;Jerry&lt;/b&gt;</h1>", html)
+        self.assertIn('<h1 id="title">Tom &amp; &lt;b&gt;Jerry&lt;/b&gt;</h1>', html)
         self.assertIn('<a href="/books/detailauthor/">Detail authors</a>', html)
 
     def test_form_has_the_same_header(self):
@@ -187,7 +187,7 @@ class Test(TestCase):
         order = ["Title", "In {braces}", "Author", "Pages", "More", "Tags", "mf-rest"]
         found = [html.index(text) for text in [*order, "Notes", "Printed", "Shop"]]
         self.assertEqual(found, sorted(found))
-        self.assertEqual(html.count("--desktop:6"), 2)
+        self.assertEqual(html.count("mf-desktop-6 "), 2)
         for label in ("Title", "Author", "Pages", "Tags", "Notes", "Printed"):
             self.assertEqual(html.count(f"<span>{label}</span>"), 1, label)
 

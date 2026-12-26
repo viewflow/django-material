@@ -2,6 +2,7 @@ include README.md
 include LICENSE
 include LICENSE_EXCEPTION
 include COMM-LICENSE
+include THIRD_PARTY_LICENSES.md
 recursive-include material/locale *
 recursive-include material/static *
 recursive-include material/templates *

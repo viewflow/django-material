@@ -7,7 +7,7 @@
 
 {% block page-toolbar-actions %}
   {% block list-header-menu %}
-    {% if view.filterset %}<material-icon-button variant="standard" icon="filter_list" data-toggle="filter" aria-label="{% trans 'Filter' %}">{% if view.filterset.form.has_changed %}<material-badge slot="badge" color="primary"></material-badge>{% endif %}</material-icon-button>{% endif %}
+    {% if view.filterset %}<material-icon-button variant="standard" icon="filter_list" data-toggle="filter" aria-label="{% trans 'Filter' %}">{% if view.filterset.form.has_changed %}<material-badge slot="badge" color="primary" aria-label="{% trans 'On' %}"></material-badge>{% endif %}</material-icon-button>{% endif %}
     {% include 'material/includes/view_action_menu.html' %}
   {% endblock %}
   {{ block.super }}
@@ -20,7 +20,7 @@
     {% block list-header %}{% endblock %}
     {% block list-content %}{% with bulk_actions=view.get_bulk_actions %}
       <material-data-table class="mf-list" data-order="{{ view.ordering_kwarg }}" data-page="{{ view.page_kwarg }}" data-total="{{ paginator.count|default:''|unlocalize }}">
-        <table>
+        <table aria-labelledby="title">
           <thead><tr>
             {% if bulk_actions %}<th class="cell-select"><material-checkbox data-select-all aria-label="{% trans 'Select all' %}"></material-checkbox></th>{% endif %}
             {% for name, column in view.list_columns.items %}{% with order=column|list_column_order:view %}

@@ -17,6 +17,9 @@ msgstr ""
 msgid "AM or PM"
 msgstr "AM или PM"
 
+msgid "AM"
+msgstr "AM"
+
 msgid "Add item"
 msgstr "Додај ставку"
 
@@ -34,6 +37,9 @@ msgstr "Откажи"
 
 msgid "Choose all"
 msgstr "Изабери све"
+
+msgid "Choose file"
+msgstr "Изабери датотеку"
 
 msgid "Choose selected"
 msgstr "Изабери означене"
@@ -71,6 +77,9 @@ msgstr "Датум и време су ван дозвољеног опсега"
 msgid "Decrease"
 msgstr "Смањи"
 
+msgid "Download file"
+msgstr "Преузми датотеку"
+
 msgid "Drag files here"
 msgstr "Превуците датотеке овде"
 
@@ -79,6 +88,10 @@ msgstr "Ручица за превлачење"
 
 msgid "Empty"
 msgstr "Празно"
+
+#, python-format
+msgid "Example: %s"
+msgstr "Пример: %s"
 
 msgid "Expand"
 msgstr "Прошири"
@@ -91,6 +104,9 @@ msgstr "Филтрирај…"
 
 msgid "Formatting"
 msgstr "Форматирање"
+
+msgid "From"
+msgstr "Од"
 
 #, python-format
 msgid "Hour %s of 12"
@@ -130,6 +146,10 @@ msgstr "Неисправно време"
 msgid "Invalid"
 msgstr "Неисправно"
 
+#, python-format
+msgid "Item %(index)s of %(count)s"
+msgstr "Ставка %(index)s од %(count)s"
+
 msgid "JSON editor"
 msgstr "JSON уређивач"
 
@@ -139,8 +159,14 @@ msgstr "Кључ"
 msgid "Link URL"
 msgstr "URL везе"
 
+msgid "Loading"
+msgstr "Учитавање"
+
 msgid "Loading…"
 msgstr "Учитавање…"
+
+msgid "Main menu"
+msgstr "Главни мени"
 
 #, python-format
 msgid "Minute %s of 60"
@@ -148,6 +174,12 @@ msgstr "%s. минут од 60"
 
 msgid "Minute"
 msgstr "Минут"
+
+msgid "More fields"
+msgstr "Још поља"
+
+msgid "More options"
+msgstr "Још опција"
 
 msgid "Move down"
 msgstr "Помери надоле"
@@ -157,6 +189,9 @@ msgstr "Помери ставке"
 
 msgid "Move up"
 msgstr "Помери нагоре"
+
+msgid "New notification"
+msgstr "Ново обавештење"
 
 msgid "Next month"
 msgstr "Следећи месец"
@@ -176,6 +211,10 @@ msgstr "Нема резултата"
 msgid "OK"
 msgstr "У реду"
 
+#, python-format
+msgid "Only %s files are accepted"
+msgstr "Прихватају се само ове врсте датотека: %s"
+
 msgid "Open calendar"
 msgstr "Отвори календар"
 
@@ -187,6 +226,9 @@ msgstr "Отвори листу"
 
 msgid "Open time picker"
 msgstr "Отвори избор времена"
+
+msgid "PM"
+msgstr "PM"
 
 msgid "Page"
 msgstr "Страница"
@@ -202,6 +244,9 @@ msgstr "Изабери време"
 
 msgid "Please add a file"
 msgstr "Додајте датотеку"
+
+msgid "Please check this box."
+msgstr "Означите ово поље."
 
 msgid "Please choose at least one option"
 msgstr "Изаберите бар једну опцију"
@@ -220,6 +265,9 @@ msgstr "Изаберите опцију"
 
 msgid "Please select at least one option"
 msgstr "Изаберите бар једну опцију"
+
+msgid "Please turn on this switch."
+msgstr "Укључите овај прекидач."
 
 msgid "Previous month"
 msgstr "Претходни месец"
@@ -245,6 +293,9 @@ msgstr "Уклони означене"
 msgid "Remove"
 msgstr "Уклони"
 
+msgid "Search"
+msgstr "Претрага"
+
 msgid "Select date"
 msgstr "Изаберите датум"
 
@@ -266,11 +317,21 @@ msgstr "Изаберите време"
 msgid "Select year"
 msgstr "Изаберите годину"
 
+msgid "Show password"
+msgstr "Прикажи лозинку"
+
+#, python-format
+msgid "The file is too large, the limit is %s"
+msgstr "Датотека је превелика, ограничење је %s"
+
 msgid "Time not on allowed step"
 msgstr "Време не одговара дозвољеном кораку"
 
 msgid "Time outside allowed range"
 msgstr "Време је ван дозвољеног опсега"
+
+msgid "To"
+msgstr "До"
 
 msgid "Toggle dial picker"
 msgstr "Пређи на бројчаник"
@@ -280,6 +341,16 @@ msgstr "Прикажи или сакриј групу"
 
 msgid "Toggle input picker"
 msgstr "Пређи на унос"
+
+msgid "Toggle menu"
+msgstr "Прикажи или сакриј мени"
+
+msgid "Toggle navigation"
+msgstr "Прикажи или сакриј навигацију"
+
+#, python-format
+msgid "Too many files, the limit is %s"
+msgstr "Превише датотека, ограничење је %s"
 
 msgid "Type a command or search…"
 msgstr "Унесите команду или претрагу…"
@@ -297,6 +368,9 @@ msgstr "Опозови"
 msgid "Upload failed"
 msgstr "Отпремање није успело"
 
+msgid "Uploaded"
+msgstr "Отпремљено"
+
 msgid "Value outside allowed range"
 msgstr "Вредност је ван дозвољеног опсега"
 
@@ -306,8 +380,14 @@ msgstr "Вредност"
 msgid "browse"
 msgstr "изабери"
 
+msgid "carousel"
+msgstr "карусел"
+
 msgid "root"
 msgstr "корен"
+
+msgid "slide"
+msgstr "слајд"
 
 msgid "Bold"
 msgstr "Подебљано"
@@ -335,6 +415,10 @@ msgstr "Нема везе са сервером"
 
 msgid "The file is not an image"
 msgstr "Датотека није слика"
+
+#, python-format
+msgid "%(count)s of %(total)s selected"
+msgstr "Изабрано %(count)s од %(total)s"
 
 msgid "January"
 msgstr "Јануар"

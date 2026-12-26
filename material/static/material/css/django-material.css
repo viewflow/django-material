@@ -13,9 +13,11 @@
   --mf-sheet: var(--md-sys-color-surface);
 }
 
-.dark {
-  --mf-window: var(--md-sys-color-surface);
-  --mf-sheet: var(--md-sys-color-surface-container);
+@media not print {
+  .dark {
+    --mf-window: var(--md-sys-color-surface);
+    --mf-sheet: var(--md-sys-color-surface-container);
+  }
 }
 
 body {
@@ -24,6 +26,12 @@ body {
   color: var(--md-sys-color-on-surface);
   font: 400 0.875rem/1.25rem var(--md-sys-typescale-plain-font);
 }
+
+/* What gets the focus doesn't lie under the bars that stay in the window */
+:root { scroll-padding-block: 4.5rem 6rem; }
+
+/* The heading after a change of the page, the content after the link to it */
+[tabindex="-1"]:focus { outline: none; }
 
 /* Until the components are ready. The open navigation doesn't have to open. */
 :root[data-loading] { --md-motion-panel: 0s; }
@@ -34,6 +42,33 @@ body {
 
 /* These two color their links themselves */
 a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-color-primary); }
+
+/* Only for a screen reader, and for the keyboard */
+.mf-spoken,
+.mf-skip:not(:focus) {
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  block-size: 1px;
+  white-space: nowrap;
+}
+
+/* It looks like a button */
+a.mf-skip:focus {
+  position: fixed;
+  z-index: 4;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 1rem;
+  padding: 0.625rem 1rem;
+  border-radius: 1.25rem;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font-weight: 500;
+  text-decoration: none;
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  outline-offset: var(--md-focus-ring-offset);
+}
 
 /* While the next page is on its way, after half a second */
 .mf-progress {
@@ -426,6 +461,32 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
   .mf-row > * { grid-column: span var(--desktop, 12); }
 }
 
+/* The sizes of a layout, see `Row` and `Span` */
+.mf-desktop-1 { --desktop: 1; }
+.mf-desktop-2 { --desktop: 2; }
+.mf-desktop-3 { --desktop: 3; }
+.mf-desktop-4 { --desktop: 4; }
+.mf-desktop-5 { --desktop: 5; }
+.mf-desktop-6 { --desktop: 6; }
+.mf-desktop-7 { --desktop: 7; }
+.mf-desktop-8 { --desktop: 8; }
+.mf-desktop-9 { --desktop: 9; }
+.mf-desktop-10 { --desktop: 10; }
+.mf-desktop-11 { --desktop: 11; }
+.mf-desktop-12 { --desktop: 12; }
+.mf-tablet-1 { --tablet: 1; }
+.mf-tablet-2 { --tablet: 2; }
+.mf-tablet-3 { --tablet: 3; }
+.mf-tablet-4 { --tablet: 4; }
+.mf-tablet-5 { --tablet: 5; }
+.mf-tablet-6 { --tablet: 6; }
+.mf-tablet-7 { --tablet: 7; }
+.mf-tablet-8 { --tablet: 8; }
+.mf-mobile-1 { --mobile: 1; }
+.mf-mobile-2 { --mobile: 2; }
+.mf-mobile-3 { --mobile: 3; }
+.mf-mobile-4 { --mobile: 4; }
+
 /* 48px by itself, 56px next to the fields */
 .mf-row > div > material-checkbox { margin-block: 0.25rem; }
 
@@ -434,7 +495,10 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
   gap: 0.5rem;
 }
 
-.mf-parts > * { min-inline-size: 0; }
+.mf-parts > * {
+  flex: var(--desktop);
+  min-inline-size: 0;
+}
 
 .mf-fieldset,
 .mf-group {
@@ -457,16 +521,6 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
 }
 
 .mf-group > material-checkbox { display: flex; }
-
-/* The calendar is 360px wide, a small phone gives it the page margins */
-@media (width < 392px) {
-  .mf-group:has(> material-calendar) {
-    overflow-x: auto;
-    margin-inline: -1rem;
-  }
-
-  .mf-group:has(> material-calendar) > legend { padding-inline: 1rem; }
-}
 
 .mf-support {
   margin-block-start: 0.25rem;
@@ -668,6 +722,7 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
 }
 
 .mf-lock-card {
+  box-sizing: border-box;
   display: grid;
   align-content: start;
   gap: 1.5rem;
@@ -705,7 +760,7 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
   .mf-lock { place-content: center; }
 
   .mf-lock-card {
-    inline-size: min(100vw - 3rem, 28rem);
+    inline-size: min(100vw - 3rem, 32.5rem);
     padding: 2.25rem;
     border-radius: 1.75rem;
   }
@@ -715,7 +770,7 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
   .mf-lock-card {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 3rem;
-    inline-size: min(100vw - 3rem, 60rem);
+    inline-size: min(100vw - 3rem, 64.5rem);
   }
 
   .mf-lock-content { padding-block-start: 1.5rem; }
@@ -734,6 +789,7 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
   border-radius: 1.75rem;
 }
 
+[data-brand] .mf-skip,
 [data-brand~="menu"] .mf-rail,
 [data-brand~="bar"] .mf-toolbar {
   --icon-button-color: var(--mf-on-brand);
@@ -837,4 +893,32 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
   [data-brand~="menu"][data-brand~="bar"] .mf-body::before { border-radius: 1.75rem; }
 
   [data-brand~="menu"][data-brand~="bar"] .mf-page { --mf-bottom: 2.25rem; }
+}
+
+/* Paper takes the page without what one clicks on, in the light colors */
+@media print {
+  [data-brand]::before,
+  .mf-body::before,
+  .mf-page::after,
+  .mf-rail,
+  .mf-toolbar,
+  .mf-menu,
+  .mf-float,
+  .mf-panes > material-side-sheet,
+  .mf-content :is(material-button, material-icon-button, material-pagination) { display: none !important; }
+
+  /* A flexbox or a grid goes to the next sheet as a whole, a scroll box cuts off
+     its end */
+  .mf-page,
+  .mf-body,
+  .mf-panes,
+  .mf-content,
+  .mf-form,
+  .mf-form > [name] { display: block; }
+
+  :is(.mf-content, .mf-form) > * { margin-block-end: 1rem; }
+
+  .mf-list { overflow: visible; }
+
+  :is(.mf-form [name], .mf-value, tr) { break-inside: avoid; }
 }

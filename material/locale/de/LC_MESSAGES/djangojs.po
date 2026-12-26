@@ -16,6 +16,9 @@ msgstr ""
 msgid "AM or PM"
 msgstr "AM oder PM"
 
+msgid "AM"
+msgstr "AM"
+
 msgid "Add item"
 msgstr "Element hinzufügen"
 
@@ -33,6 +36,9 @@ msgstr "Abbrechen"
 
 msgid "Choose all"
 msgstr "Alle auswählen"
+
+msgid "Choose file"
+msgstr "Datei auswählen"
 
 msgid "Choose selected"
 msgstr "Markierte übernehmen"
@@ -70,6 +76,9 @@ msgstr "Datum und Uhrzeit außerhalb des zulässigen Bereichs"
 msgid "Decrease"
 msgstr "Verringern"
 
+msgid "Download file"
+msgstr "Datei herunterladen"
+
 msgid "Drag files here"
 msgstr "Dateien hierher ziehen"
 
@@ -78,6 +87,10 @@ msgstr "Ziehgriff"
 
 msgid "Empty"
 msgstr "Leer"
+
+#, python-format
+msgid "Example: %s"
+msgstr "Beispiel: %s"
 
 msgid "Expand"
 msgstr "Ausklappen"
@@ -90,6 +103,9 @@ msgstr "Filtern…"
 
 msgid "Formatting"
 msgstr "Formatierung"
+
+msgid "From"
+msgstr "Von"
 
 #, python-format
 msgid "Hour %s of 12"
@@ -129,6 +145,10 @@ msgstr "Ungültige Uhrzeit"
 msgid "Invalid"
 msgstr "Ungültig"
 
+#, python-format
+msgid "Item %(index)s of %(count)s"
+msgstr "Element %(index)s von %(count)s"
+
 msgid "JSON editor"
 msgstr "JSON-Editor"
 
@@ -138,8 +158,14 @@ msgstr "Schlüssel"
 msgid "Link URL"
 msgstr "Link-URL"
 
+msgid "Loading"
+msgstr "Wird geladen"
+
 msgid "Loading…"
 msgstr "Wird geladen…"
+
+msgid "Main menu"
+msgstr "Hauptmenü"
 
 #, python-format
 msgid "Minute %s of 60"
@@ -147,6 +173,12 @@ msgstr "Minute %s von 60"
 
 msgid "Minute"
 msgstr "Minute"
+
+msgid "More fields"
+msgstr "Weitere Felder"
+
+msgid "More options"
+msgstr "Weitere Optionen"
 
 msgid "Move down"
 msgstr "Nach unten"
@@ -156,6 +188,9 @@ msgstr "Elemente verschieben"
 
 msgid "Move up"
 msgstr "Nach oben"
+
+msgid "New notification"
+msgstr "Neue Benachrichtigung"
 
 msgid "Next month"
 msgstr "Nächster Monat"
@@ -175,6 +210,10 @@ msgstr "Keine Ergebnisse"
 msgid "OK"
 msgstr "OK"
 
+#, python-format
+msgid "Only %s files are accepted"
+msgstr "Nur diese Dateitypen sind erlaubt: %s"
+
 msgid "Open calendar"
 msgstr "Kalender öffnen"
 
@@ -186,6 +225,9 @@ msgstr "Liste öffnen"
 
 msgid "Open time picker"
 msgstr "Uhrzeitauswahl öffnen"
+
+msgid "PM"
+msgstr "PM"
 
 msgid "Page"
 msgstr "Seite"
@@ -201,6 +243,9 @@ msgstr "Uhrzeit wählen"
 
 msgid "Please add a file"
 msgstr "Bitte fügen Sie eine Datei hinzu"
+
+msgid "Please check this box."
+msgstr "Bitte setzen Sie dieses Häkchen."
 
 msgid "Please choose at least one option"
 msgstr "Bitte wählen Sie mindestens eine Option aus"
@@ -219,6 +264,9 @@ msgstr "Bitte wählen Sie eine Option aus"
 
 msgid "Please select at least one option"
 msgstr "Bitte wählen Sie mindestens eine Option aus"
+
+msgid "Please turn on this switch."
+msgstr "Bitte schalten Sie diesen Schalter ein."
 
 msgid "Previous month"
 msgstr "Vorheriger Monat"
@@ -244,6 +292,9 @@ msgstr "Markierte entfernen"
 msgid "Remove"
 msgstr "Entfernen"
 
+msgid "Search"
+msgstr "Suchen"
+
 msgid "Select date"
 msgstr "Datum auswählen"
 
@@ -265,11 +316,21 @@ msgstr "Uhrzeit auswählen"
 msgid "Select year"
 msgstr "Jahr auswählen"
 
+msgid "Show password"
+msgstr "Passwort anzeigen"
+
+#, python-format
+msgid "The file is too large, the limit is %s"
+msgstr "Die Datei ist zu groß, die Grenze ist %s"
+
 msgid "Time not on allowed step"
 msgstr "Uhrzeit passt nicht zur vorgegebenen Schrittweite"
 
 msgid "Time outside allowed range"
 msgstr "Uhrzeit außerhalb des zulässigen Bereichs"
+
+msgid "To"
+msgstr "Bis"
 
 msgid "Toggle dial picker"
 msgstr "Zum Zifferblatt wechseln"
@@ -279,6 +340,16 @@ msgstr "Gruppe ein- oder ausklappen"
 
 msgid "Toggle input picker"
 msgstr "Zur Texteingabe wechseln"
+
+msgid "Toggle menu"
+msgstr "Menü ein- oder ausblenden"
+
+msgid "Toggle navigation"
+msgstr "Navigation ein- oder ausblenden"
+
+#, python-format
+msgid "Too many files, the limit is %s"
+msgstr "Zu viele Dateien, die Grenze ist %s"
 
 msgid "Type a command or search…"
 msgstr "Befehl oder Suchbegriff eingeben…"
@@ -296,6 +367,9 @@ msgstr "Rückgängig"
 msgid "Upload failed"
 msgstr "Hochladen fehlgeschlagen"
 
+msgid "Uploaded"
+msgstr "Hochgeladen"
+
 msgid "Value outside allowed range"
 msgstr "Wert außerhalb des zulässigen Bereichs"
 
@@ -305,8 +379,14 @@ msgstr "Wert"
 msgid "browse"
 msgstr "durchsuchen"
 
+msgid "carousel"
+msgstr "Karussell"
+
 msgid "root"
 msgstr "Wurzel"
+
+msgid "slide"
+msgstr "Folie"
 
 msgid "Bold"
 msgstr "Fett"
@@ -334,6 +414,10 @@ msgstr "Keine Verbindung zum Server"
 
 msgid "The file is not an image"
 msgstr "Die Datei ist kein Bild"
+
+#, python-format
+msgid "%(count)s of %(total)s selected"
+msgstr "%(count)s von %(total)s ausgewählt"
 
 msgid "January"
 msgstr "Januar"

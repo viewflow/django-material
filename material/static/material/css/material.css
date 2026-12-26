@@ -145,6 +145,7 @@ material-data-table th[data-sort] button:focus-visible {
 material-data-table thead a::after,
 material-data-table th[data-sort] button::after {
   content: 'arrow_upward';
+  content: 'arrow_upward' / '';
   font-family: 'Material Symbols Outlined';
   font-weight: 400;
   font-size: 1.125rem;
@@ -169,6 +170,7 @@ material-data-table th[aria-sort='ascending'] button::after {
 material-data-table th[aria-sort='descending'] a::after,
 material-data-table th[aria-sort='descending'] button::after {
   content: 'arrow_downward';
+  content: 'arrow_downward' / '';
   opacity: 1;
 }
 
@@ -667,6 +669,7 @@ material-breadcrumbs > * {
 /* Chevron separator between crumbs; mirrors with the reading direction. */
 material-breadcrumbs > * + *::before {
   content: 'chevron_right';
+  content: 'chevron_right' / '';
   font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
   font-weight: normal;
   font-size: 1.125rem;
@@ -678,6 +681,7 @@ material-breadcrumbs > * + *::before {
 
 material-breadcrumbs:dir(rtl) > * + *::before {
   content: 'chevron_left';
+  content: 'chevron_left' / '';
 }
 
 material-breadcrumbs a {

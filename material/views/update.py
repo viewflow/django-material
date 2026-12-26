@@ -32,6 +32,8 @@ class UpdateModelView(
     form_widgets = None
     page_actions = None
 
+    title = _("Change")
+
     def has_change_permission(self, request, obj=None):
         if self.viewset is not None and hasattr(self.viewset, "has_change_permission"):
             return self.viewset.has_change_permission(request.user, obj=obj)

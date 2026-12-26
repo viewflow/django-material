@@ -263,12 +263,7 @@ class TotalCounterWidget(forms.TextInput):
                 layout = Layout(
                     "items",
                     Row(
-                        Tag(
-                            "h4",
-                            text="Total:",
-                            style="text-align:right",
-                            class_="md-typescale-title-medium",
-                        ),
+                        Tag("h4", text="Total:", class_="md-typescale-title-medium"),
                         "total",
                     ),
                 )

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-material\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 11:11+0500\n"
+"POT-Creation-Date: 2026-12-26 17:16+0500\n"
 "PO-Revision-Date: 2026-12-24 11:06+0000\n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
@@ -66,18 +66,6 @@ msgstr "파일을 읽을 수 없습니다. 형식이 맞나요?"
 msgid "Imported %(count)d rows."
 msgstr "%(count)d개 행을 가져왔습니다."
 
-msgid "Choose a file"
-msgstr "파일 선택"
-
-msgid "Clear"
-msgstr "지우기"
-
-msgid "Undo"
-msgstr "실행 취소"
-
-msgid "Download"
-msgstr "다운로드"
-
 msgid "YYYY"
 msgstr "YYYY"
 
@@ -98,6 +86,12 @@ msgstr "AM/PM"
 
 msgid "Add"
 msgstr "추가"
+
+msgid "Time"
+msgstr "시간"
+
+msgid "Currency"
+msgstr "통화"
 
 msgid "Bad Request"
 msgstr "잘못된 요청"
@@ -152,14 +146,17 @@ msgstr "첫 단계"
 msgid "Loading…"
 msgstr "불러오는 중…"
 
-msgid "Main menu"
-msgstr "주 메뉴"
+msgid "Skip to main content"
+msgstr "본문으로 건너뛰기"
+
+msgid "Search"
+msgstr "검색"
 
 msgid "Toggle navigation"
 msgstr "내비게이션 표시 전환"
 
-msgid "Search"
-msgstr "검색"
+msgid "Clear"
+msgstr "지우기"
 
 msgid "Profile"
 msgstr "프로필"
@@ -257,6 +254,9 @@ msgstr "저장"
 msgid "%(total)s item"
 msgid_plural "%(total)s items"
 msgstr[0] "항목 %(total)s개"
+
+msgid "On"
+msgstr "적용됨"
 
 msgid "Nothing found"
 msgstr "검색 결과가 없습니다"

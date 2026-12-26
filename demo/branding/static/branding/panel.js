@@ -3,6 +3,17 @@
   const save = (name, value) => { document.cookie = `${name}=${value}; path=/; max-age=31536000; samesite=lax`; };
   const all = (selector, page = document) => [...page.querySelectorAll(selector)];
 
+  // Not a `style` in the template, the Content Security Policy forbids it
+  const paint = () => {
+    all('.demo-colors [title]').forEach(({value, style}) => {
+      const [first = '#415f91', second = first] = value.match(/#\w+/g) ?? [];
+      style.background = `linear-gradient(90deg, ${first} 50%, ${second} 50%)`;
+    });
+    all('.demo-colors [name=own]').forEach((own) => own.parentElement.style.setProperty('--own', own.value));
+  };
+  paint();
+  addEventListener('htmx:after:swap', paint);
+
   let turn = 0;
   const repaint = async () => {
     const mine = turn += 1;
@@ -12,8 +23,9 @@
     if (mine !== turn) return; // The visitor has chosen again
 
     document.title = page.title;
-    document.head.querySelector('style[data-track]')?.remove();
-    document.head.querySelector('script[data-track]').before(...all('head style[data-track]', page));
+    document.head.querySelector('[name=mf-colors]')?.remove();
+    document.head.querySelector('script[data-track]').before(...all('[name=mf-colors]', page));
+    dispatchEvent(new Event('storage')); // The page looks at its settings again
     document.body.toggleAttribute('data-brand', false);
     if (page.body.dataset.brand) document.body.dataset.brand = page.body.dataset.brand;
     ['.mf-brand', '.demo-brand code'].forEach((selector) => {
@@ -30,7 +42,7 @@
     if (target.type === 'color') {
       target.name = 'own';
       Object.assign(target.nextElementSibling, {value: target.value, checked: true});
-      target.parentElement.style.setProperty('--own', target.value);
+      paint();
     }
     // A colour under the pointer changes many times a second
     clearTimeout(timer);

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-material\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 11:11+0500\n"
+"POT-Creation-Date: 2026-12-26 17:16+0500\n"
 "PO-Revision-Date: 2026-12-24 11:06+0000\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
@@ -68,18 +68,6 @@ msgstr "ファイルを読み込めません。形式は正しいですか?"
 msgid "Imported %(count)d rows."
 msgstr "%(count)d 行をインポートしました。"
 
-msgid "Choose a file"
-msgstr "ファイルを選択"
-
-msgid "Clear"
-msgstr "クリア"
-
-msgid "Undo"
-msgstr "元に戻す"
-
-msgid "Download"
-msgstr "ダウンロード"
-
 msgid "YYYY"
 msgstr "YYYY"
 
@@ -100,6 +88,12 @@ msgstr "AM/PM"
 
 msgid "Add"
 msgstr "追加"
+
+msgid "Time"
+msgstr "時刻"
+
+msgid "Currency"
+msgstr "通貨"
 
 msgid "Bad Request"
 msgstr "不正なリクエスト"
@@ -154,14 +148,17 @@ msgstr "最初のステップ"
 msgid "Loading…"
 msgstr "読み込み中…"
 
-msgid "Main menu"
-msgstr "メインメニュー"
+msgid "Skip to main content"
+msgstr "メインコンテンツへスキップ"
+
+msgid "Search"
+msgstr "検索"
 
 msgid "Toggle navigation"
 msgstr "ナビゲーションの表示切り替え"
 
-msgid "Search"
-msgstr "検索"
+msgid "Clear"
+msgstr "クリア"
 
 msgid "Profile"
 msgstr "プロフィール"
@@ -261,6 +258,9 @@ msgstr "保存"
 msgid "%(total)s item"
 msgid_plural "%(total)s items"
 msgstr[0] "%(total)s 件"
+
+msgid "On"
+msgstr "適用中"
 
 msgid "Nothing found"
 msgstr "見つかりませんでした"

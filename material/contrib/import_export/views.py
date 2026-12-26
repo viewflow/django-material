@@ -42,6 +42,7 @@ class ExportForm(BulkActionForm):
 
 @method_decorator(login_required, name="dispatch")
 class ExportView(BaseBulkActionView):
+    title = _("Export")
     form_class = ExportForm
     template_name = "material/contrib/import_export/export_action.html"
     template_name_suffix = "_export_action"
@@ -88,6 +89,7 @@ class ImportView(FormView):
     model = None
     viewset = None
 
+    title = _("Import")
     form_class = ImportForm
     template_name = "material/contrib/import_export/import_action.html"
     template_name_suffix = "_import_action"

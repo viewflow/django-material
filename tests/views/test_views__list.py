@@ -25,11 +25,11 @@ class Test(TestCase):  # noqa: D101
 
     def test_number_of_objects_is_under_the_title(self):
         content = self.client.get("/user/").content.decode()
-        self.assertRegex(content, r"<h1>Users</h1>\s+1 item\s+</div>")
+        self.assertRegex(content, r'<h1 id="title">Users</h1>\s+1 item\s+</div>')
 
         User.objects.create_user("john")
         content = self.client.get("/user/").content.decode()
-        self.assertRegex(content, r"<h1>Users</h1>\s+2 items\s+</div>")
+        self.assertRegex(content, r'<h1 id="title">Users</h1>\s+2 items\s+</div>')
 
     def test_advance_list_view(self):
         response = self.client.get("/advanced_user/")

@@ -1,9 +1,10 @@
 {% extends 'material/base.html' %}{% load i18n material %}
 
 {% block body %}
+<a class="mf-skip" href="#content">{% trans 'Skip to main content' %}</a>
 <div class="mf-page">
   {% block page-menu %}{% if site and user.is_authenticated %}
-    <material-navigation-rail class="mf-rail" modality="auto" activation="manual" aria-label="{% trans 'Main menu' %}" toggle-label="{% trans 'Toggle navigation' %}"{% if request.COOKIES.mf_rail != 'collapsed' %} expanded{% endif %}>
+    <material-navigation-rail class="mf-rail" modality="auto" activation="manual"{% if request.COOKIES.mf_rail != 'collapsed' %} expanded{% endif %}>
       <div slot="title">{% block page-menu-header %}{% include 'material/includes/site_brand.html' %}{% endblock %}</div>
       {% block page-menu-content %}
         {% block page-menu-primary %}
@@ -48,11 +49,11 @@
     {% endblock page-toolbar %}
     <div class="mf-panes">
       {% block page-content %}
-        <main class="mf-content">
+        <main id="content" class="mf-content" tabindex="-1">
           {% block page-header %}<header class="mf-header">
             {% block page-icon %}{% endblock %}
             <div>
-              <h1>{% block page-title %}{{ app.title|default:site.title|default:'Django Material' }}{% endblock %}</h1>
+              <h1 id="title">{% block page-title %}{{ app.title|default:site.title|default:'Django Material' }}{% endblock %}</h1>
               {% block page-subtitle %}{% endblock %}
             </div>
             {% block page-toolbar-actions %}{% endblock %}

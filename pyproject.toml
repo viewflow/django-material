@@ -9,7 +9,12 @@ description = "Ready-made CRUD pages for Django in Google's Material 3 Expressiv
 readme = "README.md"
 requires-python = ">=3.12"
 license = "AGPL-3.0-or-later"
-license-files = ["LICENSE", "LICENSE_EXCEPTION", "COMM-LICENSE"]
+license-files = [
+    "LICENSE",
+    "LICENSE_EXCEPTION",
+    "COMM-LICENSE",
+    "THIRD_PARTY_LICENSES.md",
+]
 authors = [{ name = "Mikhail Podgurskiy", email = "mikhail@viewflow.io" }]
 keywords = ["django", "material", "design", "crud", "admin", "forms", "ui"]
 classifiers = [

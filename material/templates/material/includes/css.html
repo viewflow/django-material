@@ -1,4 +1,4 @@
-{% load static %}<link rel="stylesheet" href="{% static 'material/css/fonts.css' %}" data-track>
-  <link rel="stylesheet" href="{% static 'material/css/theme.css' %}" data-track>
-  <link rel="stylesheet" href="{% static 'material/css/material.css' %}" data-track>
-  <link rel="stylesheet" href="{% static 'material/css/django-material.css' %}" data-track>
+{% load static %}<link rel="stylesheet" href="{% static 'material/css/fonts.css' %}" data-track {% csp_nonce_attr %}>
+  <link rel="stylesheet" href="{% static 'material/css/theme.css' %}" data-track {% csp_nonce_attr %}>
+  <link rel="stylesheet" href="{% static 'material/css/material.css' %}" data-track {% csp_nonce_attr %}>
+  <link rel="stylesheet" href="{% static 'material/css/django-material.css' %}" data-track {% csp_nonce_attr %}>

@@ -16,6 +16,9 @@ msgstr ""
 msgid "AM or PM"
 msgstr "上午或下午"
 
+msgid "AM"
+msgstr "上午"
+
 msgid "Add item"
 msgstr "添加项目"
 
@@ -33,6 +36,9 @@ msgstr "取消"
 
 msgid "Choose all"
 msgstr "全选"
+
+msgid "Choose file"
+msgstr "选择文件"
 
 msgid "Choose selected"
 msgstr "选择选中项"
@@ -70,6 +76,9 @@ msgstr "日期时间超出允许范围"
 msgid "Decrease"
 msgstr "减少"
 
+msgid "Download file"
+msgstr "下载文件"
+
 msgid "Drag files here"
 msgstr "将文件拖到此处"
 
@@ -78,6 +87,10 @@ msgstr "拖动手柄"
 
 msgid "Empty"
 msgstr "空"
+
+#, python-format
+msgid "Example: %s"
+msgstr "示例：%s"
 
 msgid "Expand"
 msgstr "展开"
@@ -90,6 +103,9 @@ msgstr "筛选…"
 
 msgid "Formatting"
 msgstr "格式"
+
+msgid "From"
+msgstr "从"
 
 #, python-format
 msgid "Hour %s of 12"
@@ -129,6 +145,10 @@ msgstr "时间无效"
 msgid "Invalid"
 msgstr "无效"
 
+#, python-format
+msgid "Item %(index)s of %(count)s"
+msgstr "第 %(index)s 项，共 %(count)s 项"
+
 msgid "JSON editor"
 msgstr "JSON 编辑器"
 
@@ -138,8 +158,14 @@ msgstr "键"
 msgid "Link URL"
 msgstr "链接地址"
 
+msgid "Loading"
+msgstr "加载中"
+
 msgid "Loading…"
 msgstr "加载中…"
+
+msgid "Main menu"
+msgstr "主菜单"
 
 #, python-format
 msgid "Minute %s of 60"
@@ -147,6 +173,12 @@ msgstr "60 分钟中的第 %s 分"
 
 msgid "Minute"
 msgstr "分钟"
+
+msgid "More fields"
+msgstr "更多字段"
+
+msgid "More options"
+msgstr "更多选项"
 
 msgid "Move down"
 msgstr "下移"
@@ -156,6 +188,9 @@ msgstr "移动项目"
 
 msgid "Move up"
 msgstr "上移"
+
+msgid "New notification"
+msgstr "新通知"
 
 msgid "Next month"
 msgstr "下个月"
@@ -175,6 +210,10 @@ msgstr "无结果"
 msgid "OK"
 msgstr "确定"
 
+#, python-format
+msgid "Only %s files are accepted"
+msgstr "只接受以下类型的文件：%s"
+
 msgid "Open calendar"
 msgstr "打开日历"
 
@@ -186,6 +225,9 @@ msgstr "打开列表"
 
 msgid "Open time picker"
 msgstr "打开时间选择器"
+
+msgid "PM"
+msgstr "下午"
 
 msgid "Page"
 msgstr "页"
@@ -201,6 +243,9 @@ msgstr "选择时间"
 
 msgid "Please add a file"
 msgstr "请添加文件"
+
+msgid "Please check this box."
+msgstr "请勾选此复选框。"
 
 msgid "Please choose at least one option"
 msgstr "请至少选择一项"
@@ -219,6 +264,9 @@ msgstr "请选择一个选项"
 
 msgid "Please select at least one option"
 msgstr "请至少选择一项"
+
+msgid "Please turn on this switch."
+msgstr "请打开此开关。"
 
 msgid "Previous month"
 msgstr "上个月"
@@ -244,6 +292,9 @@ msgstr "移除选中项"
 msgid "Remove"
 msgstr "移除"
 
+msgid "Search"
+msgstr "搜索"
+
 msgid "Select date"
 msgstr "选择日期"
 
@@ -265,11 +316,21 @@ msgstr "选择时间"
 msgid "Select year"
 msgstr "选择年份"
 
+msgid "Show password"
+msgstr "显示密码"
+
+#, python-format
+msgid "The file is too large, the limit is %s"
+msgstr "文件过大，上限为 %s"
+
 msgid "Time not on allowed step"
 msgstr "时间不符合允许的步长"
 
 msgid "Time outside allowed range"
 msgstr "时间超出允许范围"
+
+msgid "To"
+msgstr "到"
 
 msgid "Toggle dial picker"
 msgstr "切换到表盘"
@@ -279,6 +340,16 @@ msgstr "展开或收起分组"
 
 msgid "Toggle input picker"
 msgstr "切换到键盘输入"
+
+msgid "Toggle menu"
+msgstr "显示或隐藏菜单"
+
+msgid "Toggle navigation"
+msgstr "显示或隐藏导航"
+
+#, python-format
+msgid "Too many files, the limit is %s"
+msgstr "文件过多，上限为 %s 个"
 
 msgid "Type a command or search…"
 msgstr "输入命令或搜索…"
@@ -296,6 +367,9 @@ msgstr "撤销"
 msgid "Upload failed"
 msgstr "上传失败"
 
+msgid "Uploaded"
+msgstr "已上传"
+
 msgid "Value outside allowed range"
 msgstr "值超出允许范围"
 
@@ -305,8 +379,14 @@ msgstr "值"
 msgid "browse"
 msgstr "浏览"
 
+msgid "carousel"
+msgstr "轮播"
+
 msgid "root"
 msgstr "根"
+
+msgid "slide"
+msgstr "幻灯片"
 
 msgid "Bold"
 msgstr "粗体"
@@ -334,6 +414,10 @@ msgstr "无法连接到服务器"
 
 msgid "The file is not an image"
 msgstr "文件不是图像"
+
+#, python-format
+msgid "%(count)s of %(total)s selected"
+msgstr "已选择 %(count)s 项，共 %(total)s 项"
 
 msgid "January"
 msgstr "一月"

@@ -6,7 +6,9 @@ Ready-made list, form and detail pages for your Django models, in Google's
 You describe a model in a Python class. Django Material gives you the pages: a
 menu, a list with search, filters and bulk actions, forms with validation,
 light and dark themes, and a layout for phones. The pages are ordinary Django
-templates, so there is no frontend project to build.
+templates, so there is no frontend project to build. They follow the
+[accessibility and security rules](#accessibility-and-security) that government
+offices and large companies ask for.
 
 > **Coming from 1.x?** Version 3 is a new package under the old name. The
 > forms, templates and tags of 1.x are gone. If your project uses them, pin
@@ -197,6 +199,47 @@ have one theme for everybody, set the class of the page:
 {% block theme-class %}light{% endblock %}
 ```
 
+## Accessibility and security
+
+The pages follow [WCAG 2.2](https://www.w3.org/TR/WCAG22/), levels A and AA. Most
+laws refer to WCAG: EN 301 549 in the European Union, Section 508 and the ADA in
+the United States, GOST R 52872 in Russia. You don't have to switch anything on or
+to add attributes:
+
+- **Screen readers.** Fields, columns, buttons and pages have names, taken from
+  your models and forms. A form that is refused leads the user to its first wrong
+  field, with the error and the hint.
+- **Keyboard.** Everything works without a mouse. The first Tab on a page offers to
+  skip the menu.
+- **Sight.** The pages fit a window 320 pixels wide and a text twice as large. If
+  the system asks for more contrast, for the user's own colours or for less motion,
+  the pages follow, with your brand too.
+- **Paper.** A page is printed in light colours, without the menu and the buttons.
+
+A law looks at the finished site, so check the names, texts and pictures of your
+own. What the single components do is in the
+[document of the library](https://github.com/viewflow/material/blob/main/docs/accessibility.md).
+
+A strict Content Security Policy works, because the pages have no inline scripts
+and styles:
+
+```python
+MIDDLEWARE = [..., "django.middleware.csp.ContentSecurityPolicyMiddleware"]
+SECURE_CSP = {"default-src": ["'self'"]}
+```
+
+So does a policy with [nonces](https://docs.djangoproject.com/en/6.1/howto/csp/) and
+`'strict-dynamic'`.
+
+The pages ask only your server, the fonts and the icons are in the package. Apart
+from the cookies of Django, the browser keeps only what the page needs: the cookie
+`mf_rail` for the menu, the theme and the zoom in `localStorage`, and, until the tab
+is closed, the selected rows and the open filter in `sessionStorage`.
+
+If something is a barrier for you or your users, open an
+[issue](https://github.com/viewflow/django-material/issues) or write to
+support@viewflow.zohodesk.com. For vulnerabilities, see [SECURITY.md](SECURITY.md).
+
 ## Templates
 
 There are three base templates:
@@ -266,4 +309,5 @@ The demo opens at http://127.0.0.1:8000/, the user is `admin` with the password
 AGPL v3 with the additional permission from
 [LICENSE_EXCEPTION](LICENSE_EXCEPTION). A commercial license without the terms
 of the AGPL is in [COMM-LICENSE](COMM-LICENSE), see
-[viewflow.io](https://viewflow.io/).
+[viewflow.io](https://viewflow.io/). The licenses of the fonts and of htmx are in
+[THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

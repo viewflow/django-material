@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-material\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 11:11+0500\n"
+"POT-Creation-Date: 2026-12-26 17:16+0500\n"
 "PO-Revision-Date: 2026-12-24 11:06+0000\n"
 "Language: zh_Hans\n"
 "MIME-Version: 1.0\n"
@@ -66,18 +66,6 @@ msgstr "无法读取文件。格式正确吗？"
 msgid "Imported %(count)d rows."
 msgstr "已导入 %(count)d 行。"
 
-msgid "Choose a file"
-msgstr "选择文件"
-
-msgid "Clear"
-msgstr "清除"
-
-msgid "Undo"
-msgstr "撤销"
-
-msgid "Download"
-msgstr "下载"
-
 msgid "YYYY"
 msgstr "YYYY"
 
@@ -98,6 +86,12 @@ msgstr "AM/PM"
 
 msgid "Add"
 msgstr "添加"
+
+msgid "Time"
+msgstr "时间"
+
+msgid "Currency"
+msgstr "货币"
 
 msgid "Bad Request"
 msgstr "错误的请求"
@@ -152,14 +146,17 @@ msgstr "第一步"
 msgid "Loading…"
 msgstr "加载中…"
 
-msgid "Main menu"
-msgstr "主菜单"
+msgid "Skip to main content"
+msgstr "跳到主要内容"
+
+msgid "Search"
+msgstr "搜索"
 
 msgid "Toggle navigation"
 msgstr "显示或隐藏导航"
 
-msgid "Search"
-msgstr "搜索"
+msgid "Clear"
+msgstr "清除"
 
 msgid "Profile"
 msgstr "个人资料"
@@ -257,6 +254,9 @@ msgstr "保存"
 msgid "%(total)s item"
 msgid_plural "%(total)s items"
 msgstr[0] "共 %(total)s 项"
+
+msgid "On"
+msgstr "已启用"
 
 msgid "Nothing found"
 msgstr "未找到任何内容"

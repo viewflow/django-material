@@ -35,7 +35,7 @@ from django.core.exceptions import ValidationError
 from django.db.models import fields as model_fields
 from django.utils.formats import get_format
 from django.utils.html import format_html, strip_tags
-from django.utils.translation import gettext
+from django.utils.translation import gettext, gettext_lazy
 
 from material.utils import MARKER
 from . import widgets
@@ -70,8 +70,8 @@ class WidgetRenderer:
         root (ElementTree.Element): The element the widget is added to.
         bound_field (forms.BoundField): The bound field associated with the widget.
         layout_node (Optional[LayoutNode]): Optional layout node for custom layout handling.
-        field (forms.Field), widget (forms.Widget): Same as in the bound field,
-            or one part of them for a `forms.MultiWidget`.
+        field (forms.Field), widget (forms.Widget), label (str): Same as in the
+            bound field, or one part of them for a `forms.MultiWidget`.
     """
 
     tag = "material-textfield"
@@ -87,6 +87,7 @@ class WidgetRenderer:
         self.layout_node = layout_node
         self.field = bound_field.field
         self.widget = bound_field.field.widget
+        self.label = bound_field.label
 
     def format_value(self, value):
         if isinstance(value, (tuple, list)):
@@ -108,8 +109,8 @@ class WidgetRenderer:
         attrs["name"] = widget["name"]
         if widget["value"] is not None:
             attrs["value"] = self.format_value(widget["value"])
-        if self.bound_field.label:
-            attrs["label"] = _plain_text(self.bound_field.label)
+        if self.label:
+            attrs["label"] = _plain_text(self.label)
         if self.bound_field.errors:
             attrs["error"] = "error"
             attrs["error-text"] = " ".join(self.bound_field.errors)
@@ -189,10 +190,6 @@ class FileInputRenderer(WidgetRenderer):
             root.attrib["current-url"] = saved.url
         if self.is_required():
             root.attrib["required"] = "required"
-        root.attrib["change-label"] = gettext("Choose a file")
-        root.attrib["clear-label"] = gettext("Clear")
-        root.attrib["undo-label"] = gettext("Undo")
-        root.attrib["download-label"] = gettext("Download")
         return root
 
 
@@ -386,7 +383,7 @@ class InlineCalendarRenderer(DateInputRenderer):
 
     def create_picker(self, context):
         name, value = context["widget"]["name"], context["widget"]["value"] or ""
-        with _group(self.root, self.bound_field, context) as root:
+        with _group(self, context) as root:
             hidden = {"type": "hidden", "name": name, "value": value}
             ElementTree.SubElement(root, "input", hidden)
             attrs = {"dense": "dense", "value": value}
@@ -441,7 +438,7 @@ class CheckboxSelectMultipleRenderer(WidgetRenderer):
     tag = "material-checkbox"
 
     def create_root(self, context):
-        with _group(self.root, self.bound_field, context) as root:
+        with _group(self, context) as root:
             for _, options, _ in context["widget"]["optgroups"]:
                 for option in options:
                     attrs = _attributes(option["attrs"])
@@ -559,11 +556,17 @@ class FormSetWidgetRenderer(WidgetRenderer):
             rows = [Row(Column(*rows, desktop=10), "DELETE")]
         return Layout(*rows)
 
-    def render_form(self, root: ElementTree.Element, form):
+    def render_form(self, root: ElementTree.Element, form, number=""):
+        element = self.get_layout(form).render_form(form)
         if isinstance(self.layout_node, FormSet):
-            attrs = {"variant": "outlined", "style": self.layout_node.card_style()}
-            root = ElementTree.SubElement(root, "material-card", attrs)
-        root.append(self.get_layout(form).render_form(form))
+            attrs = {"variant": "outlined", "class": self.layout_node.card_class()}
+            card = ElementTree.Element("material-card", attrs)
+            card.append(element)
+            element = card
+        # The fields of all forms have the same labels
+        label = f"{_plain_text(self.bound_field.label)} {number}".strip()
+        element.attrib.update({"role": "group", "aria-label": label})
+        root.append(element)
 
     def render(self, template_name, context, request=None):
         formset = context["widget"]["value"]
@@ -577,8 +580,8 @@ class FormSetWidgetRenderer(WidgetRenderer):
         is_cards = isinstance(self.layout_node, FormSet)
         attrs = {"class": "mf-forms mf-row" if is_cards else "mf-forms"}
         forms_root = ElementTree.SubElement(root, "div", attrs)
-        for form in formset:
-            self.render_form(forms_root, form)
+        for number, form in enumerate(formset, 1):
+            self.render_form(forms_root, form, number)
 
         self.render_form(ElementTree.SubElement(root, "template"), formset.empty_form)
 
@@ -591,27 +594,42 @@ class FormSetWidgetRenderer(WidgetRenderer):
 class MultiValueRender(WidgetRenderer):
     """
     Renderer for multi widgets: every part is a field in the same row.
+
+    A part is called by the label of its own field, by `labels`, or as the whole.
     """
 
     spans = None
+    labels = None
 
     def render(self, template_name, context, request=None):
-        root = ElementTree.SubElement(self.root, "div", {"class": "mf-parts"})
+        attrs = {"class": "mf-parts", "role": "group"}
+        if self.label:
+            attrs["aria-label"] = _plain_text(self.label)
+        root = ElementTree.SubElement(self.root, "div", attrs)
         parts = self.widget.widgets
         fields = getattr(self.field, "fields", None) or [self.field] * len(parts)
         sizes = _children_sizes(self.spans or [AUTO] * len(parts))
+        labels = self.labels or [None] * len(parts)
 
         for index, subcontext in enumerate(context["widget"]["subwidgets"]):
-            cell = ElementTree.SubElement(
-                root, "div", {"style": f"flex:{sizes[index]}"}
-            )
+            attrs = {"class": f"mf-desktop-{sizes[index]}"}
+            cell = ElementTree.SubElement(root, "div", attrs)
             renderer = WidgetRenderer.get_renderer(parts[index])(cell, self.bound_field)
             renderer.field, renderer.widget = fields[index], parts[index]
+            renderer.label = fields[index].label or labels[index] or self.label
             element = renderer.create_root({"widget": subcontext})
             if index > 0:  # one help text is enough
                 element.attrib.pop("help-text", None)
                 element.attrib.pop("error-text", None)
         return root
+
+
+class SplitDateTimeRenderer(MultiValueRender):
+    """
+    Renderer for a date and a time next to each other.
+    """
+
+    labels = [None, gettext_lazy("Time")]
 
 
 def append_options(root: ElementTree.Element, optgroups):
@@ -638,9 +656,12 @@ def append_options(root: ElementTree.Element, optgroups):
     return has_blank
 
 
-def _span_style(desktop: int, tablet: int, mobile: int):
-    """How many columns of a row the element takes, see `.mf-row`."""
-    return f"--desktop:{desktop};--tablet:{tablet};--mobile:{mobile}"
+def _span_class(desktop: int, tablet: int, mobile: int):
+    """
+    How many columns of a row the element takes, see `.mf-row`. Not a `style`, a
+    strict Content Security Policy forbids it.
+    """
+    return f"mf-desktop-{desktop} mf-tablet-{tablet} mf-mobile-{mobile}"
 
 
 def _append_title(root, text, tag, typescale="title-medium"):
@@ -650,22 +671,27 @@ def _append_title(root, text, tag, typescale="title-medium"):
 
 
 @contextmanager
-def _group(root, bound_field, context):
+def _group(renderer, context):
     """A caption, several tags, and a help or an error under them."""
-    attrs = {"class": "mf-group"}
-    if context["widget"]["attrs"].get("id"):
-        attrs["id"] = context["widget"]["attrs"]["id"]
-    group = ElementTree.SubElement(root, "fieldset", attrs)
-    _append_title(group, _plain_text(bound_field.label), "legend", "body-medium")
+    field = renderer.bound_field
+    group = ElementTree.SubElement(renderer.root, "fieldset", {"class": "mf-group"})
+    label = _plain_text(renderer.label)
+    if label and renderer.is_required():
+        label += " *"
+    _append_title(group, label, "legend", "body-medium")
 
     yield group
 
-    if bound_field.errors:
+    text = " ".join(field.errors) or _plain_text(field.help_text, is_html=True)
+    attrs = {"class": "mf-support"}
+    if field.errors:
         attrs = {"class": "mf-support mf-error", "role": "alert"}
-        ElementTree.SubElement(group, "p", attrs).text = " ".join(bound_field.errors)
-    elif bound_field.help_text:
-        text = _plain_text(bound_field.help_text, is_html=True)
-        ElementTree.SubElement(group, "p", {"class": "mf-support"}).text = text
+    if group_id := context["widget"]["attrs"].get("id"):
+        group.attrib["id"] = group_id
+        if text:
+            attrs["id"] = group.attrib["aria-describedby"] = f"{group_id}_text"
+    if text:
+        ElementTree.SubElement(group, "p", attrs).text = text
 
 
 class FormLayout:
@@ -678,7 +704,7 @@ class FormLayout:
         Append the messages that don't belong to one visible field.
         """
         if errors:
-            attrs = {"class": "mf-errors", "role": "alert"}
+            attrs = {"class": "mf-errors", "role": "alert", "tabindex": "-1"}
             wrapper = ElementTree.SubElement(root, "div", attrs)
             for error in errors:
                 ElementTree.SubElement(wrapper, "p").text = str(error)
@@ -905,7 +931,7 @@ class Row(LayoutNode):
         if self.id_:
             wrapper.attrib["id"] = self.id_
         for child, *sizes in zip(self.children, desktop, tablet, mobile):
-            attrs = {"style": _span_style(*sizes)}
+            attrs = {"class": _span_class(*sizes)}
             child.append(layout, form, ElementTree.SubElement(wrapper, "div", attrs))
 
 
@@ -1102,8 +1128,8 @@ class FormSet(Span):
 
         super().__init__(formset_field_name, **kwargs)
 
-    def card_style(self):
-        return _span_style(self.card_desktop, self.card_tablet, self.card_mobile)
+    def card_class(self):
+        return _span_class(self.card_desktop, self.card_tablet, self.card_mobile)
 
 
 class ValueLayout(FormLayout):
@@ -1239,6 +1265,7 @@ WIDGET_RENDERERS = {
     forms.TimeInput: TimeInputRenderer,
     forms.NumberInput: NumberInputRenderer,
     forms.MultiWidget: MultiValueRender,
+    forms.SplitDateTimeWidget: SplitDateTimeRenderer,
     widgets.JSONEditorWiget: JSONFieldRenderer,
     widgets.FormWidget: FormWidgetRenderer,
     widgets.FormSetWidget: FormSetWidgetRenderer,
@@ -1256,6 +1283,7 @@ try:
 
     class MoneyWidgetRenderer(MultiValueRender):
         spans = [AUTO, 3]
+        labels = [None, gettext_lazy("Currency")]
 
     WIDGET_RENDERERS[MoneyWidget] = MoneyWidgetRenderer
 except ImportError:

@@ -114,6 +114,7 @@ class BaseBulkActionView(
 
 @method_decorator(login_required, name="dispatch")
 class DeleteBulkActionView(BaseBulkActionView):
+    title = _("Delete")
     template_name = "material/views/delete_action.html"
     template_name_suffix = "_delete_action"
 

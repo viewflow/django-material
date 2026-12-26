@@ -23,6 +23,7 @@ from material.utils import has_object_perm, viewprop
 @method_decorator(login_required, name="dispatch")
 class DeleteModelView(generic.DeleteView):
     viewset = None
+    title = _("Delete")
 
     def has_delete_permission(self, request, obj=None):
         if self.viewset is not None:

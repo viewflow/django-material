@@ -16,6 +16,9 @@ msgstr ""
 msgid "AM or PM"
 msgstr "午前または午後"
 
+msgid "AM"
+msgstr "午前"
+
 msgid "Add item"
 msgstr "項目を追加"
 
@@ -33,6 +36,9 @@ msgstr "キャンセル"
 
 msgid "Choose all"
 msgstr "すべて選択"
+
+msgid "Choose file"
+msgstr "ファイルを選択"
 
 msgid "Choose selected"
 msgstr "選択した項目を追加"
@@ -70,6 +76,9 @@ msgstr "日時が許可された範囲外です"
 msgid "Decrease"
 msgstr "減らす"
 
+msgid "Download file"
+msgstr "ファイルをダウンロード"
+
 msgid "Drag files here"
 msgstr "ここにファイルをドラッグ"
 
@@ -78,6 +87,10 @@ msgstr "ドラッグハンドル"
 
 msgid "Empty"
 msgstr "空"
+
+#, python-format
+msgid "Example: %s"
+msgstr "例: %s"
 
 msgid "Expand"
 msgstr "展開"
@@ -90,6 +103,9 @@ msgstr "絞り込み…"
 
 msgid "Formatting"
 msgstr "書式設定"
+
+msgid "From"
+msgstr "下限"
 
 #, python-format
 msgid "Hour %s of 12"
@@ -129,6 +145,10 @@ msgstr "無効な時刻です"
 msgid "Invalid"
 msgstr "無効です"
 
+#, python-format
+msgid "Item %(index)s of %(count)s"
+msgstr "%(count)s 件中 %(index)s 件目"
+
 msgid "JSON editor"
 msgstr "JSON エディター"
 
@@ -138,8 +158,14 @@ msgstr "キー"
 msgid "Link URL"
 msgstr "リンクの URL"
 
+msgid "Loading"
+msgstr "読み込み中"
+
 msgid "Loading…"
 msgstr "読み込み中…"
+
+msgid "Main menu"
+msgstr "メインメニュー"
 
 #, python-format
 msgid "Minute %s of 60"
@@ -147,6 +173,12 @@ msgstr "60 分中 %s 分"
 
 msgid "Minute"
 msgstr "分"
+
+msgid "More fields"
+msgstr "その他の項目"
+
+msgid "More options"
+msgstr "その他のオプション"
 
 msgid "Move down"
 msgstr "下へ移動"
@@ -156,6 +188,9 @@ msgstr "項目を移動"
 
 msgid "Move up"
 msgstr "上へ移動"
+
+msgid "New notification"
+msgstr "新しい通知"
 
 msgid "Next month"
 msgstr "次の月"
@@ -175,6 +210,10 @@ msgstr "結果がありません"
 msgid "OK"
 msgstr "OK"
 
+#, python-format
+msgid "Only %s files are accepted"
+msgstr "次の種類のファイルのみ追加できます: %s"
+
 msgid "Open calendar"
 msgstr "カレンダーを開く"
 
@@ -186,6 +225,9 @@ msgstr "リストを開く"
 
 msgid "Open time picker"
 msgstr "時刻の選択を開く"
+
+msgid "PM"
+msgstr "午後"
 
 msgid "Page"
 msgstr "ページ"
@@ -201,6 +243,9 @@ msgstr "時刻を選ぶ"
 
 msgid "Please add a file"
 msgstr "ファイルを追加してください"
+
+msgid "Please check this box."
+msgstr "このチェックボックスをオンにしてください。"
 
 msgid "Please choose at least one option"
 msgstr "少なくとも 1 つ選んでください"
@@ -219,6 +264,9 @@ msgstr "選択してください"
 
 msgid "Please select at least one option"
 msgstr "少なくとも 1 つ選択してください"
+
+msgid "Please turn on this switch."
+msgstr "このスイッチをオンにしてください。"
 
 msgid "Previous month"
 msgstr "前の月"
@@ -244,6 +292,9 @@ msgstr "選択した項目を外す"
 msgid "Remove"
 msgstr "削除"
 
+msgid "Search"
+msgstr "検索"
+
 msgid "Select date"
 msgstr "日付を選択"
 
@@ -265,11 +316,21 @@ msgstr "時刻を選択"
 msgid "Select year"
 msgstr "年を選択"
 
+msgid "Show password"
+msgstr "パスワードを表示"
+
+#, python-format
+msgid "The file is too large, the limit is %s"
+msgstr "ファイルが大きすぎます。上限は %s です"
+
 msgid "Time not on allowed step"
 msgstr "指定できる間隔に合わない時刻です"
 
 msgid "Time outside allowed range"
 msgstr "時刻が許可された範囲外です"
+
+msgid "To"
+msgstr "上限"
 
 msgid "Toggle dial picker"
 msgstr "時計の表示に切り替え"
@@ -279,6 +340,16 @@ msgstr "グループの開閉"
 
 msgid "Toggle input picker"
 msgstr "入力に切り替え"
+
+msgid "Toggle menu"
+msgstr "メニューの表示切り替え"
+
+msgid "Toggle navigation"
+msgstr "ナビゲーションの表示切り替え"
+
+#, python-format
+msgid "Too many files, the limit is %s"
+msgstr "ファイルが多すぎます。上限は %s 件です"
 
 msgid "Type a command or search…"
 msgstr "コマンドまたは検索語を入力…"
@@ -296,6 +367,9 @@ msgstr "元に戻す"
 msgid "Upload failed"
 msgstr "アップロードに失敗しました"
 
+msgid "Uploaded"
+msgstr "アップロード済み"
+
 msgid "Value outside allowed range"
 msgstr "値が許可された範囲外です"
 
@@ -305,8 +379,14 @@ msgstr "値"
 msgid "browse"
 msgstr "参照"
 
+msgid "carousel"
+msgstr "カルーセル"
+
 msgid "root"
 msgstr "ルート"
+
+msgid "slide"
+msgstr "スライド"
 
 msgid "Bold"
 msgstr "太字"
@@ -334,6 +414,10 @@ msgstr "サーバーに接続できません"
 
 msgid "The file is not an image"
 msgstr "ファイルは画像ではありません"
+
+#, python-format
+msgid "%(count)s of %(total)s selected"
+msgstr "%(total)s 件中 %(count)s 件を選択中"
 
 msgid "January"
 msgstr "1月"

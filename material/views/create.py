@@ -30,6 +30,7 @@ class CreateModelView(
     layout = None
     form_widgets = None
 
+    title = _("New")
     template_name_suffix = "_create"
 
     def has_add_permission(self, request):

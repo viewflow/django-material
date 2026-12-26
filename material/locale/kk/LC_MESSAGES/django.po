@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-material\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 11:11+0500\n"
+"POT-Creation-Date: 2026-12-26 17:16+0500\n"
 "PO-Revision-Date: 2026-12-24 11:06+0000\n"
 "Language: kk\n"
 "MIME-Version: 1.0\n"
@@ -67,18 +67,6 @@ msgstr "Файлды оқу мүмкін болмады. Форматы дұры
 msgid "Imported %(count)d rows."
 msgstr "Импортталған жолдар саны: %(count)d."
 
-msgid "Choose a file"
-msgstr "Файлды таңдау"
-
-msgid "Clear"
-msgstr "Тазарту"
-
-msgid "Undo"
-msgstr "Болдырмау"
-
-msgid "Download"
-msgstr "Жүктеп алу"
-
 msgid "YYYY"
 msgstr "YYYY"
 
@@ -99,6 +87,12 @@ msgstr "AM/PM"
 
 msgid "Add"
 msgstr "Қосу"
+
+msgid "Time"
+msgstr "Уақыты"
+
+msgid "Currency"
+msgstr "Валюта"
 
 msgid "Bad Request"
 msgstr "Бұрыс сұрау"
@@ -153,14 +147,17 @@ msgstr "бірінші қадам"
 msgid "Loading…"
 msgstr "Жүктелуде…"
 
-msgid "Main menu"
-msgstr "Негізгі мәзір"
+msgid "Skip to main content"
+msgstr "Негізгі мазмұнға өту"
+
+msgid "Search"
+msgstr "Іздеу"
 
 msgid "Toggle navigation"
 msgstr "Мәзірді көрсету немесе жасыру"
 
-msgid "Search"
-msgstr "Іздеу"
+msgid "Clear"
+msgstr "Тазарту"
 
 msgid "Profile"
 msgstr "Профиль"
@@ -264,6 +261,9 @@ msgid "%(total)s item"
 msgid_plural "%(total)s items"
 msgstr[0] "%(total)s жазба"
 msgstr[1] "%(total)s жазба"
+
+msgid "On"
+msgstr "Қосулы"
 
 msgid "Nothing found"
 msgstr "Ештеңе табылмады"

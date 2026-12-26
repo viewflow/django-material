@@ -1,7 +1,7 @@
 {% extends request.resolver_match.app.base_template_name|default:'material/base_page.html' %}
 {% load i18n material %}
 
-{% block extrahead %}{{ block.super }}{{ form.media }}{% endblock %}
+{% block extrahead %}{{ block.super }}{% if form %}{% csp_nonce_attr form.media %}{% endif %}{% endblock %}
 
 {% block page-icon %}{% if viewset.icon %}<span class="mf-icon">{{ viewset.icon }}</span>{% endif %}{% endblock %}
 

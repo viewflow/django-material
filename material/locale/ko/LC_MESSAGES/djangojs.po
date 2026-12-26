@@ -16,6 +16,9 @@ msgstr ""
 msgid "AM or PM"
 msgstr "오전 또는 오후"
 
+msgid "AM"
+msgstr "오전"
+
 msgid "Add item"
 msgstr "항목 추가"
 
@@ -33,6 +36,9 @@ msgstr "취소"
 
 msgid "Choose all"
 msgstr "모두 선택"
+
+msgid "Choose file"
+msgstr "파일 선택"
 
 msgid "Choose selected"
 msgstr "선택 항목 추가"
@@ -70,6 +76,9 @@ msgstr "허용 범위를 벗어난 날짜와 시간입니다"
 msgid "Decrease"
 msgstr "감소"
 
+msgid "Download file"
+msgstr "파일 다운로드"
+
 msgid "Drag files here"
 msgstr "파일을 여기로 끌어오세요"
 
@@ -78,6 +87,10 @@ msgstr "드래그 핸들"
 
 msgid "Empty"
 msgstr "비어 있음"
+
+#, python-format
+msgid "Example: %s"
+msgstr "예: %s"
 
 msgid "Expand"
 msgstr "펼치기"
@@ -90,6 +103,9 @@ msgstr "필터…"
 
 msgid "Formatting"
 msgstr "서식"
+
+msgid "From"
+msgstr "최소"
 
 #, python-format
 msgid "Hour %s of 12"
@@ -129,6 +145,10 @@ msgstr "잘못된 시간입니다"
 msgid "Invalid"
 msgstr "잘못된 값입니다"
 
+#, python-format
+msgid "Item %(index)s of %(count)s"
+msgstr "%(count)s개 중 %(index)s번째 항목"
+
 msgid "JSON editor"
 msgstr "JSON 편집기"
 
@@ -138,8 +158,14 @@ msgstr "키"
 msgid "Link URL"
 msgstr "링크 URL"
 
+msgid "Loading"
+msgstr "불러오는 중"
+
 msgid "Loading…"
 msgstr "불러오는 중…"
+
+msgid "Main menu"
+msgstr "주 메뉴"
 
 #, python-format
 msgid "Minute %s of 60"
@@ -147,6 +173,12 @@ msgstr "60분 중 %s분"
 
 msgid "Minute"
 msgstr "분"
+
+msgid "More fields"
+msgstr "필드 더 보기"
+
+msgid "More options"
+msgstr "옵션 더 보기"
 
 msgid "Move down"
 msgstr "아래로 이동"
@@ -156,6 +188,9 @@ msgstr "항목 이동"
 
 msgid "Move up"
 msgstr "위로 이동"
+
+msgid "New notification"
+msgstr "새 알림"
 
 msgid "Next month"
 msgstr "다음 달"
@@ -175,6 +210,10 @@ msgstr "결과 없음"
 msgid "OK"
 msgstr "확인"
 
+#, python-format
+msgid "Only %s files are accepted"
+msgstr "다음 유형의 파일만 추가할 수 있습니다: %s"
+
 msgid "Open calendar"
 msgstr "달력 열기"
 
@@ -186,6 +225,9 @@ msgstr "목록 열기"
 
 msgid "Open time picker"
 msgstr "시간 선택기 열기"
+
+msgid "PM"
+msgstr "오후"
 
 msgid "Page"
 msgstr "페이지"
@@ -201,6 +243,9 @@ msgstr "시간 선택"
 
 msgid "Please add a file"
 msgstr "파일을 추가하세요"
+
+msgid "Please check this box."
+msgstr "이 확인란을 선택하세요."
 
 msgid "Please choose at least one option"
 msgstr "하나 이상 선택하세요"
@@ -219,6 +264,9 @@ msgstr "항목을 선택하세요"
 
 msgid "Please select at least one option"
 msgstr "하나 이상 선택하세요"
+
+msgid "Please turn on this switch."
+msgstr "이 스위치를 켜세요."
 
 msgid "Previous month"
 msgstr "이전 달"
@@ -244,6 +292,9 @@ msgstr "선택 항목 제거"
 msgid "Remove"
 msgstr "제거"
 
+msgid "Search"
+msgstr "검색"
+
 msgid "Select date"
 msgstr "날짜 선택"
 
@@ -265,11 +316,21 @@ msgstr "시간 선택"
 msgid "Select year"
 msgstr "연도 선택"
 
+msgid "Show password"
+msgstr "비밀번호 표시"
+
+#, python-format
+msgid "The file is too large, the limit is %s"
+msgstr "파일이 너무 큽니다. 최대 %s입니다"
+
 msgid "Time not on allowed step"
 msgstr "허용된 간격에 맞지 않는 시간입니다"
 
 msgid "Time outside allowed range"
 msgstr "허용 범위를 벗어난 시간입니다"
+
+msgid "To"
+msgstr "최대"
 
 msgid "Toggle dial picker"
 msgstr "시계로 전환"
@@ -279,6 +340,16 @@ msgstr "그룹 펼치기/접기"
 
 msgid "Toggle input picker"
 msgstr "직접 입력으로 전환"
+
+msgid "Toggle menu"
+msgstr "메뉴 표시 전환"
+
+msgid "Toggle navigation"
+msgstr "내비게이션 표시 전환"
+
+#, python-format
+msgid "Too many files, the limit is %s"
+msgstr "파일이 너무 많습니다. 최대 %s개입니다"
 
 msgid "Type a command or search…"
 msgstr "명령 또는 검색어 입력…"
@@ -296,6 +367,9 @@ msgstr "실행 취소"
 msgid "Upload failed"
 msgstr "업로드 실패"
 
+msgid "Uploaded"
+msgstr "업로드됨"
+
 msgid "Value outside allowed range"
 msgstr "허용 범위를 벗어난 값입니다"
 
@@ -305,8 +379,14 @@ msgstr "값"
 msgid "browse"
 msgstr "찾아보기"
 
+msgid "carousel"
+msgstr "캐러셀"
+
 msgid "root"
 msgstr "루트"
+
+msgid "slide"
+msgstr "슬라이드"
 
 msgid "Bold"
 msgstr "굵게"
@@ -334,6 +414,10 @@ msgstr "서버에 연결할 수 없습니다"
 
 msgid "The file is not an image"
 msgstr "파일이 이미지가 아닙니다"
+
+#, python-format
+msgid "%(count)s of %(total)s selected"
+msgstr "%(total)s개 중 %(count)s개 선택됨"
 
 msgid "January"
 msgstr "1월"

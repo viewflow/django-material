@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-material\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 11:11+0500\n"
+"POT-Creation-Date: 2026-12-26 17:16+0500\n"
 "PO-Revision-Date: 2026-12-24 11:06+0000\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -70,18 +70,6 @@ msgstr "Не удалось прочитать файл. Формат выбра
 msgid "Imported %(count)d rows."
 msgstr "Импортировано строк: %(count)d."
 
-msgid "Choose a file"
-msgstr "Выбрать файл"
-
-msgid "Clear"
-msgstr "Очистить"
-
-msgid "Undo"
-msgstr "Отменить"
-
-msgid "Download"
-msgstr "Скачать"
-
 msgid "YYYY"
 msgstr "ГГГГ"
 
@@ -102,6 +90,12 @@ msgstr "AM/PM"
 
 msgid "Add"
 msgstr "Добавить"
+
+msgid "Time"
+msgstr "Время"
+
+msgid "Currency"
+msgstr "Валюта"
 
 msgid "Bad Request"
 msgstr "Плохой запрос"
@@ -156,14 +150,17 @@ msgstr "первый шаг"
 msgid "Loading…"
 msgstr "Загрузка…"
 
-msgid "Main menu"
-msgstr "Главное меню"
+msgid "Skip to main content"
+msgstr "Перейти к основному содержимому"
+
+msgid "Search"
+msgstr "Поиск"
 
 msgid "Toggle navigation"
 msgstr "Показать или скрыть меню"
 
-msgid "Search"
-msgstr "Поиск"
+msgid "Clear"
+msgstr "Очистить"
 
 msgid "Profile"
 msgstr "Профиль"
@@ -271,6 +268,9 @@ msgstr[0] "%(total)s запись"
 msgstr[1] "%(total)s записи"
 msgstr[2] "%(total)s записей"
 msgstr[3] "%(total)s записи"
+
+msgid "On"
+msgstr "Включён"
 
 msgid "Nothing found"
 msgstr "Ничего не найдено"

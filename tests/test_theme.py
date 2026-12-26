@@ -48,8 +48,9 @@ class Test(SimpleTestCase):
             "error": ERROR,
         }
         css = THEME_CSS.read_text()
-        for tone, selector in enumerate((":root,.light", ".dark"), 1):
-            rules = css[css.index(selector + "{") :].split("}")[0]
+        themes = ":root,.light .dark .light-high-contrast .dark-high-contrast".split()
+        for tone, selector in enumerate(themes, 1):
+            rules = css[css.index(selector + "{--md") :].split("}")[0]
             expected = dict(re.findall(r"--md-sys-color-([\w-]+):(#\w+)", rules))
             self.assertEqual(set(ROLES), set(expected))
 
@@ -57,9 +58,13 @@ class Test(SimpleTestCase):
                 with self.subTest(selector=selector, role=role):
                     if len(value) == 4:
                         value = "#" + "".join(c * 2 for c in value[1:])
-                    self.assertEqual(
-                        _color(*palettes[ROLES[role][0]], ROLES[role][tone]), value
+                    color = _color(*palettes[ROLES[role][0]], ROLES[role][tone])
+                    far = max(
+                        abs(int(color[i : i + 2], 16) - int(value[i : i + 2], 16))
+                        for i in (1, 3, 5)
                     )
+                    # With more contrast Google's tones aren't whole numbers
+                    self.assertLessEqual(far, 2 if tone > 2 else 0, (color, value))
 
     def test_exact_color_of_the_brand(self):
         for color in ("#0b4f9e", "#00703c", "#8c1d40", "#37474f"):
@@ -70,8 +75,16 @@ class Test(SimpleTestCase):
                 self.assertEqual(brand_colors(color)[0]["brand"], color)
 
     def test_text_is_readable(self):
+        self.check_contrast(4.5, high_contrast=False)
+
+    def test_more_contrast_on_request(self):
+        self.check_contrast(7, high_contrast=True)
+
+    def check_contrast(self, enough, high_contrast):
         for color in BRANDS:
-            for scheme in color_scheme(color, tertiary=color):
+            for scheme in color_scheme(
+                color, tertiary=color, high_contrast=high_contrast
+            ):
                 names = ("primary", "secondary", "tertiary", "error")
                 pairs = [(f"on-{name}", name) for name in names]
                 pairs += [
@@ -83,13 +96,13 @@ class Test(SimpleTestCase):
                 for text, background in pairs:
                     with self.subTest(color=color, text=text, background=background):
                         self.assertGreaterEqual(
-                            contrast(scheme[text], scheme[background]), 4.5
+                            contrast(scheme[text], scheme[background]), enough
                         )
-            for area in brand_colors(color):
+            for area in brand_colors(color, high_contrast):
                 for end in ("brand", "brand-deep"):
                     with self.subTest(color=color, area=area, end=end):
                         self.assertGreaterEqual(
-                            contrast(area["on-brand"], area[end]), 4.5
+                            contrast(area["on-brand"], area[end]), enough
                         )
 
     def test_dark_brand_is_visible_on_a_dark_page(self):

@@ -170,3 +170,7 @@ material-button.demo-brand-button { display: none; }
 
   .demo-colors label:has(:checked) { outline: 2px solid; }
 }
+
+@media print {
+  .demo-brand { display: none; }
+}

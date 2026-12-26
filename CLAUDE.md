@@ -47,6 +47,21 @@ Use `uv` for Python packages.
   `<body>`, its styles are at the end of `django-material.css`. The page takes
   the logo and the colours from `branding`, not from `site`
 
+## Accessibility and security
+
+WCAG 2.2 AA and a strict Content Security Policy, and nobody who uses the package
+has to write code for it. The rules are in `docs/accessibility.md` of `../material`.
+
+- No inline `<style>`, `<script>`, `style=""` or `onclick`. A `<script>` or a
+  `<link>` in a base template has `{% csp_nonce_attr %}`
+- Every control has a name. The parts of one field have different ones, see
+  `labels` in `renderers.py`. So do the pages: one `<h1>` and an own `<title>`
+- After a change of the page the focus goes somewhere sensible, see `focusFirst` in
+  `django-material.js`. A message that matters stays until the user closes it
+- Not by colour alone. What only a background shows needs a transparent `outline`
+  for the high contrast mode, and what belongs to the screen is hidden in
+  `@media print`
+
 ## Files that come from elsewhere
 
 - From `../material`: `cdn/material.min.js`, `css/material.css` and
@@ -55,6 +70,7 @@ Use `uv` for Python packages.
   `../material` run `npm run build` in it, copy the three files over and commit
   them here too. Never edit the copies
 - `js/htmx.min.js` is htmx 4.0.2, `dist/htmx.min.js` of npm `htmx.org`
+- After an update put the version and the license into `THIRD_PARTY_LICENSES.md`
 
 ## Translations
 

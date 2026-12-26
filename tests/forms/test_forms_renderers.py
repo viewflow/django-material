@@ -1,6 +1,8 @@
+import re
+
 from django import forms
 from django.test import TestCase
-from material.forms import Form, FormField
+from material.forms import Form, FormField, FormSetField
 from material.forms.renderers import AUTO, FormLayout, WidgetRenderer, _children_sizes
 
 USERNAME_ERROR = (
@@ -115,7 +117,7 @@ class Test(TestCase):
         self.assertHTMLEqual(
             content,
             '<div class="mf-form">'
-            '<div class="mf-errors" role="alert"><p>Form error</p></div>'
+            '<div class="mf-errors" role="alert" tabindex="-1"><p>Form error</p></div>'
             '<div hidden="hidden">'
             '<input type="hidden" id="id_promocode" name="promocode"></div>'
             + USERNAME_ERROR
@@ -127,10 +129,66 @@ class Test(TestCase):
         content = renderer.render(TestForm(data={"promocode": "invalid"}))
         self.assertHTMLEqual(
             content,
-            '<div class="mf-form"><div class="mf-errors" role="alert">'
+            '<div class="mf-form"><div class="mf-errors" role="alert" tabindex="-1">'
             "<p>Form error</p><p>Promocode must be empty</p></div>"
             '<div hidden="hidden"><input type="hidden" id="id_promocode"'
             ' name="promocode" value="invalid"></div>' + USERNAME_ERROR + "</div>",
+        )
+
+    def test_group_names_its_choices(self):
+        class ToppingForm(forms.Form):
+            toppings = forms.MultipleChoiceField(
+                choices=[("ham", "Ham")],
+                help_text="One at least",
+                widget=forms.CheckboxSelectMultiple,
+            )
+
+        group = re.compile(
+            r'<fieldset class="mf-group" id="id_toppings"'
+            r' aria-describedby="id_toppings_text">\s*<legend[^>]*>Toppings \*</legend>'
+            r'.*<p class="mf-support( mf-error)?"[^>]* id="id_toppings_text">([^<]*)</p>',
+            re.DOTALL,
+        )
+        content = FormLayout().render(ToppingForm())
+        self.assertEqual(group.search(content).groups(), (None, "One at least"))
+        content = FormLayout().render(ToppingForm(data={}))
+        self.assertEqual(
+            group.search(content).groups(), (" mf-error", "This field is required.")
+        )
+
+    def test_parts_of_a_field_have_different_names(self):
+        class PriceWidget(forms.MultiWidget):
+            def decompress(self, value):
+                return [None, None]
+
+        class TripForm(forms.Form):
+            departure = forms.SplitDateTimeField()
+            price = forms.MultiValueField(
+                fields=[forms.CharField(label="From"), forms.CharField()],
+                widget=PriceWidget([forms.TextInput, forms.TextInput]),
+            )
+
+        content = FormLayout().render(TripForm())
+        self.assertEqual(
+            re.findall(r' (aria-label|label)="([^"]*)"', content),
+            [
+                ("aria-label", "Departure"),
+                ("label", "Departure"),
+                ("label", "Time"),
+                ("aria-label", "Price"),
+                ("label", "From"),
+                ("label", "Price"),
+            ],
+        )
+
+    def test_forms_of_a_formset_have_different_names(self):
+        class OrderForm(Form):
+            items = FormSetField(formset_class=forms.formset_factory(TestForm, extra=2))
+
+        content = FormLayout().render(OrderForm())
+        self.assertEqual(
+            re.findall(r'role="group" aria-label="([^"]*)"', content),
+            ["Items 1", "Items 2", "Items"],
         )
 
 

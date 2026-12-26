@@ -4,10 +4,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{% if view.object.pk %}{{ view.object }} - {% elif viewset.title %}{{ viewset.title }} - {% endif %}{% firstof branding.title site.title 'Django Material' %}{% endblock %}</title>
+  <title>{% block title %}{% firstof title view.title as page_title %}{% if page_title %}{{ page_title }} - {% endif %}{% if view.object.pk %}{{ view.object }} - {% elif viewset.title %}{{ viewset.title }} - {% endif %}{% firstof branding.title site.title 'Django Material' %}{% endblock %}</title>
   {% block favicon %}<link rel="icon" href="{% static branding.logo|default:'material/img/favicon.png' %}">{% endblock %}
   {% block css %}{% include 'material/includes/css.html' %}{% endblock css %}
-  {% block theme %}{% if branding.theme_css %}<style data-track>{{ branding.theme_css }}</style>{% endif %}{% endblock theme %}
+  {% block theme %}{% if branding.theme_css %}<meta name="mf-colors" content="{{ branding.theme_css }}" data-track>{% endif %}{% endblock theme %}
   {% block js %}{% include 'material/includes/js.html' %}{% endblock js %}
   {% block extrahead %}{% endblock %}
 </head>

@@ -1,8 +1,6 @@
 {% extends "material/base_page.html" %}{% load static %}
 
-{% block css %}{{ block.super }}<link rel="stylesheet" href="{% static 'branding/panel.css' %}" data-track>{% endblock %}
-
-{% block js %}{{ block.super }}<script src="{% static 'branding/panel.js' %}" data-track defer></script>{% endblock %}
+{% block js %}{{ block.super }}<script src="{% static 'branding/panel.js' %}" data-track defer {% csp_nonce_attr %}></script>{% endblock %}
 
 {% block page-menu-user %}
   <material-button class="demo-brand-button" variant="text" icon="palette" data-brand-panel>Branding</material-button>

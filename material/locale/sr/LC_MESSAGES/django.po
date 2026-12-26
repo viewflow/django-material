@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-material\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 11:11+0500\n"
+"POT-Creation-Date: 2026-12-26 17:16+0500\n"
 "PO-Revision-Date: 2026-12-24 11:06+0000\n"
 "Language: sr\n"
 "MIME-Version: 1.0\n"
@@ -69,18 +69,6 @@ msgstr "Датотека се не може прочитати. Да ли је �
 msgid "Imported %(count)d rows."
 msgstr "Увезено редова: %(count)d."
 
-msgid "Choose a file"
-msgstr "Изабери датотеку"
-
-msgid "Clear"
-msgstr "Очисти"
-
-msgid "Undo"
-msgstr "Опозови"
-
-msgid "Download"
-msgstr "Преузми"
-
 msgid "YYYY"
 msgstr "ГГГГ"
 
@@ -101,6 +89,12 @@ msgstr "AM/PM"
 
 msgid "Add"
 msgstr "Додај"
+
+msgid "Time"
+msgstr "Време"
+
+msgid "Currency"
+msgstr "Валута"
 
 msgid "Bad Request"
 msgstr "Лош захтев"
@@ -155,14 +149,17 @@ msgstr "први корак"
 msgid "Loading…"
 msgstr "Учитавање…"
 
-msgid "Main menu"
-msgstr "Главни мени"
+msgid "Skip to main content"
+msgstr "Пређи на главни садржај"
+
+msgid "Search"
+msgstr "Претрага"
 
 msgid "Toggle navigation"
 msgstr "Прикажи или сакриј навигацију"
 
-msgid "Search"
-msgstr "Претрага"
+msgid "Clear"
+msgstr "Очисти"
 
 msgid "Profile"
 msgstr "Профил"
@@ -270,6 +267,9 @@ msgid_plural "%(total)s items"
 msgstr[0] "%(total)s ставка"
 msgstr[1] "%(total)s ставке"
 msgstr[2] "%(total)s ставки"
+
+msgid "On"
+msgstr "Укључен"
 
 msgid "Nothing found"
 msgstr "Ништа није пронађено"

@@ -7,8 +7,8 @@
     <material-textfield name="title" label="Title" value="{{ branding.title }}"></material-textfield>
     <fieldset class="demo-colors">
       <legend>Colour</legend>
-      {% for colors, name in branding.presets.items %}<input type="radio" name="colors" value="{{ colors }}" title="{{ name }}" aria-label="{{ name }}" style="background: linear-gradient(90deg, {{ colors|slice:':7'|default:'#415f91' }} 50%, {{ colors|slice:'-7:'|default:'#415f91' }} 50%)"{% if colors == branding.colors %} checked{% endif %}>
-      {% endfor %}{% with own=branding.own_color %}<label{% if own %} style="--own: {{ own }}"{% endif %}>
+      {% for colors, name in branding.presets.items %}<input type="radio" name="colors" value="{{ colors }}" title="{{ name }}" aria-label="{{ name }}"{% if colors == branding.colors %} checked{% endif %}>
+      {% endfor %}{% with own=branding.own_color %}<label>
         <input type="color"{% if own %} name="own"{% endif %} value="{{ own|default:branding.primary_color|default:'#415f91' }}">
         <input type="radio" name="colors" value="{{ own|default:'' }}" hidden{% if own == branding.colors %} checked{% endif %}>
         Your own <span class="material-symbols-outlined" aria-hidden="true">edit</span>
