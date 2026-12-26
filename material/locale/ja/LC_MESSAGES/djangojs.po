@@ -67,6 +67,9 @@ msgstr "折りたたむ"
 msgid "Command palette"
 msgstr "コマンドパレット"
 
+msgid "Completed"
+msgstr "完了"
+
 msgid "Date outside allowed range"
 msgstr "日付が許可された範囲外です"
 
@@ -87,6 +90,9 @@ msgstr "ドラッグハンドル"
 
 msgid "Empty"
 msgstr "空"
+
+msgid "Error"
+msgstr "エラー"
 
 #, python-format
 msgid "Example: %s"
@@ -186,8 +192,17 @@ msgstr "下へ移動"
 msgid "Move items"
 msgstr "項目を移動"
 
+msgid "Move left"
+msgstr "左へ移動"
+
+msgid "Move right"
+msgstr "右へ移動"
+
 msgid "Move up"
 msgstr "上へ移動"
+
+msgid "Narrower"
+msgstr "幅を狭く"
 
 msgid "New notification"
 msgstr "新しい通知"
@@ -292,6 +307,10 @@ msgstr "選択した項目を外す"
 msgid "Remove"
 msgstr "削除"
 
+#, python-format
+msgid "Results: %s"
+msgstr "検索結果: %s"
+
 msgid "Search"
 msgstr "検索"
 
@@ -375,6 +394,9 @@ msgstr "値が許可された範囲外です"
 
 msgid "Value"
 msgstr "値"
+
+msgid "Wider"
+msgstr "幅を広く"
 
 msgid "browse"
 msgstr "参照"

@@ -68,6 +68,9 @@ msgstr "Скупи"
 msgid "Command palette"
 msgstr "Палета команди"
 
+msgid "Completed"
+msgstr "Завршено"
+
 msgid "Date outside allowed range"
 msgstr "Датум је ван дозвољеног опсега"
 
@@ -88,6 +91,9 @@ msgstr "Ручица за превлачење"
 
 msgid "Empty"
 msgstr "Празно"
+
+msgid "Error"
+msgstr "Грешка"
 
 #, python-format
 msgid "Example: %s"
@@ -187,8 +193,17 @@ msgstr "Помери надоле"
 msgid "Move items"
 msgstr "Помери ставке"
 
+msgid "Move left"
+msgstr "Помери налево"
+
+msgid "Move right"
+msgstr "Помери надесно"
+
 msgid "Move up"
 msgstr "Помери нагоре"
+
+msgid "Narrower"
+msgstr "Сузи"
 
 msgid "New notification"
 msgstr "Ново обавештење"
@@ -293,6 +308,10 @@ msgstr "Уклони означене"
 msgid "Remove"
 msgstr "Уклони"
 
+#, python-format
+msgid "Results: %s"
+msgstr "Резултати: %s"
+
 msgid "Search"
 msgstr "Претрага"
 
@@ -376,6 +395,9 @@ msgstr "Вредност је ван дозвољеног опсега"
 
 msgid "Value"
 msgstr "Вредност"
+
+msgid "Wider"
+msgstr "Прошири"
 
 msgid "browse"
 msgstr "изабери"

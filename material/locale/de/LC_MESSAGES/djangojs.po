@@ -67,6 +67,9 @@ msgstr "Einklappen"
 msgid "Command palette"
 msgstr "Befehlspalette"
 
+msgid "Completed"
+msgstr "Abgeschlossen"
+
 msgid "Date outside allowed range"
 msgstr "Datum außerhalb des zulässigen Bereichs"
 
@@ -87,6 +90,9 @@ msgstr "Ziehgriff"
 
 msgid "Empty"
 msgstr "Leer"
+
+msgid "Error"
+msgstr "Fehler"
 
 #, python-format
 msgid "Example: %s"
@@ -186,8 +192,17 @@ msgstr "Nach unten"
 msgid "Move items"
 msgstr "Elemente verschieben"
 
+msgid "Move left"
+msgstr "Nach links"
+
+msgid "Move right"
+msgstr "Nach rechts"
+
 msgid "Move up"
 msgstr "Nach oben"
+
+msgid "Narrower"
+msgstr "Schmaler"
 
 msgid "New notification"
 msgstr "Neue Benachrichtigung"
@@ -292,6 +307,10 @@ msgstr "Markierte entfernen"
 msgid "Remove"
 msgstr "Entfernen"
 
+#, python-format
+msgid "Results: %s"
+msgstr "Ergebnisse: %s"
+
 msgid "Search"
 msgstr "Suchen"
 
@@ -375,6 +394,9 @@ msgstr "Wert außerhalb des zulässigen Bereichs"
 
 msgid "Value"
 msgstr "Wert"
+
+msgid "Wider"
+msgstr "Breiter"
 
 msgid "browse"
 msgstr "durchsuchen"

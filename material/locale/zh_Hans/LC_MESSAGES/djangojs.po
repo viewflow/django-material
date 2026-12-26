@@ -67,6 +67,9 @@ msgstr "收起"
 msgid "Command palette"
 msgstr "命令面板"
 
+msgid "Completed"
+msgstr "已完成"
+
 msgid "Date outside allowed range"
 msgstr "日期超出允许范围"
 
@@ -87,6 +90,9 @@ msgstr "拖动手柄"
 
 msgid "Empty"
 msgstr "空"
+
+msgid "Error"
+msgstr "错误"
 
 #, python-format
 msgid "Example: %s"
@@ -186,8 +192,17 @@ msgstr "下移"
 msgid "Move items"
 msgstr "移动项目"
 
+msgid "Move left"
+msgstr "左移"
+
+msgid "Move right"
+msgstr "右移"
+
 msgid "Move up"
 msgstr "上移"
+
+msgid "Narrower"
+msgstr "变窄"
 
 msgid "New notification"
 msgstr "新通知"
@@ -292,6 +307,10 @@ msgstr "移除选中项"
 msgid "Remove"
 msgstr "移除"
 
+#, python-format
+msgid "Results: %s"
+msgstr "结果：%s"
+
 msgid "Search"
 msgstr "搜索"
 
@@ -375,6 +394,9 @@ msgstr "值超出允许范围"
 
 msgid "Value"
 msgstr "值"
+
+msgid "Wider"
+msgstr "变宽"
 
 msgid "browse"
 msgstr "浏览"

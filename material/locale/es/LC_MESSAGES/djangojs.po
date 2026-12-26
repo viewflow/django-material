@@ -67,6 +67,9 @@ msgstr "Contraer"
 msgid "Command palette"
 msgstr "Paleta de comandos"
 
+msgid "Completed"
+msgstr "Completado"
+
 msgid "Date outside allowed range"
 msgstr "Fecha fuera del intervalo permitido"
 
@@ -87,6 +90,9 @@ msgstr "Control de arrastre"
 
 msgid "Empty"
 msgstr "Vacío"
+
+msgid "Error"
+msgstr "Error"
 
 #, python-format
 msgid "Example: %s"
@@ -186,8 +192,17 @@ msgstr "Mover abajo"
 msgid "Move items"
 msgstr "Mover elementos"
 
+msgid "Move left"
+msgstr "Mover a la izquierda"
+
+msgid "Move right"
+msgstr "Mover a la derecha"
+
 msgid "Move up"
 msgstr "Mover arriba"
+
+msgid "Narrower"
+msgstr "Más estrecha"
 
 msgid "New notification"
 msgstr "Nueva notificación"
@@ -292,6 +307,10 @@ msgstr "Quitar los seleccionados"
 msgid "Remove"
 msgstr "Quitar"
 
+#, python-format
+msgid "Results: %s"
+msgstr "Resultados: %s"
+
 msgid "Search"
 msgstr "Buscar"
 
@@ -375,6 +394,9 @@ msgstr "Valor fuera del intervalo permitido"
 
 msgid "Value"
 msgstr "Valor"
+
+msgid "Wider"
+msgstr "Más ancha"
 
 msgid "browse"
 msgstr "examinar"

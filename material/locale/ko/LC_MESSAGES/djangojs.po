@@ -67,6 +67,9 @@ msgstr "접기"
 msgid "Command palette"
 msgstr "명령 팔레트"
 
+msgid "Completed"
+msgstr "완료됨"
+
 msgid "Date outside allowed range"
 msgstr "허용 범위를 벗어난 날짜입니다"
 
@@ -87,6 +90,9 @@ msgstr "드래그 핸들"
 
 msgid "Empty"
 msgstr "비어 있음"
+
+msgid "Error"
+msgstr "오류"
 
 #, python-format
 msgid "Example: %s"
@@ -186,8 +192,17 @@ msgstr "아래로 이동"
 msgid "Move items"
 msgstr "항목 이동"
 
+msgid "Move left"
+msgstr "왼쪽으로 이동"
+
+msgid "Move right"
+msgstr "오른쪽으로 이동"
+
 msgid "Move up"
 msgstr "위로 이동"
+
+msgid "Narrower"
+msgstr "너비 줄이기"
 
 msgid "New notification"
 msgstr "새 알림"
@@ -292,6 +307,10 @@ msgstr "선택 항목 제거"
 msgid "Remove"
 msgstr "제거"
 
+#, python-format
+msgid "Results: %s"
+msgstr "결과: %s"
+
 msgid "Search"
 msgstr "검색"
 
@@ -375,6 +394,9 @@ msgstr "허용 범위를 벗어난 값입니다"
 
 msgid "Value"
 msgstr "값"
+
+msgid "Wider"
+msgstr "너비 늘리기"
 
 msgid "browse"
 msgstr "찾아보기"

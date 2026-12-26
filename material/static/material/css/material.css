@@ -352,17 +352,30 @@ material-data-table[reorderable] thead th {
   touch-action: pan-y;
 }
 
+/* Room for the grip, a target of at least 24px (WCAG 2.5.8). The numbers stay
+   under their header. */
+material-data-table:is([resizable], [reorderable]) :is(thead th:not(.cell-select), .numeric) {
+  padding-inline-end: max(1.5rem, 24px);
+}
+
 /* Fully inside its th — an overhang into the next th would lose the hit-test
    under a pinned neighbour's stacking context. */
-material-data-table .col-resize {
+material-data-table thead .col-resize {
+  --md-focus-ring-offset: -3px;
   position: absolute;
   inset-block: 0;
   inset-inline-end: 0;
-  width: 0.75rem;
+  width: max(1.5rem, 24px);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  z-index: 2;
+}
+
+material-data-table[resizable] thead .col-resize {
   cursor: col-resize;
   touch-action: none;
-  user-select: none;
-  z-index: 2;
 }
 
 material-data-table .col-resize::before {
@@ -377,9 +390,25 @@ material-data-table .col-resize::before {
   transition: opacity var(--md-motion-effects);
 }
 
-material-data-table .col-resize:hover::before,
-material-data-table .col-resize.active::before {
+material-data-table .col-resize:is(:hover, :focus-visible, .active)::before {
   opacity: 1;
+}
+
+/* A finger can't look for it. */
+@media (hover: none) {
+  material-data-table .col-resize::before { opacity: 1; }
+}
+
+material-data-table .col-resize:focus-visible {
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
+  border-radius: 0.5rem;
+}
+
+/* It isn't the button that sorts. */
+material-data-table thead th > .col-resize::after {
+  content: none;
 }
 
 material-data-table th.drag-col {

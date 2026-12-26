@@ -67,6 +67,9 @@ msgstr "Жию"
 msgid "Command palette"
 msgstr "Пәрмендер тақтасы"
 
+msgid "Completed"
+msgstr "Аяқталды"
+
 msgid "Date outside allowed range"
 msgstr "Күн рұқсат етілген аралықтан тыс"
 
@@ -87,6 +90,9 @@ msgstr "Сүйреу тұтқасы"
 
 msgid "Empty"
 msgstr "Бос"
+
+msgid "Error"
+msgstr "Қате"
 
 #, python-format
 msgid "Example: %s"
@@ -186,8 +192,17 @@ msgstr "Төмен жылжыту"
 msgid "Move items"
 msgstr "Элементтерді жылжыту"
 
+msgid "Move left"
+msgstr "Солға жылжыту"
+
+msgid "Move right"
+msgstr "Оңға жылжыту"
+
 msgid "Move up"
 msgstr "Жоғары жылжыту"
+
+msgid "Narrower"
+msgstr "Тарылту"
 
 msgid "New notification"
 msgstr "Жаңа хабарландыру"
@@ -292,6 +307,10 @@ msgstr "Белгіленгендерді алып тастау"
 msgid "Remove"
 msgstr "Алып тастау"
 
+#, python-format
+msgid "Results: %s"
+msgstr "Нәтижелер: %s"
+
 msgid "Search"
 msgstr "Іздеу"
 
@@ -375,6 +394,9 @@ msgstr "Мән рұқсат етілген аралықтан тыс"
 
 msgid "Value"
 msgstr "Мән"
+
+msgid "Wider"
+msgstr "Кеңейту"
 
 msgid "browse"
 msgstr "шолу"

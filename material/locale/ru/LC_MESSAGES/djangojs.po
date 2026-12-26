@@ -69,6 +69,9 @@ msgstr "Свернуть"
 msgid "Command palette"
 msgstr "Палитра команд"
 
+msgid "Completed"
+msgstr "Выполнено"
+
 msgid "Date outside allowed range"
 msgstr "Дата вне допустимого диапазона"
 
@@ -89,6 +92,9 @@ msgstr "Маркер перетаскивания"
 
 msgid "Empty"
 msgstr "Пусто"
+
+msgid "Error"
+msgstr "Ошибка"
 
 #, python-format
 msgid "Example: %s"
@@ -188,8 +194,17 @@ msgstr "Вниз"
 msgid "Move items"
 msgstr "Переместить элементы"
 
+msgid "Move left"
+msgstr "Влево"
+
+msgid "Move right"
+msgstr "Вправо"
+
 msgid "Move up"
 msgstr "Вверх"
+
+msgid "Narrower"
+msgstr "Сузить"
 
 msgid "New notification"
 msgstr "Новое уведомление"
@@ -294,6 +309,10 @@ msgstr "Убрать отмеченные"
 msgid "Remove"
 msgstr "Убрать"
 
+#, python-format
+msgid "Results: %s"
+msgstr "Найдено: %s"
+
 msgid "Search"
 msgstr "Поиск"
 
@@ -377,6 +396,9 @@ msgstr "Значение вне допустимого диапазона"
 
 msgid "Value"
 msgstr "Значение"
+
+msgid "Wider"
+msgstr "Расширить"
 
 msgid "browse"
 msgstr "выбрать"

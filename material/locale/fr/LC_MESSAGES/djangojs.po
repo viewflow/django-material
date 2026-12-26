@@ -67,6 +67,9 @@ msgstr "Réduire"
 msgid "Command palette"
 msgstr "Palette de commandes"
 
+msgid "Completed"
+msgstr "Terminé"
+
 msgid "Date outside allowed range"
 msgstr "Date hors de la plage autorisée"
 
@@ -87,6 +90,9 @@ msgstr "Poignée de déplacement"
 
 msgid "Empty"
 msgstr "Vide"
+
+msgid "Error"
+msgstr "Erreur"
 
 #, python-format
 msgid "Example: %s"
@@ -186,8 +192,17 @@ msgstr "Descendre"
 msgid "Move items"
 msgstr "Déplacer les éléments"
 
+msgid "Move left"
+msgstr "Déplacer à gauche"
+
+msgid "Move right"
+msgstr "Déplacer à droite"
+
 msgid "Move up"
 msgstr "Monter"
+
+msgid "Narrower"
+msgstr "Plus étroite"
 
 msgid "New notification"
 msgstr "Nouvelle notification"
@@ -292,6 +307,10 @@ msgstr "Retirer la sélection"
 msgid "Remove"
 msgstr "Retirer"
 
+#, python-format
+msgid "Results: %s"
+msgstr "Résultats : %s"
+
 msgid "Search"
 msgstr "Rechercher"
 
@@ -375,6 +394,9 @@ msgstr "Valeur hors de la plage autorisée"
 
 msgid "Value"
 msgstr "Valeur"
+
+msgid "Wider"
+msgstr "Plus large"
 
 msgid "browse"
 msgstr "parcourir"
