@@ -198,11 +198,13 @@ class Site(IndexViewMixin, Viewset):
         if any(colors) or self.brand_areas:
             return theme_css(*colors)
 
-    @property
-    def branding(self):
-        """The site to take the logo and the colours from: this one or its parent."""
+    def get_branding(self, request):
+        """
+        The site to take the title, the logo and the colours from: this one or its
+        parent. Override it for a brand that depends on the user.
+        """
         if isinstance(self.parent, Site) and not (self.logo or self.theme_css):
-            return self.parent.branding
+            return self.parent.get_branding(request)
         return self
 
     def menu_items(self):

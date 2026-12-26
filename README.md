@@ -168,10 +168,10 @@ There are two areas, use none, one or both of them:
 
 With any of the areas the login page has your colour in the background.
 
-If your logo is the name itself, or if you want other markup there, put your own
-`material/includes/site_brand.html` into the templates of your project. An
-inline SVG takes the colour of the text around it, so one drawing is enough for
-the menu, the bar and the login page:
+If your logo is a picture that has the name in it, or if you want other markup
+there, put your own `material/includes/site_brand.html` into the templates of
+your project. An inline SVG takes the colour of the text around it, so one
+drawing is enough for the menu, the bar and the login page:
 
 ```html
 {% load material %}
@@ -180,8 +180,17 @@ the menu, the bar and the login page:
 </a>
 ```
 
-The page follows the light or dark theme of the user's system. To keep one
-theme, set the class of the page:
+If the brand depends on the user, such as on the company they work for, override
+`get_branding(request)` of the site. The demo does that in
+`demo/branding/sites.py`: the button "Branding" at the top tries all these
+options.
+
+## Theme and zoom
+
+The menu of the user has the theme, light, dark or as in the system, and the zoom
+of 90, 100 or 110 %. The browser keeps the choice, and Django's admin takes the
+same theme. To leave them out, make the block `page-menu-user-settings` empty. To
+have one theme for everybody, set the class of the page:
 
 ```html
 {% extends "material/base_page.html" %}

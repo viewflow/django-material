@@ -91,6 +91,11 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
 
 .mf-toolbar::part(search) { background: var(--md-sys-color-surface-bright); }
 
+.mf-toolbar > [slot="trailing"] {
+  display: flex;
+  align-items: center;
+}
+
 /* The logo and the name of the site */
 .mf-brand {
   display: flex;
@@ -103,6 +108,7 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
 }
 
 .mf-brand :is(img, svg) {
+  flex: none;
   block-size: 2rem;
   max-inline-size: 100%;
   object-fit: contain;
@@ -115,10 +121,11 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* As wide as in the open menu, so the name keeps its lines while that opens */
-.mf-rail .mf-brand { inline-size: 10.5rem; }
+.mf-rail .mf-brand { inline-size: 10rem; }
 
 .mf-toolbar .mf-brand { padding-inline: 0.5rem; }
 
@@ -147,6 +154,37 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
 .mf-user-info {
   margin: 0;
   padding: 0.5rem 1rem;
+}
+
+/* The theme and the zoom, each in a row of the menu */
+.mf-settings::before {
+  content: "";
+  display: block;
+  margin: 0.5rem 1rem;
+  border-block-start: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.mf-settings > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+}
+
+.mf-settings p {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0.375rem 1rem;
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: 500;
+  text-align: start;
+}
+
+.mf-settings material-menu-item { --row-top: 0.75rem; --row-bottom: 0.75rem; }
+
+.mf-settings .material-symbols-outlined {
+  display: block;
+  font-size: 1.25rem;
+  line-height: 1.25rem;
 }
 
 .mf-panes {

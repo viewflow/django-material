@@ -1,0 +1,14 @@
+{% load i18n %}<div class="mf-settings">
+  <div role="group" aria-label="{% trans 'Theme' %}" data-setting="theme">
+    <p>{% trans 'Theme' %}</p>
+    <material-menu-item keep-open value="light" title="{% trans 'Light' %}"><span class="material-symbols-outlined" aria-hidden="true">light_mode</span></material-menu-item>
+    <material-menu-item keep-open value="dark" title="{% trans 'Dark' %}"><span class="material-symbols-outlined" aria-hidden="true">dark_mode</span></material-menu-item>
+    <material-menu-item keep-open value="auto" title="{% trans 'As in the system' %}"><span class="material-symbols-outlined" aria-hidden="true">brightness_auto</span></material-menu-item>
+  </div>
+  <div role="group" aria-label="{% trans 'Zoom' %}" data-setting="mf-zoom">
+    <p>{% trans 'Zoom' %}</p>
+    <material-menu-item keep-open value="90" title="90%">A−</material-menu-item>
+    <material-menu-item keep-open value="100" title="100%">A</material-menu-item>
+    <material-menu-item keep-open value="110" title="110%">A+</material-menu-item>
+  </div>
+</div>

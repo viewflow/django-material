@@ -92,6 +92,14 @@ class Test(SimpleTestCase):
                             contrast(area["on-brand"], area[end]), 4.5
                         )
 
+    def test_dark_brand_is_visible_on_a_dark_page(self):
+        for color in BRANDS:
+            _, scheme = color_scheme(color)
+            _, area = brand_colors(color)
+            for part in (scheme["primary-container"], area["brand"]):
+                with self.subTest(color=color, part=part):
+                    self.assertGreaterEqual(contrast(part, scheme["surface"]), 1.4)
+
     def test_gray_brand_stays_gray(self):
         for scheme in color_scheme("#808080"):
             for role, value in scheme.items():
@@ -162,11 +170,13 @@ class BrandingTest(TestCase):
         self.assertContains(response, 'data-brand="menu bar"')
         self.assertContains(response, '<img src="/static/material/img/favicon.png"')
         self.assertContains(response, 'variant="tertiary-container" icon="add"')
+        self.assertContains(response, 'data-setting="theme"')
+        self.assertContains(response, "<title>Users - Atlas</title>")
 
     def test_nested_site(self):
         staff, partners = site.menu_items()
-        self.assertIs(staff.branding, site)
-        self.assertIs(partners.branding, partners)
+        self.assertIs(staff.get_branding(None), site)
+        self.assertIs(partners.get_branding(None), partners)
 
     def test_page_outside_of_the_site(self):
         self.client.logout()

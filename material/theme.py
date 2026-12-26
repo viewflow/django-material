@@ -11,7 +11,8 @@ Google's colour scheme from the colour of a brand, see `Site.primary_color`.
 A role is a hue and a chroma of CAM16 with a lightness of L*a*b*, that is what
 Google calls HCT, and the lightness is the tone. The scheme is "fidelity": the
 `primary-container` is the exact colour of the brand, and the tones around it
-move away as far as a readable text needs. The neutral colours have the tint of the
+move away as far as a readable text needs. Only on a dark page a darker colour than
+Google's own containers gets their tone. The neutral colours have the tint of the
 "vibrant" scheme, a grey brand leaves them grey.
 """
 
@@ -201,7 +202,7 @@ def _pair(tone, dark):
     if 50 <= tone < 60:
         tone = 60 if dark else 49
     if dark:
-        return min(tone, 90), min(100, max(80, tone + 10))
+        return min(max(tone, 30), 90), min(100, max(80, tone + 10))
     return max(tone, 10), max(0, min(40, tone - 10))
 
 
@@ -260,13 +261,13 @@ def brand_colors(primary=None):
     """
     The brand as a large area of the light and of the dark theme.
 
-    That is the exact colour in the light one and a dark tone of it in the other
-    one, the text on it, and the tone that it turns to at its other end: a deeper
+    That is the exact colour in the light one and the same dark tone for every brand
+    in the other one, the text on it, and the tone that it turns to at its other end: a deeper
     one, or a lighter one where a dark text needs it.
     """
     hue, chroma, tone = _hct(primary or DEFAULT_COLOR)
     result = []
-    for area in (tone, min(tone, 22)):
+    for area in (tone, 22):
         text, deep = _text(area), max(6, area - 12)
         if text < 100 and deep < 55:
             deep = area + 8

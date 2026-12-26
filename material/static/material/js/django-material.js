@@ -8,18 +8,42 @@
   const wide = matchMedia('(min-width: 840px)');
   const gettext = (text) => (window.gettext ? window.gettext(text) : text);
 
-  /* ---------- Theme ---------- */
+  /* ---------- Theme and zoom ---------- */
 
-  // As in the system, unless the page names a theme in the `theme-class` block.
-  if (!root.classList.length) {
-    const dark = matchMedia('(prefers-color-scheme: dark)');
-    const applyTheme = () => {
-      root.classList.toggle('dark', dark.matches);
-      root.classList.toggle('light', !dark.matches);
-    };
-    applyTheme();
-    dark.addEventListener('change', applyTheme);
-  }
+  // The user chooses them in the menu, the browser keeps them. Django's admin
+  // has the theme under the same name, so it is the same there.
+  const defaults = {theme: 'auto', 'mf-zoom': '100'};
+  const systemDark = matchMedia('(prefers-color-scheme: dark)');
+  // The page names it in the `theme-class` block, then there is no choice
+  const themeClass = root.className;
+
+  const setting = (name) => {
+    try {
+      return localStorage.getItem(name) ?? defaults[name];
+    } catch {
+      return defaults[name];
+    }
+  };
+
+  const applySettings = (body = document) => {
+    if (themeClass) {
+      body.querySelector('[data-setting="theme"]')?.remove();
+    } else {
+      const theme = setting('theme');
+      const dark = theme === 'dark' || (theme !== 'light' && systemDark.matches);
+      root.classList.toggle('dark', dark);
+      root.classList.toggle('light', !dark);
+    }
+    const zoom = setting('mf-zoom');
+    root.style.fontSize = zoom === defaults['mf-zoom'] ? '' : `${zoom}%`;
+    body.querySelectorAll('[data-setting] > [value]').forEach((item) => {
+      item.toggleAttribute('selected', item.getAttribute('value') === setting(item.parentElement.dataset.setting));
+    });
+  };
+  applySettings();
+  systemDark.addEventListener('change', () => applySettings());
+  // Another tab has changed them, or the page before that the user goes back from
+  ['storage', 'pageshow'].forEach((type) => addEventListener(type, () => applySettings()));
 
   // The markup means nothing without the components, the page waits until they
   // have drawn themselves.
@@ -67,6 +91,7 @@
   // The server doesn't know the size of the window. On a narrow one the open
   // navigation and the open filter would cover the page.
   const prepare = (body, url = location) => {
+    applySettings(body);
     if (!wide.matches) body.querySelector('.mf-rail')?.removeAttribute('expanded');
 
     const filter = body.querySelector('#filter');
@@ -115,9 +140,15 @@
     if (!wide.matches) target.closest('.mf-rail')?.collapse();
   });
 
-  addEventListener('materialMenuSelect', ({target}) => {
+  addEventListener('materialMenuSelect', ({target, detail}) => {
     if (target.dataset.href) follow(target.dataset.href, target);
     if (target.dataset.submit) document.getElementById(target.dataset.submit).requestSubmit();
+    const name = target.parentElement.dataset.setting;
+    if (name) {
+      localStorage.setItem(name, detail.value);
+      applySettings();
+      dispatchEvent(new Event('resize')); // The menu stays at its button
+    }
   });
 
   addEventListener('click', ({target}) => {
@@ -152,7 +183,8 @@
 
   /** What has to be the same to change only the body of the page. */
   const frame = ({documentElement, head, body}) => [
-    documentElement.lang, body.getAttribute('hx-boost:inherited'),
+    documentElement.lang, documentElement === root ? themeClass : documentElement.className,
+    body.getAttribute('hx-boost:inherited'),
     ...[...head.querySelectorAll('[data-track]')].map((node) => node.outerHTML),
   ].join();
 

@@ -38,6 +38,7 @@
                   <form id="logout" method="post" action="{{ logout_url }}" hx-boost="false" hidden>{% csrf_token %}</form>
                 {% endif %}
               {% endblock %}
+              {% block page-menu-user-settings %}{% include 'material/includes/user_settings.html' %}{% endblock %}
             </material-menu>
           {% else %}
             {% url 'login' as login_url %}{% if login_url %}<material-button variant="text" href="{{ login_url }}?next={{ request.path }}">{% trans 'Log in' %}</material-button>{% endif %}

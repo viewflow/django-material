@@ -257,7 +257,7 @@ def site_branding(context):
     site = getattr(getattr(request, "resolver_match", None), "site", None)
     if not site:
         site = _first_site(get_resolver(getattr(request, "urlconf", None)))
-    return site and site.branding
+    return site and site.get_branding(request)
 
 
 @register.tag("get_absolute_url")

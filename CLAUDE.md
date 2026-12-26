@@ -31,7 +31,8 @@ Use `uv` for Python packages.
   the same on both pages, otherwise the browser loads the next page in full
 - `material/theme.py`: Google's colour scheme from `Site.primary_color`, and the
   colours for `Site.brand_areas`
-- `demo/`: the example site, `tests/test_demo.py` opens all its pages
+- `demo/`: the example site, `tests/test_demo.py` opens all its pages. Its panel
+  "Branding" is in `demo/branding`, a visitor tries the options of `Site` there
 
 ## Look
 
@@ -40,6 +41,8 @@ Use `uv` for Python packages.
 - Fix a component in `../material`, not here with CSS
 - Rows, forms and panels are `--mf-sheet` on `--mf-window`, without borders and
   lines. The sheet is the lighter one of the two, in the dark theme too
+- The user chooses the theme and the zoom, the root font size, in their menu. So
+  sizes are in `rem`, and colours are the ones of the theme
 - The brand is a setting of `Site`. An area is a word in `data-brand` of
   `<body>`, its styles are at the end of `django-material.css`. The page takes
   the logo and the colours from `branding`, not from `site`

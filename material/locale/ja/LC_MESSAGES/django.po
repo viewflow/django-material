@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-material\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 05:46+0500\n"
+"POT-Creation-Date: 2026-12-26 11:11+0500\n"
 "PO-Revision-Date: 2026-12-24 11:06+0000\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
@@ -204,6 +204,21 @@ msgstr "%(total)s 件中 %(start)s–%(end)s 件"
 
 msgid "Applications"
 msgstr "アプリケーション"
+
+msgid "Theme"
+msgstr "テーマ"
+
+msgid "Light"
+msgstr "ライト"
+
+msgid "Dark"
+msgstr "ダーク"
+
+msgid "As in the system"
+msgstr "システムと同じ"
+
+msgid "Zoom"
+msgstr "ズーム"
 
 # | msgid "Applications"
 msgid "Actions"
