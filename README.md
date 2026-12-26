@@ -157,12 +157,11 @@ site = Site(
 | `tertiary_color` | An accent for the main action of a page, such as "Add new" |
 | `brand_areas` | The parts of a page that are filled with the colour of your brand |
 
-There are three areas, use none, one or several of them:
+There are two areas, use none, one or both of them:
 
 | `brand_areas` | What the page looks like |
 | --- | --- |
 | `()` | The default. The page is neutral, your colour is in the logo, the buttons and the marks |
-| `"title"` | The title of the page stands on a band of your colour |
 | `"menu"` | The menu is filled |
 | `"bar"` | The top bar is filled |
 | `("menu", "bar")` | The menu and the top bar are a frame around the page |

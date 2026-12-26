@@ -48,8 +48,7 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
 @keyframes mf-wait { from, to { visibility: hidden; } }
 
 .mf-page {
-  /* The space under the top bar, and under what stays at the bottom */
-  --mf-gap: 0.5rem;
+  /* The space under what stays at the bottom */
   --mf-bottom: 1rem;
   display: flex;
   min-block-size: 100dvh;
@@ -159,8 +158,8 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
 .mf-panes > material-side-sheet[data-effective-variant="standard"] {
   --side-sheet-width: clamp(16rem, 28vw, 25rem);
   position: sticky;
-  inset-block-start: calc(4rem + var(--mf-gap));
-  block-size: calc(100dvh - 4rem - var(--mf-gap) - var(--mf-bottom));
+  inset-block-start: 4.5rem;
+  block-size: calc(100dvh - 4.5rem - var(--mf-bottom));
   transition: inline-size var(--md-motion-panel), margin var(--md-motion-panel);
 }
 
@@ -179,7 +178,7 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
   flex-direction: column;
   gap: 1rem;
   min-inline-size: 0;
-  padding: var(--mf-gap) 1rem 1rem;
+  padding: 0.5rem 1rem 1rem;
 }
 
 /* The title is at the same height on all pages, the subtitle goes under it */
@@ -344,7 +343,7 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
 
   .mf-rail[expanded] ~ .mf-body .mf-toolbar .mf-brand { padding-inline: 0; }
 
-  .mf-content { padding: var(--mf-gap) 1.5rem 1.5rem; }
+  .mf-content { padding: 0.5rem 1.5rem 1.5rem; }
 
   .mf-header > div { padding-block: 0.5rem 0.25rem; }
 
@@ -487,11 +486,6 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
     position: absolute;
     inset-block-end: 100%;
     margin-block-end: 1.125rem;
-  }
-
-  [data-brand~="title"] .mf-object > aside > h2 {
-    margin-block-end: 2.125rem;
-    color: var(--mf-on-brand);
   }
 }
 
@@ -703,8 +697,7 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
 }
 
 [data-brand~="menu"] .mf-rail,
-[data-brand~="bar"] .mf-toolbar,
-[data-brand~="title"] .mf-header {
+[data-brand~="bar"] .mf-toolbar {
   --icon-button-color: var(--mf-on-brand);
   --md-focus-ring-color: var(--mf-on-brand);
   color: var(--mf-on-brand);
@@ -741,24 +734,7 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
 
 [data-brand~="bar"] .mf-toolbar::part(bar) { background: var(--mf-brand); }
 
-[data-brand~="bar"] .mf-toolbar material-button,
-[data-brand~="title"] .mf-header material-badge { --md-sys-color-primary: var(--mf-on-brand); }
-
-[data-brand~="title"] .mf-header {
-  padding: 1rem 1.5rem;
-  border-radius: 1.75rem;
-  background: linear-gradient(100deg, var(--mf-brand) 30%, var(--mf-brand-deep));
-}
-
-[data-brand~="title"] .mf-header :is(div, h1, a) { color: inherit; }
-
-[data-brand~="title"] .mf-icon {
-  background: color-mix(in srgb, currentColor 16%, transparent);
-  color: inherit;
-}
-
-/* The same space on three sides */
-[data-brand~="bar"][data-brand~="title"] .mf-page { --mf-gap: 1rem; }
+[data-brand~="bar"] .mf-toolbar material-button { --md-sys-color-primary: var(--mf-on-brand); }
 
 /* The page is a sheet with round corners on the brand. An empty box of its size
    lies over it, whose shadow is cut to the corners, so the page scrolls under
@@ -807,8 +783,6 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
 }
 
 @media (width >= 600px) {
-  [data-brand~="bar"][data-brand~="title"] .mf-page { --mf-gap: 1.5rem; }
-
   [data-brand~="menu"] .mf-rail ~ .mf-body::before {
     border-start-start-radius: 1.75rem;
     border-end-start-radius: 1.75rem;

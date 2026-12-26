@@ -126,7 +126,7 @@ class Application(IndexViewMixin, Viewset):
                 yield url_pattern.menu_item
 
 
-BRAND_AREAS = ("menu", "bar", "title")
+BRAND_AREAS = ("menu", "bar")
 
 
 class Site(IndexViewMixin, Viewset):
@@ -140,7 +140,7 @@ class Site(IndexViewMixin, Viewset):
     of a page.
 
     `brand_areas` names the parts of a page that are filled with the colour of
-    the brand: "menu", "bar" and "title". `logo` is a static file.
+    the brand: "menu" and "bar". `logo` is a static file.
     """
 
     title = None
