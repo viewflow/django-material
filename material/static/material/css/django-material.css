@@ -182,30 +182,25 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
   padding: var(--mf-gap) 1rem 1rem;
 }
 
+/* The title is at the same height on all pages, the subtitle goes under it */
 .mf-header {
   display: flex;
   align-items: center;
-  min-block-size: 3.5rem;
 }
 
 .mf-header > div {
   flex: 1;
   min-inline-size: 0;
+  padding-block: 0.625rem 0.375rem;
   color: var(--md-sys-color-on-surface-variant);
   font-weight: 500;
 }
 
 .mf-header h1 {
-  margin: 0;
+  margin: 0 0 0.25rem;
   color: var(--md-sys-color-on-surface);
   font: 500 1.75rem/2.25rem var(--md-sys-typescale-brand-font);
   overflow-wrap: break-word;
-}
-
-.mf-header small {
-  margin-inline-start: 0.25rem;
-  color: var(--md-sys-color-on-surface-variant);
-  font: 400 1rem/1.5rem var(--md-sys-typescale-plain-font);
 }
 
 .mf-header h1 a { color: inherit; }
@@ -350,6 +345,8 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
   .mf-rail[expanded] ~ .mf-body .mf-toolbar .mf-brand { padding-inline: 0; }
 
   .mf-content { padding: var(--mf-gap) 1.5rem 1.5rem; }
+
+  .mf-header > div { padding-block: 0.5rem 0.25rem; }
 
   .mf-header h1 { font-size: 2rem; line-height: 2.5rem; }
 
@@ -729,12 +726,12 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
 [data-brand~="title"] .mf-header material-badge { --md-sys-color-primary: var(--mf-on-brand); }
 
 [data-brand~="title"] .mf-header {
-  padding: 1.5rem;
+  padding: 1rem 1.5rem;
   border-radius: 1.75rem;
   background: linear-gradient(100deg, var(--mf-brand) 30%, var(--mf-brand-deep));
 }
 
-[data-brand~="title"] .mf-header :is(div, h1, small, a) { color: inherit; }
+[data-brand~="title"] .mf-header :is(div, h1, a) { color: inherit; }
 
 [data-brand~="title"] .mf-icon {
   background: color-mix(in srgb, currentColor 16%, transparent);

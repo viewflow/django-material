@@ -1,7 +1,9 @@
 {% extends request.resolver_match.app.base_template_name|default:'material/base_page.html' %}
 {% load i18n l10n material %}
 
-{% block page-title %}{% block list-header-title %}{% firstof view.title view.model|verbose_name_plural|capfirst %}{% endblock %}{% if paginator %} <small>{{ paginator.count }}</small>{% endif %}{% endblock %}
+{% block page-title %}{% block list-header-title %}{% firstof view.title view.model|verbose_name_plural|capfirst %}{% endblock %}{% endblock %}
+
+{% block page-subtitle %}{% block list-header-subtitle %}{% if paginator %}{% blocktranslate count total=paginator.count %}{{ total }} item{% plural %}{{ total }} items{% endblocktranslate %}{% endif %}{% endblock %}{% endblock %}
 
 {% block page-toolbar-actions %}
   {% block list-header-menu %}
@@ -15,7 +17,7 @@
 
 {% block content %}
   {% block list-cell %}
-    {% block list-header %}{% block list-header-subtitle %}{% endblock %}{% endblock %}
+    {% block list-header %}{% endblock %}
     {% block list-content %}{% with bulk_actions=view.get_bulk_actions %}
       <material-data-table class="mf-list" data-order="{{ view.ordering_kwarg }}" data-page="{{ view.page_kwarg }}" data-total="{{ paginator.count|default:''|unlocalize }}">
         <table>

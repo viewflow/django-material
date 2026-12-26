@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-material\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 23:06+0500\n"
+"POT-Creation-Date: 2026-12-26 05:46+0500\n"
 "PO-Revision-Date: 2026-12-24 11:06+0000\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -248,6 +248,14 @@ msgstr "Новый"
 
 msgid "Save"
 msgstr "Сохранить"
+
+#, python-format
+msgid "%(total)s item"
+msgid_plural "%(total)s items"
+msgstr[0] "%(total)s запись"
+msgstr[1] "%(total)s записи"
+msgstr[2] "%(total)s записей"
+msgstr[3] "%(total)s записи"
 
 msgid "Nothing found"
 msgstr "Ничего не найдено"
