@@ -1,0 +1,42 @@
+<aside class="demo-brand" aria-label="Branding"{% if request.COOKIES.brand_panel != 'open' %} hidden{% endif %}>
+  <header>
+    <h2>Branding</h2>
+    <material-icon-button variant="standard" icon="close" aria-label="Close" data-brand-panel></material-icon-button>
+  </header>
+  <form method="dialog">
+    <material-textfield name="title" label="Title" value="{{ branding.title }}"></material-textfield>
+    <fieldset class="demo-colors">
+      <legend>Colour</legend>
+      {% for colors, name in branding.presets.items %}<input type="radio" name="colors" value="{{ colors }}" title="{{ name }}" aria-label="{{ name }}" style="background: linear-gradient(90deg, {{ colors|slice:':7'|default:'#415f91' }} 50%, {{ colors|slice:'-7:'|default:'#415f91' }} 50%)"{% if colors == branding.colors %} checked{% endif %}>
+      {% endfor %}{% with own=branding.own_color %}<label{% if own %} style="--own: {{ own }}"{% endif %}>
+        <input type="color"{% if own %} name="own"{% endif %} value="{{ own|default:branding.primary_color|default:'#415f91' }}">
+        <input type="radio" name="colors" value="{{ own|default:'' }}" hidden{% if own == branding.colors %} checked{% endif %}>
+        Your own <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+      </label>{% endwith %}
+    </fieldset>
+    <fieldset>
+      <legend>Filled areas</legend>
+      <material-chip-set selection="multi">
+        <material-chip variant="filter" name="areas" value="menu" label="Menu"{% if 'menu' in branding.brand_areas %} selected{% endif %}></material-chip>
+        <material-chip variant="filter" name="areas" value="bar" label="Top bar"{% if 'bar' in branding.brand_areas %} selected{% endif %}></material-chip>
+      </material-chip-set>
+    </fieldset>
+    <fieldset>
+      <legend>Logo</legend>
+      <material-chip-set selection="single">
+        {% for value, label in branding.logos.items %}<material-chip variant="filter" name="logo" value="{{ value }}" label="{{ label }}"{% if value == branding.logo_type %} selected{% endif %}></material-chip>
+        {% endfor %}
+      </material-chip-set>
+    </fieldset>
+  </form>
+  <pre dir="ltr"><code>{% if branding.logo_type == 'picture' %}# The logo is a template:
+# material/includes/site_brand.html
+{% endif %}site = Site(
+    title="{{ branding.title|addslashes }}",{% if branding.logo_type == 'icon' %}
+    logo="atlas/logo.svg",{% endif %}{% if branding.primary_color %}
+    primary_color="{{ branding.primary_color }}",{% endif %}{% if branding.tertiary_color %}
+    tertiary_color="{{ branding.tertiary_color }}",{% endif %}{% if branding.brand_areas %}
+    brand_areas={% if branding.brand_areas|length == 1 %}"{{ branding.brand_areas.0 }}"{% else %}("menu", "bar"){% endif %},{% endif %}
+    viewsets=[...],
+)</code><material-icon-button class="demo-brand-copy" variant="standard" size="xs" icon="content_copy" title="Copy" aria-label="Copy"></material-icon-button></pre>
+</aside>

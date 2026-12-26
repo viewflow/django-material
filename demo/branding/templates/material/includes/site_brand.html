@@ -1,0 +1,8 @@
+{% load material %}<a class="mf-brand" href="{% reverse branding 'index' %}" aria-label="{{ branding.title }}">
+  {% if branding.logo_type == 'picture' %}
+    <b class="demo-picture">{{ branding.title }}</b>
+  {% else %}
+    {% if branding.logo_type == 'icon' %}<svg class="demo-logo" viewBox="0 0 32 32" stroke-width="2.25" aria-hidden="true"><rect width="32" height="32" rx="8" stroke="none"/><path fill="none" d="M7 16a9 9 0 1 0 18 0a9 9 0 1 0-18 0h18M16 7a3.8 9 0 1 0 0 18a3.8 9 0 1 0 0-18"/></svg>{% endif %}
+    <span>{{ branding.title }}</span>
+  {% endif %}
+</a>

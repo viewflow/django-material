@@ -1,0 +1,13 @@
+{% extends "material/base_page.html" %}{% load static %}
+
+{% block css %}{{ block.super }}<link rel="stylesheet" href="{% static 'branding/panel.css' %}" data-track>{% endblock %}
+
+{% block js %}{{ block.super }}<script src="{% static 'branding/panel.js' %}" data-track defer></script>{% endblock %}
+
+{% block page-menu-user %}
+  <material-button class="demo-brand-button" variant="text" icon="palette" data-brand-panel>Branding</material-button>
+  <material-icon-button class="demo-brand-button" variant="standard" icon="palette" aria-label="Branding" data-brand-panel></material-icon-button>
+  {{ block.super }}
+{% endblock %}
+
+{% block page-body %}{{ block.super }}{% include 'branding/panel.html' %}{% endblock %}

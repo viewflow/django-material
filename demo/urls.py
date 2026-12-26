@@ -3,13 +3,18 @@ from django.conf.urls.static import static
 from django.urls import path
 from django.views.i18n import JavaScriptCatalog
 
+from demo.branding.sites import DemoSite
 from demo.crud.atlas.viewset import AtlasApp
 from demo.forms.viewset import FormsApp
 from material.contrib.admin import Admin
 from material.contrib.auth import AuthViewset
-from material.urls import Site
 
-site = Site(title="Django Material", viewsets=[AtlasApp(), FormsApp(), Admin()])
+site = DemoSite(
+    title="Atlas",
+    primary_color="#0b4f9e",
+    brand_areas=("menu", "bar"),
+    viewsets=[AtlasApp(), FormsApp(), Admin()],
+)
 
 urlpatterns = [
     path("accounts/", AuthViewset().urls),

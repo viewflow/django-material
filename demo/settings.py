@@ -11,6 +11,7 @@ DEBUG = True
 ALLOWED_HOSTS = ["*"]
 
 INSTALLED_APPS = [
+    "demo.branding",  # Goes before the package, its templates extend those
     "material",
     "demo.crud.atlas",
     "demo.forms",
