@@ -460,21 +460,40 @@ a:not(:is(material-data-table, material-breadcrumbs) a) { color: var(--md-sys-co
    room. */
 
 .mf-object {
+  container-type: inline-size;
   display: flex;
   flex-wrap: wrap;
   gap: 1.5rem;
   max-inline-size: 80rem;
 }
 
+.mf-object > * { min-inline-size: 0; }
+
 .mf-object > div {
   flex: 3 1 36rem;
-  min-inline-size: 0;
   max-inline-size: 60rem;
 }
 
 .mf-object > aside { flex: 1 1 16rem; }
 
 .mf-object h2 { margin: 0 0 0.75rem; }
+
+/* At the side their heading is on the line of the subtitle, so that both columns
+   begin at the same height */
+@container (width >= 53.5rem) {
+  .mf-object > aside { position: relative; }
+
+  .mf-object > aside > h2 {
+    position: absolute;
+    inset-block-end: 100%;
+    margin-block-end: 1.125rem;
+  }
+
+  [data-brand~="title"] .mf-object > aside > h2 {
+    margin-block-end: 2.125rem;
+    color: var(--mf-on-brand);
+  }
+}
 
 /* The data of an object: Google's connected fields, in the layout of the form */
 
