@@ -107,6 +107,7 @@ class FormsApp(Application):
             "questionnaire/", forms.QuestionnaireForm, "Questionnaire", "checklist"
         ),
         form_path("order/", forms.OrderForm, "Formset", "list_alt"),
+        form_path("order-table/", forms.TabularOrderForm, "Order table", "table_rows"),
         form_path("signup/", forms.SignupForm, "Sample signup", "person_add"),
         menu_path(
             "wizard/",

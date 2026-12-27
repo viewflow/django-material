@@ -626,19 +626,22 @@ class FormWidgetRenderer(WidgetRenderer):
 class FormSetWidgetRenderer(WidgetRenderer):
     """Render the forms and an empty row for `django-material.js`."""
 
+    def get_fields(self, form):
+        excluded = {"DELETE"}
+        if self.bound_field.value().can_order:
+            excluded.add("ORDER")
+        return [
+            field
+            for field in form
+            if field.name not in excluded and not _is_hidden(field)
+        ]
+
     def get_layout(self, form):
         layout = getattr(form, "layout", None)
         if layout is not None:
             return layout
 
-        excluded = {"DELETE"}
-        if self.bound_field.value().can_order:
-            excluded.add("ORDER")
-        names = [
-            field.name
-            for field in form
-            if field.name not in excluded and not _is_hidden(field)
-        ]
+        names = [field.name for field in self.get_fields(form)]
         size = next(size for size in (4, 3, 2, 1) if len(names) % size == 0)
         return Layout(*(Row(*names[i : i + size]) for i in range(0, len(names), size)))
 
@@ -669,17 +672,7 @@ class FormSetWidgetRenderer(WidgetRenderer):
             },
         )
 
-    def render_form(self, root: ElementTree.Element, form, number=""):
-        if isinstance(self.layout_node, FormSet):
-            attrs = {"variant": "outlined", "class": self.layout_node.card_class()}
-            root = ElementTree.SubElement(root, "material-card", attrs)
-        label = f"{_plain_text(self.bound_field.label)} {number}".strip()
-        attrs = {"role": "group", "aria-label": label, "class": "mf-formset-row"}
-        row = ElementTree.SubElement(root, "div", attrs)
-        fields = self.get_layout(form).render_form(form)
-        if self.bound_field.value().can_order:
-            self.append_order(row, fields, form, label)
-        row.append(fields)
+    def append_delete(self, row, fields, form, label):
         if "DELETE" not in form.fields or form.fields["DELETE"].disabled:
             return
 
@@ -704,6 +697,24 @@ class FormSetWidgetRenderer(WidgetRenderer):
             },
         )
 
+    def create_body(self, root, formset):
+        is_cards = isinstance(self.layout_node, FormSet)
+        attrs = {"class": "mf-forms mf-row" if is_cards else "mf-forms"}
+        return ElementTree.SubElement(root, "div", attrs)
+
+    def render_form(self, root, form, number=""):
+        if isinstance(self.layout_node, FormSet):
+            attrs = {"variant": "outlined", "class": self.layout_node.card_class()}
+            root = ElementTree.SubElement(root, "material-card", attrs)
+        label = f"{_plain_text(self.bound_field.label)} {number}".strip()
+        attrs = {"role": "group", "aria-label": label, "class": "mf-formset-row"}
+        row = ElementTree.SubElement(root, "div", attrs)
+        fields = self.get_layout(form).render_form(form)
+        if self.bound_field.value().can_order:
+            self.append_order(row, fields, form, label)
+        row.append(fields)
+        self.append_delete(row, fields, form, label)
+
     def render(self, template_name, context, request=None):
         formset = context["widget"]["value"]
         attrs = {"class": "mf-fieldset", "data-formset": formset.prefix}
@@ -713,13 +724,10 @@ class FormSetWidgetRenderer(WidgetRenderer):
         FormLayout().append_errors(formset.non_form_errors(), root)
         FormLayout().append_hidden_fields(formset.management_form, root)
 
-        is_cards = isinstance(self.layout_node, FormSet)
-        attrs = {"class": "mf-forms mf-row" if is_cards else "mf-forms"}
-        if formset.can_order:
-            attrs["class"] += " mf-ordered"
-        forms_root = ElementTree.SubElement(root, "div", attrs)
+        forms_root = self.create_body(root, formset)
         rows = formset
         if formset.can_order:
+            forms_root.attrib["class"] += " mf-ordered"
             ElementTree.SubElement(
                 root, "span", {"class": "mf-spoken", "role": "status"}
             )
@@ -743,6 +751,94 @@ class FormSetWidgetRenderer(WidgetRenderer):
             "aria-label", f"{button.text} {_plain_text(self.bound_field.label)}".strip()
         )
         return root
+
+
+class TabularFormSetWidgetRenderer(FormSetWidgetRenderer):
+    """One column per visible field, with the same controls as stacked forms."""
+
+    def create_body(self, root, formset):
+        wrapper = ElementTree.SubElement(root, "div", {"class": "mf-table-scroll"})
+        table = ElementTree.SubElement(
+            wrapper,
+            "table",
+            {"class": "mf-tabular", "aria-label": _plain_text(self.label)},
+        )
+        header = ElementTree.SubElement(ElementTree.SubElement(table, "thead"), "tr")
+
+        def control_heading(title):
+            attrs = {"scope": "col", "class": "mf-control", "aria-label": title}
+            ElementTree.SubElement(header, "th", attrs)
+
+        if formset.can_order:
+            control_heading(gettext("Order"))
+        self.columns = {}
+        for field in self.get_fields(formset.empty_form):
+            label = _plain_text(field.label or field.name)
+            ElementTree.SubElement(header, "th", {"scope": "col"}).text = label
+            attrs = {"data-column": label}
+            if isinstance(field.field, forms.IntegerField):
+                attrs["class"] = "mf-number"
+            self.columns[field.name] = attrs
+        if not self.columns:
+            ElementTree.SubElement(header, "th", {"scope": "col"})
+        if formset.can_delete:
+            control_heading(gettext("Delete"))
+        return ElementTree.SubElement(table, "tbody", {"class": "mf-forms"})
+
+    def render_cell(self, layout, cell, field, number):
+        if _is_hidden(field):
+            return
+        layout.append_field(cell, field)
+        # Replace the field label with the column heading. Keep option labels
+        # and the individual parts of multi-widgets intact.
+        title = cell.get("data-column")
+        for control in cell:
+            if control.get("name") == field.html_name:
+                control.attrib.pop("label", None)
+            elif control.get("class") == "mf-group":
+                if (legend := control.find("legend")) is not None:
+                    control.remove(legend)
+            else:
+                continue
+            if "aria-label" not in control.attrib:
+                control.set("data-row-label", title)
+                control.set("aria-label", f"{title} {number}".strip())
+
+    def render_form(self, root, form, number=""):
+        if root.tag == "template":
+            root = ElementTree.SubElement(
+                ElementTree.SubElement(root, "table"), "tbody"
+            )
+        label = f"{_plain_text(self.label)} {number}".strip()
+        row = ElementTree.SubElement(
+            root, "tr", {"class": "mf-formset-row", "aria-label": label}
+        )
+        formset = self.bound_field.value()
+        if formset.can_order:
+            handle = ElementTree.SubElement(row, "td", {"class": "mf-control"})
+
+        layout = FormLayout()
+        cells = {
+            name: ElementTree.SubElement(row, "td", attrs)
+            for name, attrs in self.columns.items()
+        }
+        # A table row may contain only cells, including for the hidden inputs.
+        first = next(iter(cells.values()), None)
+        if first is None:
+            first = ElementTree.SubElement(row, "td", {"data-column": ""})
+        layout.append_non_field_errors(form, first)
+        layout.append_hidden_fields(form, first)
+        if formset.can_order:
+            self.append_order(handle, first, form, label)
+        for name, cell in cells.items():
+            self.render_cell(layout, cell, form[name], number)
+        if formset.can_delete:
+            self.append_delete(
+                ElementTree.SubElement(row, "td", {"class": "mf-control"}),
+                first,
+                form,
+                label,
+            )
 
 
 class MultiValueRender(WidgetRenderer):
@@ -1300,6 +1396,18 @@ class FormSet(Span):
 
     def card_class(self):
         return _span_class(self.card_desktop, self.card_tablet, self.card_mobile)
+
+
+class TabularFormSet(Span):
+    """Lay out a formset's visible fields in declaration order, one row per form."""
+
+    def append(self, layout, form, root):
+        layout.append_field(
+            root,
+            form[self.field_name],
+            renderer_class=TabularFormSetWidgetRenderer,
+            layout_node=self,
+        )
 
 
 class ValueLayout(FormLayout):

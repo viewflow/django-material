@@ -90,7 +90,7 @@
   const warn = (message) => notify({assertive: true, duration: 0, closable: true, ...message});
 
   /** The first of the fields that takes the focus. */
-  const focusFirst = (selector) => [...document.querySelectorAll(selector)].some((field) => {
+  const focusFirst = (selector, root = document) => [...root.querySelectorAll(selector)].some((field) => {
     field.focus();
     return field.matches(':focus-within');
   });
@@ -504,9 +504,9 @@
   });
 
   addEventListener('click', ({target, detail}) => {
-    const remove = target.closest?.('.mf-formset-row > [data-remove]');
+    const remove = target.closest?.('material-icon-button[data-remove]');
     if (remove) toggleRemoval(remove);
-    const handle = target.closest?.('.mf-formset-row > [data-order]');
+    const handle = target.closest?.('material-icon-button[data-order]');
     // A pointer release can fire a click even after Escape cancelled a drag.
     if (handle && (!detail || !handle.mfDragged)) orderMenu(handle);
     const button = target.closest?.('material-button');
@@ -517,8 +517,12 @@
 
   const managementField = (formset, name) => formset.elements.namedItem(`${formset.dataset.formset}-${name}`);
 
-  const formRows = (formset) => Array.from(formset.querySelector(':scope > .mf-forms').children,
+  const formRows = (formset) => Array.from(formset.querySelector('.mf-forms').children,
     (child) => child.matches('material-card') ? child.firstElementChild : child);
+
+  // In a table the controls live in cells. Never select a nested formset's controls.
+  const rowControl = (row, selector) => row.querySelector(`:scope > ${selector}, :scope > .mf-control > ${selector}`);
+  const rowDeletion = (row) => rowControl(row, 'input[type=checkbox]');
 
   // A deleted row must skip validation, but keep its values for Undo if
   // another row fails on the server. Preserve repeated names and files.
@@ -536,25 +540,26 @@
   };
 
   addEventListener('formdata', ({target, formData}) => {
-    target.querySelectorAll('.mf-formset-row > [inert]').forEach((fields) => {
-      fields.mfValues.forEach((values, field) => {
+    target.querySelectorAll('.mf-formset-row[data-deleted]').forEach((row) => {
+      row.mfValues.forEach((values, field) => {
         values.forEach((value) => formData.append(field.getAttribute('name'), value));
       });
     });
   });
 
-  const markDeleted = (fields, deleted) => {
-    if (fields.inert === deleted) return;
-    if (deleted) fields.mfValues = rowValues(fields);
-    fields.inert = deleted;
-    for (const field of fields.mfValues.keys()) field.toggleAttribute('disabled', deleted);
-    if (!deleted) delete fields.mfValues;
+  const markDeleted = (row, deleted) => {
+    if (row.hasAttribute('data-deleted') === deleted) return;
+    if (deleted) row.mfValues = rowValues(row);
+    row.toggleAttribute('data-deleted', deleted);
+    for (const fields of row.querySelectorAll(':scope > .mf-form, :scope > [data-column]')) fields.inert = deleted;
+    for (const field of row.mfValues.keys()) field.toggleAttribute('disabled', deleted);
+    if (!deleted) delete row.mfValues;
   };
 
   const updateFormset = (formset) => {
     const rows = formRows(formset);
     const label = formset.querySelector(':scope > legend')?.textContent ?? '';
-    const active = rows.filter((row) => !row.querySelector(':scope > input:checked')).length;
+    const active = rows.filter((row) => !rowDeletion(row)?.checked).length;
     const atMin = active <= Number(managementField(formset, 'MIN_NUM_FORMS').value);
     const atMax = active >= Number(managementField(formset, 'MAX_NUM_FORMS').value);
     managementField(formset, 'TOTAL_FORMS').value = rows.length;
@@ -562,14 +567,15 @@
     rows.forEach((row, index) => {
       row.ariaLabel = `${label} ${index + 1}`.trim();
       // A screen reader can list fields outside the context of their group.
-      row.querySelectorAll('[name][label]').forEach((field) => {
+      row.querySelectorAll('[name][label], [data-row-label]').forEach((field) => {
         if (field.closest('.mf-formset-row') !== row) return;
-        if (field.ariaLabel && field.ariaLabel !== field.mfRowLabel) return;
-        field.mfRowLabel = `${field.getAttribute('label')} ${index + 1}`;
+        if (!field.dataset.rowLabel && field.ariaLabel && field.ariaLabel !== field.mfRowLabel) return;
+        const column = field.dataset.rowLabel || field.getAttribute('label');
+        field.mfRowLabel = `${column} ${index + 1}`;
         field.setAttribute('aria-label', field.mfRowLabel);
       });
-      const handle = row.querySelector(':scope > [data-order]');
-      const checkbox = row.querySelector(':scope > input[type=checkbox]');
+      const handle = rowControl(row, '[data-order]');
+      const checkbox = rowDeletion(row);
       if (handle) {
         formset.elements.namedItem(handle.dataset.order).value = index + 1;
         handle.title = gettext('Drag handle');
@@ -577,14 +583,13 @@
         handle.disabled = checkbox?.checked || active < 2;
       }
       if (!checkbox) return;
-      const fields = checkbox.previousElementSibling;
       const button = checkbox.nextElementSibling;
       const deleted = checkbox.checked;
       button.disabled = deleted ? atMax : atMin;
       button.setAttribute('icon', deleted ? 'undo' : 'close');
       button.title = deleted ? gettext('Undo') : gettext('Remove');
       button.setAttribute('aria-label', `${button.title} ${row.ariaLabel}`);
-      markDeleted(fields, deleted);
+      markDeleted(row, deleted);
     });
   };
 
@@ -608,7 +613,7 @@
 
   const toggleRemoval = (button) => {
     const formset = button.closest('[data-formset]');
-    const row = button.parentElement;
+    const row = button.closest('.mf-formset-row');
     const rows = formRows(formset);
     const index = rows.indexOf(row);
     const checkbox = button.previousElementSibling;
@@ -626,7 +631,7 @@
       }
       updateFormset(formset);
       const next = rows[index] ?? rows[index - 1];
-      const focus = next?.querySelector(':scope > [data-remove]:enabled');
+      const focus = next && rowControl(next, '[data-remove]:enabled');
       (focus ?? formset.querySelector(':scope > material-button')).focus();
     } else {
       checkbox.checked = !checkbox.checked;
@@ -640,16 +645,17 @@
     const prefix = formset.dataset.formset;
     const total = managementField(formset, 'TOTAL_FORMS');
     // A formset inside of the form keeps its own `__prefix__`.
-    const html = formset.querySelector(':scope > template').innerHTML
-      .replaceAll(`${prefix}-__prefix__`, `${prefix}-${total.value}`);
-    const forms = formset.querySelector(':scope > .mf-forms');
+    const forms = formset.querySelector('.mf-forms');
+    const template = formset.querySelector(':scope > template');
+    const source = forms.matches('tbody') ? template.content.querySelector('tbody') : template;
+    const html = source.innerHTML.replaceAll(`${prefix}-__prefix__`, `${prefix}-${total.value}`);
     forms.insertAdjacentHTML('beforeend', html);
     updateFormset(formset);
     forms.lastElementChild.querySelectorAll('[data-formset]').forEach(updateFormset);
     const before = document.activeElement;
     nextFrame(() => {
       if (!formset.isConnected || document.activeElement !== before) return;
-      focusFirst(`[data-formset="${prefix}"] > .mf-forms > :last-child .mf-form *`);
+      focusFirst(':scope .mf-form *, :scope [data-column] *', forms.lastElementChild);
     });
   };
 
@@ -667,7 +673,7 @@
     item.style.translate = '';
     if (list.moveBefore) list.moveBefore(item, before);
     else list.insertBefore(item, before);
-    const formset = list.parentElement;
+    const formset = list.closest('[data-formset]');
     updateFormset(formset);
     // Start each row at its old screen position, then let the theme move it
     // to its new grid cell. This also works across lines of wrapped cards.
@@ -684,7 +690,7 @@
     delete list.dataset.positioning;
     for (const [row] of offsets) row.style.translate = '';
     formset.querySelector(':scope > [role=status]').textContent =
-      `${handle.parentElement.ariaLabel} / ${list.children.length}`;
+      `${handle.closest('.mf-formset-row').ariaLabel} / ${list.children.length}`;
     formset.elements.namedItem(handle.dataset.order).dispatchEvent(new Event('change', {bubbles: true}));
   };
 
@@ -720,14 +726,14 @@
   };
 
   addEventListener('keydown', (event) => {
-    const handle = event.target.closest?.('.mf-formset-row > [data-order]');
+    const handle = event.target.closest?.('material-icon-button[data-order]');
     if (!handle || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
     event.preventDefault();
     moveForm(handle, neighbor(handle, event.key === 'ArrowUp' ? -1 : 1));
   });
 
   addEventListener('pointerdown', (start) => {
-    const handle = start.target.closest?.('.mf-formset-row > [data-order]');
+    const handle = start.target.closest?.('material-icon-button[data-order]');
     if (!handle || handle.disabled || !start.isPrimary || start.button !== 0) return;
     handle.mfDragged = false;
     const item = handle.closest('.mf-forms > *');
@@ -744,7 +750,8 @@
       const dx = Math.max(bounds.left - origin.left, Math.min(x - start.clientX, bounds.right - origin.right));
       const dy = y - start.clientY + scrollY - scroll;
       item.style.translate = `${dx}px ${dy}px`;
-      const hit = document.elementFromPoint(x, y);
+      // An input inside a shadow root can still receive pointer events during a drag.
+      const hit = document.elementsFromPoint(x, y).find((element) => !item.contains(element));
       if (destination) delete destination.dataset.drop;
       destination = items.find((other) => other !== item && other.contains(hit)
         && !other.querySelector('[data-order]')?.disabled);

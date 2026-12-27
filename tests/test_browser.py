@@ -22,6 +22,7 @@ from material.forms import (
     FormSetField,
     InlineFormSetField,
     Layout,
+    TabularFormSet,
     TotalCounterWidget,
 )
 from tests.forms.test_forms__formsetfield import (
@@ -252,6 +253,66 @@ class QuestionnaireTests(BrowserTestCase):
 
 
 class OrderFormTests(BrowserTestCase):
+    def test_tabular_order_keeps_edits_and_totals_after_an_error(self):
+        self.page.set_viewport_size({"width": 1440, "height": 920})
+        self.page.goto(self.live_server_url + "/forms/order-table/")
+        main = self.page.locator("main")
+        table = main.get_by_role("table", name="Items")
+        total = main.get_by_role("textbox", name="Total")
+        save = main.get_by_role("button", name="Save", exact=True)
+        expect(table.get_by_role("columnheader", name="Product")).to_have_count(1)
+        expect(total).to_have_value("363.00")
+
+        main.get_by_role("button", name="Add Items").click()
+        product = table.get_by_role("textbox", name="Product 5")
+        expect(product).to_be_focused()
+        product.fill("Stage riser")
+        expect(total).to_have_value("373.00")
+        table.get_by_role("button", name="Remove Items 2").click()
+        expect(total).to_have_value("325.00")
+        quantity = table.get_by_role("textbox", name="Quantity 5")
+        quantity.fill("0")
+        save.click()
+        expect(quantity).to_have_accessible_description(
+            "Ensure this value is greater than or equal to 1."
+        )
+        expect(total).to_have_value("315.00")
+        table.get_by_role("button", name="Undo Items 2").click()
+        expect(total).to_have_value("363.00")
+        table.get_by_role("button", name="Remove Items 2").click()
+        quantity.fill("2")
+        expect(total).to_have_value("335.00")
+
+        first = table.get_by_role("textbox", name="Product 1")
+        table.get_by_role("button", name="Drag handle Items 5").drag_to(first)
+        expect(first).to_have_value("Stage riser")
+        save.click()
+        data = json.loads(main.locator("pre").text_content())
+        self.assertEqual(data["total"], "335.00")
+        self.assertEqual(len(data["items"]), 4)
+        self.assertEqual(data["items"][0]["product"], "Stage riser")
+        self.assertEqual(data["items"][0]["quantity"], 2)
+
+    def test_tabular_fields_fit_on_small_screens(self):
+        table = self.page.get_by_role("table", name="Items")
+        price = table.get_by_role("textbox", name="Price 1")
+        for width in (1440, 950, 390, 320):
+            with self.subTest(width=width):
+                self.page.set_viewport_size({"width": width, "height": 920})
+                self.page.goto(self.live_server_url + "/forms/order-table/")
+                price.fill("123456.78")
+                self.assertTrue(
+                    price.evaluate("el => el.scrollWidth <= el.clientWidth")
+                )
+                self.assertTrue(
+                    table.evaluate(
+                        "el => el.scrollWidth <= el.parentElement.clientWidth"
+                    )
+                )
+                self.assertLessEqual(
+                    self.page.evaluate("document.documentElement.scrollWidth"), width
+                )
+
     def test_counter_follows_rows_removed_and_reinserted_without_add(self):
         self.page.goto(self.live_server_url + "/forms/")
         script = self.page.locator('script[src$="/total-counter.js"]')
@@ -564,6 +625,29 @@ class InlineFormSetTests(BrowserTestCase):
         parent.children.create(address="Second")
         super().setUp()
         self.page.goto(f"{self.live_server_url}/edit/{parent.pk}/")
+
+    def test_tabular_inlines_keep_ids_and_respect_limits(self):
+        layout = Layout("name", TabularFormSet("children"))
+        self.enterContext(patch.object(CardForm, "layout", layout))
+        self.page.reload()
+        table = self.page.get_by_role("table", name="Children")
+        add = self.page.get_by_role("button", name="Add Children")
+        ids = table.locator('input[type="hidden"][name$="-id"]')
+        kept_id = ids.nth(1).input_value()
+        expect(table.get_by_role("button", name="Drag handle")).to_have_count(0)
+        expect(add).to_be_disabled()
+        table.get_by_role("button", name="Remove Children 1").click()
+        expect(table.get_by_role("button", name="Remove Children 2")).to_be_disabled()
+        table.get_by_role("textbox", name="Address 2").fill("Updated")
+        add.click()
+        expect(table.get_by_role("button", name="Undo Children 1")).to_be_disabled()
+        expect(table.get_by_role("button", name="Remove Children 3")).to_have_count(0)
+        table.get_by_role("textbox", name="Address 3").fill("Added")
+        self.page.get_by_role("button", name="Save", exact=True).click()
+        expect(table.get_by_role("textbox", name="Address 1")).to_have_value("Updated")
+        expect(ids.first).to_have_value(kept_id)
+        expect(table.get_by_role("textbox", name="Address 2")).to_have_value("Added")
+        expect(ids).to_have_count(2)
 
     def test_removable_cards_are_not_sortable_by_default(self):
         cards = self.page.locator("main material-card")

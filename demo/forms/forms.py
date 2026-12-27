@@ -16,6 +16,7 @@ from material.forms import (
     RichTextWidget,
     Row,
     Span,
+    TabularFormSet,
     TotalCounterWidget,
 )
 
@@ -284,6 +285,31 @@ class OrderForm(Form):
     total = forms.DecimalField(
         widget=TotalCounterWidget(expression="sum(items.price*items.quantity)", round=2)
     )
+
+
+class TabularOrderForm(OrderForm):
+    """Equipment hire for the festival, with editable line items."""
+
+    customer = forms.CharField(initial="Willow Creek Music Festival")
+    items = FormSetField(
+        forms.formset_factory(
+            ItemForm,
+            extra=0,
+            can_order=True,
+            can_delete=True,
+            min_num=1,
+            validate_min=True,
+            max_num=20,
+            validate_max=True,
+        ),
+        initial=[
+            {"product": "Stage barrier, 2 m", "price": "12.50", "quantity": 12},
+            {"product": "Folding table, 180 cm", "price": "8.00", "quantity": 6},
+            {"product": "Stacking chair", "price": "2.50", "quantity": 40},
+            {"product": "Canopy for the welcome desk", "price": "65.00", "quantity": 1},
+        ],
+    )
+    layout = Layout(Row(Span("customer", desktop=8), "total"), TabularFormSet("items"))
 
 
 class TopicForm(forms.ModelForm):

@@ -549,12 +549,77 @@ material-card > .mf-formset-row > [data-remove] { inset-inline-end: -0.75rem; }
 material-card > .mf-formset-row > [data-order] { inset-inline-start: -0.75rem; }
 material-card > .mf-formset-row:has(> [data-order])::before { padding-inline-start: 2.5rem; }
 
-.mf-formset-row > [data-order] {
+/* Editable tables share the fieldset's Add button and row controls. */
+.mf-table-scroll { container: mf-table / inline-size; overflow-x: auto; }
+.mf-tabular {
+  inline-size: 100%;
+  border-spacing: 0;
+  text-align: start;
+}
+.mf-tabular > .mf-forms { display: table-row-group; }
+.mf-tabular th {
+  padding: 0 0.5rem 0.25rem;
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: 500;
+  text-align: start;
+}
+.mf-tabular td {
+  padding: 0.375rem 0.5rem;
+  vertical-align: top;
+}
+.mf-tabular .mf-control { inline-size: 3rem; padding-inline: 0; }
+.mf-tabular .mf-control > material-icon-button { margin-block-start: 0.25rem; }
+.mf-tabular .mf-errors { margin-block-end: 0.5rem; }
+
+@container mf-table (width >= 45rem) {
+  .mf-tabular td[data-column] { min-inline-size: 8rem; }
+  .mf-tabular td.mf-number { inline-size: 8rem; }
+  .mf-tabular td > material-number-field { min-inline-size: 12.5rem; }
+}
+
+/* In narrow containers place each heading right above its input. */
+@container mf-table (width < 45rem) {
+  .mf-tabular { display: block; }
+  .mf-tabular > thead { position: absolute; clip-path: inset(50%); inline-size: 1px; overflow: hidden; }
+  .mf-tabular > .mf-forms { display: grid; counter-reset: mf-card; }
+  .mf-tabular > .mf-forms > tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    counter-increment: mf-card;
+    border-block-start: 1px solid var(--md-sys-color-outline-variant);
+    padding-block-start: 0.5rem;
+  }
+  .mf-tabular td { padding: 0; }
+  .mf-tabular td[data-column] { min-inline-size: 0; grid-column: 1 / -1; }
+  .mf-tabular td[data-column]::before {
+    content: attr(data-column) / "";
+    display: block;
+    margin-block-end: 0.25rem;
+    font-weight: 500;
+  }
+  .mf-tabular td.mf-control { grid-row: 1; }
+  .mf-tabular td.mf-control:last-child { grid-column: 2; justify-self: end; }
+  .mf-tabular tr:has(> .mf-control)::before {
+    content: "#" counter(mf-card) / "";
+    grid-area: 1 / 1;
+    align-self: center;
+    font: 500 1.125rem/1.5rem var(--md-sys-typescale-brand-font);
+  }
+  .mf-tabular td.mf-control:first-child { grid-column: 1; }
+  .mf-tabular tr:has(> .mf-control:first-child)::before { padding-inline-start: 3.25rem; }
+}
+
+@container mf-table (25rem <= width < 45rem) {
+  .mf-tabular td.mf-number { grid-column: span 1; }
+}
+
+.mf-formset-row [data-order] {
   touch-action: none;
   user-select: none;
 }
 
-.mf-formset-row > [data-order]:enabled::part(button) { cursor: grab; }
+.mf-formset-row [data-order]:enabled::part(button) { cursor: grab; }
 .mf-ordered > * {
   transition: box-shadow var(--md-motion-effects), translate var(--md-motion-spatial);
 }
@@ -584,6 +649,8 @@ material-card > .mf-formset-row:has(> [data-order])::before { padding-inline-sta
 }
 .mf-forms > [data-drop="before"]::after { inset-block-start: -0.625rem; }
 .mf-forms > [data-drop="after"]::after { inset-block-end: -0.625rem; }
+.mf-tabular tr[data-drop="before"]::after { inset-block-start: 0; }
+.mf-tabular tr[data-drop="after"]::after { inset-block-end: 0; }
 .mf-forms > [data-drop="start"]::after, .mf-forms > [data-drop="end"]::after {
   inset: 0;
   block-size: auto;

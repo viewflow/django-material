@@ -85,6 +85,7 @@ class Test(TestCase):
             "/forms/profile/",
             "/forms/questionnaire/",
             "/forms/order/",
+            "/forms/order-table/",
             "/forms/signup/",
             "/forms/agenda/",
             "/forms/agenda/add/",
@@ -311,6 +312,19 @@ class Test(TestCase):
                 self.assertNotContains(response, "<body data-brand")
                 self.assertContains(response, "<title>Cities - Atlas</title>")
 
+    def test_tabular_order_requires_at_least_one_item(self):
+        response = self.client.post(
+            "/forms/order-table/",
+            {
+                "customer": "Willow Creek Music Festival",
+                "total": "0.00",
+                "formset-items-TOTAL_FORMS": "0",
+                "formset-items-INITIAL_FORMS": "0",
+            },
+        )
+        self.assertContains(response, "Please submit at least 1 form.")
+        self.check(response)
+
     def test_forms_with_errors(self):
         for url in (
             "/atlas/sea/add/",
@@ -319,6 +333,7 @@ class Test(TestCase):
             "/forms/profile/",
             "/forms/questionnaire/",
             "/forms/order/",
+            "/forms/order-table/",
             "/forms/signup/",
             "/forms/agenda/add/",
         ):

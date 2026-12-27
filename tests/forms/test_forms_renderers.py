@@ -17,6 +17,7 @@ from material.forms import (
     RichTextWidget,
     Row,
     Span,
+    TabularFormSet,
 )
 from material.forms.renderers import AUTO, FormLayout, WidgetRenderer, _children_sizes
 
@@ -62,6 +63,22 @@ class CheckboxSelectMultipleTests(SimpleTestCase):
             [box.get("value") for box in boxes if box.get("checked")], ["red", "gray"]
         )
         self.assertEqual(field.findtext("p"), "Choose a color")
+
+    def test_table_headings_replace_only_the_field_label(self):
+        class Project(Form):
+            palettes = FormSetField(forms.formset_factory(self.Palette, extra=2))
+
+        root = Layout(TabularFormSet("palettes")).render_form(Project())
+        table = root.find(".//table")
+        self.assertEqual([th.text for th in table.iter("th")], ["Colors"])
+        self.assertIsNone(table.find(".//material-icon-button"))
+        groups = table.findall("tbody/tr/td/fieldset")
+        self.assertEqual(
+            [g.get("aria-label") for g in groups], ["Colors 1", "Colors 2"]
+        )
+        self.assertIsNone(groups[0].find("legend"))
+        self.assertEqual(groups[0].findtext("fieldset/legend"), "Warm")
+        self.assertEqual(groups[0].find("material-checkbox").get("label"), "White")
 
     def test_columns_keep_groups_and_disabled_options(self):
         class PaletteWidget(forms.CheckboxSelectMultiple):
