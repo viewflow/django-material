@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django import forms
 from django.contrib.auth.models import Group, User
 from django.http import HttpResponse
@@ -8,6 +10,7 @@ from formtools.wizard.views import SessionWizardView
 
 from material.forms import (
     AjaxModelSelect,
+    AjaxMultipleModelSelect,
     DependentModelSelect,
     Form,
     FormAjaxCompleteMixin,
@@ -90,6 +93,77 @@ class TestGetAjaxSuggestions(TestCase):
 
 
 @override_settings(ROOT_URLCONF=__name__)
+class TestSuggestionPages(TestCase):
+    def test_prefixed_pages_keep_scope_and_break_ties_before_slicing(self):
+        groups = [Group.objects.create(name=f"Team {n}") for n in range(2)]
+        users = User.objects.bulk_create(
+            [
+                User(username=f"member{n}", first_name="Sam", is_active=n < 31)
+                for n in range(32)
+            ]
+        )
+        for group in groups:
+            group.user_set.add(*users)
+
+        class MemberField(forms.ModelChoiceField):
+            def label_from_instance(self, user):
+                return user.first_name
+
+        field = MemberField(
+            queryset=User.objects.filter(is_active=True).order_by("first_name"),
+            widget=AjaxModelSelect(lookups=["groups__name__istartswith"]),
+        )
+        params = {
+            "_autocomplete": "formset-items-7-field",
+            "q": "Team",
+            "page_size": 100,
+        }
+        with patch.dict(TestForm.base_fields, field=field):
+            with self.assertNumQueries(1):
+                first = self.client.get("/parent/", params).json()
+            second = self.client.get("/parent/", {**params, "page": 2}).json()
+            last = self.client.get("/parent/", {**params, "page": 3}).json()
+
+        self.assertEqual(first["pagination"], {"more": True})
+        self.assertEqual(len(first["results"]), 25)
+        self.assertNotIn("pagination", second)
+        self.assertEqual(len(second["results"]), 6)
+        self.assertEqual(last, {"results": []})
+        self.assertEqual(
+            first["results"] + second["results"],
+            [{"value": str(user.pk), "label": "Sam"} for user in reversed(users[:31])],
+        )
+        self.assertEqual(field.clean(second["results"][0]["value"]), users[5])
+
+    def test_multiple_widget_controls_its_page_size(self):
+        users = [
+            User.objects.create(username=name)
+            for name in ("alex", "ali", "anna", "bob")
+        ]
+        field = forms.ModelMultipleChoiceField(
+            queryset=User.objects.order_by("username"),
+            widget=AjaxMultipleModelSelect(
+                lookups=["username__startswith"], page_size=2
+            ),
+        )
+        with patch.dict(TestForm.base_fields, field=field):
+            first = self.client.get("/form/?_autocomplete=field&q=a").json()
+            second = self.client.get("/form/?_autocomplete=field&q=a&page=2").json()
+        self.assertEqual([row["label"] for row in first["results"]], ["alex", "ali"])
+        self.assertEqual([row["label"] for row in second["results"]], ["anna"])
+        values = [page["results"][0]["value"] for page in (first, second)]
+        self.assertEqual(list(field.clean(values)), [users[0], users[2]])
+
+    def test_invalid_pages_are_rejected(self):
+        for page in ("-1", "0", "abc", "1" * 50):
+            with self.subTest(page=page):
+                response = self.client.get(
+                    "/form/", {"_autocomplete": "field", "page": page}
+                )
+                self.assertEqual(response.status_code, 404)
+
+
+@override_settings(ROOT_URLCONF=__name__)
 class TestFormAjaxCompleteMixinNonAjaxField(TestCase):
     def test_non_ajax_field_returns_200_with_no_suggestions(self):
         response = self.client.get("/form/?_autocomplete=plain_field&q=x")
@@ -167,5 +241,6 @@ class SignupWizard(FormAjaxCompleteMixin, SessionWizardView):
 
 urlpatterns = [
     path("form/", TestFormView.as_view()),
+    path("parent/", TestFormView.as_view(form_class=ParentForm)),
     path("wizard/", SignupWizard.as_view()),
 ]

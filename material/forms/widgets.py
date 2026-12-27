@@ -57,6 +57,9 @@ class AjaxModelSelect(forms.TextInput):
         lookups (list): Fields on the associated model to be queried for suggestions.
             For example, `lookups=['name__istartswith']` will provide suggestions where
             the `name` starts with the entered query.
+        page_size (int): Number of matches to load at a time, 25 by default.
+            For large tables, scope and order the field's queryset and choose
+            lookups backed by an index. The browser cannot increase this limit.
 
     Usage:
         To integrate `AjaxModelSelect` in a Django form:
@@ -70,12 +73,16 @@ class AjaxModelSelect(forms.TextInput):
                     model = models.Address
                     fields = '__all__'
                     widgets = {
-                        'country': AjaxModelSelect(lookups=['name__istartswith'])
+                        'country': AjaxModelSelect(
+                            lookups=['name__istartswith'], page_size=20
+                        )
                     }
 
     How it works:
         The field asks the URL of the page it is on:
-        `?_autocomplete=<field name>&q=<text>`. The answer is
+        `?_autocomplete=<field name>&q=<text>`. When the response includes
+        `pagination.more`, scrolling to the end requests the same query with
+        `&page=2`, then `&page=3` and so on. The final page needs only `results`.
 
         .. code-block:: json
 
@@ -99,14 +106,17 @@ class AjaxModelSelect(forms.TextInput):
 
     """
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, page_size=25, **kwargs):
         self.lookups = kwargs.pop("lookups", None)
         if not self.lookups:
             raise ValueError("AjaxModelSelect need `lookups` to be provided")
+        if not isinstance(page_size, int) or page_size < 1:
+            raise ValueError("page_size must be a positive integer")
+        self.page_size = page_size
         super().__init__(*args, **kwargs)
 
 
-class AjaxMultipleModelSelect(forms.TextInput):
+class AjaxMultipleModelSelect(AjaxModelSelect):
     """
     A widget designed for `ModelMultipleChoiceField` that introduces AJAX-based autocomplete
     functionality for multiple selections.
@@ -114,8 +124,8 @@ class AjaxMultipleModelSelect(forms.TextInput):
     This widget is suitable for forms where users might need to select multiple entries
     from a model, with the convenience of autocomplete suggestions as they type.
 
-    The behavior of this widget is similar to `AjaxModelSelect`, but is tailored
-    for handling multiple model choices.
+    Use the same `lookups` and `page_size` as `AjaxModelSelect`. Selections
+    from earlier pages remain selected while searching for more entries.
 
     Usage:
         To integrate `AjaxModelSelect` in a Django form:
@@ -133,12 +143,6 @@ class AjaxMultipleModelSelect(forms.TextInput):
         For a similar widget focused on singular model choice, refer to:
         :class:`material.forms.AjaxModelSelect`.
     """
-
-    def __init__(self, *args, **kwargs):
-        self.lookups = kwargs.pop("lookups", None)
-        if not self.lookups:
-            raise ValueError("AjaxMultiModelSelect need `lookups` to be provided")
-        super().__init__(*args, **kwargs)
 
     def value_from_datadict(self, data, files, name):
         try:

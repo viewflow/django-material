@@ -377,6 +377,66 @@ class OrderFormTests(BrowserTestCase):
         expect(total).to_have_value("50.00")
 
 
+class AutocompleteTests(BrowserTestCase):
+    fixtures = ["atlas.json", "users.json"]
+
+    def test_clearing_a_country_restores_the_first_page_and_scrolling_appends(self):
+        self.page.goto(self.live_server_url + "/forms/signup/")
+        card = self.page.get_by_role("group", name="Addresses 1")
+        picker = card.locator("material-autocomplete")
+        country = picker.get_by_role("combobox")
+        country.fill("Russ")
+        picker.get_by_role("option", name="Russia", exact=True).click()
+        expect(country).to_have_value("Russia")
+        picker.get_by_role("button", name="Clear selection").click()
+        expect(country).to_have_value("")
+        country.click()
+        popup = picker.get_by_role("listbox")
+        options = popup.get_by_role("option")
+        expect(options).to_have_count(25)
+        expect(options.first).to_have_text("Afghanistan")
+        with self.page.expect_request(
+            "**/?_autocomplete=formset-addresses-0-country&q=&page=2"
+        ):
+            popup.hover()
+            self.page.mouse.wheel(0, 1200)
+        expect(options).to_have_count(50)
+        self.assertGreater(popup.evaluate("list => list.scrollTop"), 0)
+        with self.page.expect_response("**/?_options=formset-addresses-0-city&value=*"):
+            popup.get_by_role("option", name="Canada", exact=True).click()
+        card.get_by_role("combobox", name="City 1").click()
+        self.page.get_by_role("option", name="Vancouver", exact=True).click()
+        self.page.get_by_role("button", name="Save", exact=True).click()
+        addresses = json.loads(self.page.locator("main pre").text_content())[
+            "addresses"
+        ]
+        self.assertEqual(addresses[0]["country"], "Canada")
+        self.assertEqual(addresses[0]["city"], "Vancouver")
+
+    def test_keyboard_crosses_page_boundary_without_losing_selected_chips(self):
+        self.page.goto(self.live_server_url + "/atlas/sea/add/")
+        picker = self.page.locator("main material-autocomplete")
+        field = picker.get_by_role("combobox", name="Basin countries")
+        field.click()
+        options = picker.get_by_role("listbox").get_by_role("option")
+        expect(options).to_have_count(25)
+        options.nth(2).click()
+        for _ in range(25):
+            field.press("ArrowDown")
+        expect(options).to_have_count(50)
+        expect(field).to_have_attribute("aria-activedescendant", "opt-25")
+        field.press("Enter")
+        field.fill("Russ")
+        expect(options).to_have_count(1)
+        expect(options.first).to_have_accessible_name("Russia")
+        expect(picker.get_by_role("button", name="Remove Algeria")).to_be_visible()
+        expect(picker.get_by_role("button", name="Remove Bulgaria")).to_be_visible()
+        values = picker.evaluate(
+            "el => new FormData(el.closest('form')).getAll(el.name)"
+        )
+        self.assertEqual(len(set(values)), 2)
+
+
 class SignupFormTests(BrowserTestCase):
     fixtures = ["atlas.json", "users.json"]
 

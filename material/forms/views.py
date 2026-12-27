@@ -14,6 +14,7 @@ the form.
 """
 
 import re
+import sys
 from copy import deepcopy
 from xml.etree import ElementTree
 
@@ -22,13 +23,12 @@ from django.db.models import Q
 from django.forms import ModelChoiceField
 from django.http import Http404, HttpResponse, JsonResponse
 
+from material.utils import _order_for_pagination
 from .renderers import append_options
 
 
-def get_ajax_suggestions(field, query, max_results=25):
-    """
-    Default AJAX suggestion implementation
-    """
+def get_ajax_suggestions(field, query, max_results=25, *, offset=0):
+    """Return a stable slice of the choices allowed by this form field."""
     lookups = getattr(field.widget, "lookups", None)
 
     if not isinstance(field, ModelChoiceField) or lookups is None:
@@ -38,12 +38,16 @@ def get_ajax_suggestions(field, query, max_results=25):
     for lookup in lookups:
         search |= Q(**{lookup: query})
 
+    matches = field.queryset.filter(search)
+    if not matches.query.distinct:
+        matches = matches.distinct()
+    matches = _order_for_pagination(matches)
     return [
         {
             "value": str(field.prepare_value(obj)),
             "label": str(field.label_from_instance(obj)),
         }
-        for obj in field.queryset.filter(search)[:max_results]
+        for obj in matches[offset : offset + max_results]
     ]
 
 
@@ -122,8 +126,22 @@ class FormAjaxCompleteMixin(FieldRequestMixin):
         field = get_field(self.request.GET["_autocomplete"], context["form"])
         if field is None:
             raise Http404("No such field")
-        query = self.request.GET.get("q", "")
-        return JsonResponse({"results": get_ajax_suggestions(field, query)})
+        size = getattr(field.widget, "page_size", 25)
+        try:
+            page = int(self.request.GET.get("page", 1))
+        except ValueError:
+            raise Http404("Invalid page")
+        if page < 1 or page * size >= sys.maxsize:
+            raise Http404("Invalid page")
+
+        # Probe one extra match instead of counting the entire queryset.
+        rows = get_ajax_suggestions(
+            field, self.request.GET.get("q", ""), size + 1, offset=(page - 1) * size
+        )
+        data = {"results": rows[:size]}
+        if len(rows) > size:
+            data["pagination"] = {"more": True}
+        return JsonResponse(data)
 
 
 class FormDependentSelectMixin(FieldRequestMixin):

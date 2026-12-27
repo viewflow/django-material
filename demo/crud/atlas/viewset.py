@@ -2,7 +2,14 @@ from django.utils.translation import gettext_lazy as _
 from import_export.resources import ModelResource
 
 from material.contrib.import_export import ExportViewsetMixin, ImportViewsetMixin
-from material.forms import AjaxModelSelect, Layout, FieldSet, Row, DependentModelSelect
+from material.forms import (
+    AjaxModelSelect,
+    AjaxMultipleModelSelect,
+    DependentModelSelect,
+    FieldSet,
+    Layout,
+    Row,
+)
 from material.urls import (
     Application,
     DetailViewMixin,
@@ -201,7 +208,10 @@ class SeaViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
         "parent": DependentModelSelect(
             depends_on="ocean",
             queryset=lambda parent: models.Sea.objects.filter(ocean=parent),
-        )
+        ),
+        "basin_countries": AjaxMultipleModelSelect(
+            lookups=["name__istartswith", "code__iexact"]
+        ),
     }
 
     def parent_sea(self, sea):

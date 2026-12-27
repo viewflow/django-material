@@ -33,6 +33,28 @@ class MARKER:
 DEFAULT: Any = MARKER("DEFAULT")
 
 
+def _order_for_pagination(queryset):
+    """Complete the effective ordering of a model queryset with -pk if needed."""
+    if not isinstance(queryset, models.QuerySet):
+        return queryset
+    query = queryset.query
+    if (
+        query.is_sliced
+        or query.has_select_fields
+        or query.combinator
+        or query.distinct_fields
+        or query.extra_order_by
+        or queryset.totally_ordered
+    ):
+        return queryset
+
+    # An empty order_by() explicitly clears Meta.ordering.
+    ordering = query.order_by
+    if not ordering and queryset.ordered:
+        ordering = queryset.model._meta.ordering
+    return queryset.order_by(*ordering, "-pk")
+
+
 def first_not_default(*args):
     """
     Return the first argument that is not the `DEFAULT` marker. If all arguments
