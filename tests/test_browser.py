@@ -153,7 +153,7 @@ class QuestionnaireTests(BrowserTestCase):
         self.page.get_by_role("textbox", name="Full name").fill("Alex")
         self.page.get_by_role("textbox", name="Email").fill("alex@example.org")
         self.page.get_by_role("checkbox", name="Stage crew").click()
-        add = self.page.get_by_role("button", name="Add", exact=True)
+        add = self.page.get_by_role("button", name="Add Emergency contacts")
         add.click()
         add.click()
         last = self.page.get_by_role("group", name="Emergency contacts 3")
@@ -184,7 +184,7 @@ class QuestionnaireTests(BrowserTestCase):
         self.page.goto(self.live_server_url + "/forms/questionnaire/")
         self.page.get_by_role("textbox", name="Full name").fill("Alex")
         self.page.get_by_role("textbox", name="Email").fill("alex@example.org")
-        self.page.get_by_role("button", name="Add", exact=True).click()
+        self.page.get_by_role("button", name="Add Emergency contacts").click()
         save = self.page.get_by_role("button", name="Save", exact=True)
         save.click()
 
@@ -211,7 +211,7 @@ class QuestionnaireTests(BrowserTestCase):
         self.page.keyboard.press("Space")
         values = roles.evaluate("field => new FormData(field.form).getAll('roles')")
         self.assertEqual(values, ["welcome", "cleanup"])
-        self.page.get_by_role("button", name="Add", exact=True).click()
+        self.page.get_by_role("button", name="Add Emergency contacts").click()
         expect(
             self.page.get_by_role("group", name="Emergency contacts 2")
         ).to_be_visible()
@@ -294,7 +294,7 @@ class OrderFormTests(BrowserTestCase):
         total = self.page.get_by_role("textbox", name="Total")
         expect(total).to_have_value("20.00")
 
-        self.page.get_by_role("button", name="Add", exact=True).click()
+        self.page.get_by_role("button", name="Add Items").click()
         row = self.page.get_by_role("group", name="Items 3")
         expect(total).to_have_value("30.00")
 
@@ -304,6 +304,60 @@ class OrderFormTests(BrowserTestCase):
         expect(total).to_have_value("20.00")
         row.get_by_role("button", name="Undo Items 3").click()
         expect(total).to_have_value("50.00")
+
+
+class SignupFormTests(BrowserTestCase):
+    def test_formsets_keep_independent_rows_after_a_duplicate_email(self):
+        self.page.goto(self.live_server_url + "/forms/")
+        self.page.locator('material-navigation-item[href="/forms/signup/"]').click()
+        emails = self.page.get_by_role("group", name="Emails", exact=True)
+        addresses = self.page.get_by_role("group", name="Addresses", exact=True)
+        email_count = emails.locator('[name="formset-emails-TOTAL_FORMS"]')
+        address_count = addresses.locator('[name="formset-addresses-TOTAL_FORMS"]')
+        city = addresses.get_by_role("textbox", name="City 1")
+        city.fill("Boston")
+        emails.get_by_role("button", name="Add Emails").click()
+        emails.get_by_role("textbox", name="Email 3").fill("SAM@example.org")
+        emails.get_by_role("button", name="Remove Emails 2").click()
+        expect(city).to_have_value("Boston")
+        expect(address_count).to_have_value("3")
+
+        addresses.get_by_role("button", name="Add Addresses").click()
+        expect(address_count).to_have_value("4")
+        addresses.get_by_role("button", name="Remove Addresses 2").click()
+        expect(address_count).to_have_value("3")
+        expect(email_count).to_have_value("2")
+        duplicate = emails.get_by_role("textbox", name="Email 2")
+        expect(duplicate).to_have_value("SAM@example.org")
+
+        save = self.page.get_by_role("button", name="Save", exact=True)
+        save.click()
+        expect(emails.get_by_role("alert")).to_have_text(
+            "Enter each email address only once."
+        )
+        expect(city).to_have_value("Boston")
+        expect(duplicate).to_have_value("SAM@example.org")
+        emails.get_by_role("button", name="Remove Emails 2").click()
+        save.click()
+        result = json.loads(self.page.locator("main pre").text_content())
+        self.assertEqual(
+            result["emails"], [{"email": "sam@example.org", "description": "Personal"}]
+        )
+        self.assertEqual([row["city"] for row in result["addresses"]], ["Boston"])
+
+    def test_address_cards_fit_the_form_width(self):
+        cards = self.page.locator("main material-card")
+        for width, rows in ((1360, 1), (950, 2), (390, 3)):
+            with self.subTest(width=width):
+                self.page.set_viewport_size({"width": width, "height": 900})
+                self.page.goto(self.live_server_url + "/forms/signup/")
+                expect(cards).to_have_count(3)
+                expect(cards.last).to_be_visible()
+                tops = cards.evaluate_all("cards => cards.map(card => card.offsetTop)")
+                self.assertEqual(len(set(tops)), rows)
+                self.assertLessEqual(
+                    self.page.evaluate("document.documentElement.scrollWidth"), width
+                )
 
 
 class CardForm(ModelFormsetFieldForm):
@@ -341,7 +395,7 @@ class InlineFormSetTests(BrowserTestCase):
         self.page.goto(f"{self.live_server_url}/edit/{parent.pk}/")
 
     def test_deletion_can_be_undone_until_save_succeeds(self):
-        add = self.page.get_by_role("button", name="Add", exact=True)
+        add = self.page.get_by_role("button", name="Add Children")
         save = self.page.get_by_role("button", name="Save", exact=True)
         first = self.page.get_by_role("group", name="Children 1")
         second = self.page.get_by_role("group", name="Children 2")

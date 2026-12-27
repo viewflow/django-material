@@ -691,6 +691,9 @@ class FormSetWidgetRenderer(WidgetRenderer):
         attrs = {"type": "button", "variant": "tonal", "icon": "add"}
         button = ElementTree.SubElement(root, "material-button", attrs)
         button.text = gettext("Add")
+        button.set(
+            "aria-label", f"{button.text} {_plain_text(self.bound_field.label)}".strip()
+        )
         return root
 
 

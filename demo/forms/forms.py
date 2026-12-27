@@ -6,6 +6,7 @@ from material.forms import (
     FieldSet,
     Form,
     FormField,
+    FormSet,
     FormSetField,
     InlineCalendar,
     JSONEditorWiget,
@@ -124,7 +125,7 @@ class CheckoutForm(Form):
 
 class AddressForm(Form):
     street = forms.CharField(label="Street address")
-    unit = forms.CharField(label="Apartment or suite", required=False)
+    unit = forms.CharField(label="Apt. or suite", required=False)
     city = forms.CharField()
     state = forms.CharField()
     zip_code = forms.RegexField(
@@ -137,24 +138,68 @@ class AddressForm(Form):
     layout = Layout("street", "unit", Row("city", "state", "zip_code"))
 
 
-class ProfileForm(Form):
-    """A sample profile with a single nested address."""
+SAMPLE_ADDRESS = {
+    "street": "17 Demo Lane",
+    "city": "Cambridge",
+    "state": "Massachusetts",
+    "zip_code": "02139",
+}
 
+
+class PersonForm(Form):
     username = forms.CharField(initial="sam.rivera")
     first_name = forms.CharField(initial="Sam")
     last_name = forms.CharField(initial="Rivera")
-    address = FormField(
-        AddressForm,
-        label="US mailing address",
-        initial={
-            "street": "17 Example Lane",
-            "city": "Cambridge",
-            "state": "Massachusetts",
-            "zip_code": "02139",
-        },
-    )
 
+
+class ProfileForm(PersonForm):
+    """A sample profile with a single nested address."""
+
+    address = FormField(AddressForm, label="US mailing address", initial=SAMPLE_ADDRESS)
     layout = Layout("username", Row("first_name", "last_name"), "address")
+
+
+class EmailForm(Form):
+    email = forms.EmailField()
+    description = forms.CharField(required=False)
+
+
+class BaseEmailFormSet(forms.BaseFormSet):
+    def clean(self):
+        super().clean()
+        if any(self.errors):
+            return
+        seen = set()
+        for form in self.forms:
+            data = form.cleaned_data
+            if not data or data.get("DELETE"):
+                continue
+            email = data["email"].casefold()
+            if email in seen:
+                raise forms.ValidationError("Enter each email address only once.")
+            seen.add(email)
+
+
+class SignupForm(PersonForm):
+    """Email rows and address cards with independent formsets."""
+
+    date_of_birth = forms.DateField(initial="1991-05-12")
+    emails = FormSetField(
+        forms.formset_factory(
+            EmailForm, formset=BaseEmailFormSet, extra=1, can_delete=True
+        ),
+        initial=[{"email": "sam@example.org", "description": "Personal"}],
+    )
+    addresses = FormSetField(
+        forms.formset_factory(AddressForm, extra=2, can_delete=True),
+        initial=[SAMPLE_ADDRESS],
+    )
+    layout = Layout(
+        "username",
+        Row("first_name", "last_name", "date_of_birth"),
+        "emails",
+        FormSet("addresses", card_desktop=4, card_tablet=4),
+    )
 
 
 class ContactForm(Form):

@@ -558,6 +558,13 @@
     formset.querySelector(':scope > material-button').disabled = atMax;
     rows.forEach((row, index) => {
       row.ariaLabel = `${label} ${index + 1}`.trim();
+      // A screen reader can list fields outside the context of their group.
+      row.querySelectorAll('[name][label]').forEach((field) => {
+        if (field.closest('.mf-formset-row') !== row) return;
+        if (field.ariaLabel && field.ariaLabel !== field.mfRowLabel) return;
+        field.mfRowLabel = `${field.getAttribute('label')} ${index + 1}`;
+        field.setAttribute('aria-label', field.mfRowLabel);
+      });
       const checkbox = row.querySelector(':scope > input');
       if (!checkbox) return;
       const fields = checkbox.previousElementSibling;

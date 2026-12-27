@@ -82,6 +82,7 @@ class Test(TestCase):
             "/forms/profile/",
             "/forms/questionnaire/",
             "/forms/order/",
+            "/forms/signup/",
             "/forms/wizard/",
             "/accounts/login/",
             "/accounts/profile/",
@@ -130,6 +131,47 @@ class Test(TestCase):
         self.assertEqual(result["address"]["zip_code"], "02108")
         self.assertEqual(response.wsgi_request.user.username, "admin")
         self.assertEqual(response.wsgi_request.user.get_full_name(), "John Doe")
+
+    def test_signup_validates_both_formsets_before_showing_the_result(self):
+        url = "/forms/signup/"
+        data = {
+            "username": "jo.lee",
+            "first_name": "Jo",
+            "last_name": "Lee",
+            "date_of_birth": "1992-08-04",
+            "formset-emails-TOTAL_FORMS": "2",
+            "formset-emails-INITIAL_FORMS": "1",
+            "formset-emails-0-email": "jo@example.org",
+            "formset-emails-1-email": "jo@example.org",
+            "formset-addresses-TOTAL_FORMS": "1",
+            "formset-addresses-INITIAL_FORMS": "1",
+            "formset-addresses-0-street": "12 Example Street",
+            "formset-addresses-0-city": "Boston",
+            "formset-addresses-0-state": "Massachusetts",
+            "formset-addresses-0-zip_code": "021",
+        }
+        response = self.client.post(url, data)
+        formsets = response.context["form"].formsets
+        self.assertFormSetError(
+            formsets["emails"], None, None, "Enter each email address only once."
+        )
+        self.assertFormSetError(
+            formsets["addresses"],
+            0,
+            "zip_code",
+            "Enter a ZIP code like 02139 or 02139-1234.",
+        )
+
+        data["formset-emails-1-email"] = "work@example.org"
+        data["formset-addresses-0-zip_code"] = "02108"
+        response = self.client.post(url, data)
+        result = json.loads(response.context["result"])
+        self.assertEqual(
+            [row["email"] for row in result["emails"]],
+            ["jo@example.org", "work@example.org"],
+        )
+        self.assertEqual(result["addresses"][0]["zip_code"], "02108")
+        self.assertFalse(User.objects.filter(username="jo.lee").exists())
 
     def test_widgets_result_shows_cleaned_values_as_text(self):
         response = self.client.post(
@@ -256,6 +298,7 @@ class Test(TestCase):
             "/forms/profile/",
             "/forms/questionnaire/",
             "/forms/order/",
+            "/forms/signup/",
         ):
             with self.subTest(url=url):
                 response = self.client.post(url, {})
