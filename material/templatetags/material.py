@@ -221,6 +221,8 @@ def object_card(context, obj, *fields, actions=False):
         "view": view,
         "url": url,
         "data": data,
+        "layout": view.layout,
+        "icon": getattr(viewset, "icon", None),
         "actions": actions,
     }
 

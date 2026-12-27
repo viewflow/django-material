@@ -1,10 +1,12 @@
 import json
+from datetime import datetime
 
 import html5lib
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
 from demo.crud.atlas.models import City, Continent, Country, Sea
 from demo.forms.models import Agenda
@@ -90,6 +92,7 @@ class Test(TestCase):
             "/forms/agenda/",
             "/forms/agenda/add/",
             f"/forms/agenda/{agenda.pk}/change/",
+            f"/forms/agenda/{agenda.pk}/reschedule/",
             "/forms/wizard/",
             "/accounts/login/",
             "/accounts/profile/",
@@ -125,6 +128,28 @@ class Test(TestCase):
         self.assertEqual(self.client.post(url, data).status_code, 302)
         self.assertEqual(Continent.objects.get(pk="Africa").area, 30370001)
         self.assertFalse(Continent.objects.filter(pk="New continent").exists())
+
+    def test_rescheduling_changes_only_the_start_time_of_the_saved_agenda(self):
+        start = timezone.make_aware(datetime(2027, 4, 7, 10))
+        agenda = Agenda.objects.create(meeting="Spring review", starts_at=start)
+        topic = agenda.topics.create(subject="Next steps", minutes=10)
+        url = f"/forms/agenda/{agenda.pk}/reschedule/"
+        change = f"/forms/agenda/{agenda.pk}/change/"
+        self.assertContains(self.client.get(change), f'data-href="{url}"')
+        response = self.client.post(url, {"new_start": "not a date"})
+        self.assertContains(response, 'value="not a date"')
+        self.assertContains(response, f'href="{change}">Cancel</material-button>')
+        agenda.refresh_from_db()
+        self.assertEqual(agenda.starts_at, start)
+
+        response = self.client.post(
+            url, {"new_start": "2027-04-07T11:30", "meeting": "Other meeting"}
+        )
+        self.assertRedirects(response, "/forms/agenda/")
+        agenda.refresh_from_db()
+        self.assertEqual(agenda.starts_at, start.replace(hour=11, minute=30))
+        self.assertEqual(agenda.meeting, "Spring review")
+        self.assertEqual(agenda.topics.get(), topic)
 
     def test_widgets_and_agendas_have_separate_index_routes(self):
         def active_items(url):

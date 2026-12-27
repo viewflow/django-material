@@ -822,6 +822,13 @@ material-card > .mf-formset-row:has(> [data-order])::before { padding-inline-sta
 .mf-object-card .mf-value { padding-inline: 0; }
 .mf-object-card .mf-actions { margin-block-start: 1rem; }
 
+.mf-confirm { max-inline-size: 40rem; }
+
+.mf-confirm > .mf-object-card {
+  padding: 0;
+  margin-block-end: 1rem;
+}
+
 /* The data of an object: Google's connected fields, in the layout of the form */
 
 .mf-details,

@@ -6,12 +6,15 @@ from django.db.models import Model
 from django.forms import PasswordInput
 from django.forms.formsets import DELETION_FIELD_NAME, ORDERING_FIELD_NAME
 from django.shortcuts import render
+from django.urls import path
 from django.views import generic
 from formtools.wizard.views import SessionWizardView
 
 from demo.crud.atlas.models import City
 from material.forms import FormAjaxCompleteMixin, FormDependentSelectMixin
 from material.urls import Application, ModelViewset, menu_path
+from material.utils import Icon
+from material.views import Action, BaseObjectActionView
 
 from . import forms
 from .models import Agenda
@@ -102,12 +105,39 @@ def form_path(route, form_class, title, icon):
     )
 
 
+class RescheduleMeeting(BaseObjectActionView):
+    title = "Reschedule meeting"
+    form_class = forms.RescheduleForm
+    summary_fields = ("starts_at",)
+
+    def form_valid(self, form):
+        self.object.starts_at = form.cleaned_data["new_start"]
+        self.object.save(update_fields=["starts_at"])
+        return super().form_valid(form)
+
+
 class AgendaViewset(ModelViewset):
     icon = "event_note"
     model = Agenda
     form_class = forms.AgendaForm
     queryset = Agenda.objects.prefetch_related("topics")
     list_columns = ("meeting", "starts_at", "first_topic", "total_minutes")
+
+    @property
+    def reschedule_path(self):
+        view = RescheduleMeeting.as_view(**self.filter_kwargs(RescheduleMeeting))
+        return path("<material_pk:pk>/reschedule/", view, name="reschedule")
+
+    def get_update_page_actions(self, request, obj, *actions):
+        if self.has_change_permission(request.user, obj):
+            kwargs = self.get_route_kwargs(request.resolver_match, pk=obj.pk)
+            action = Action(
+                RescheduleMeeting.title,
+                url=self.reverse("reschedule", kwargs=kwargs),
+                icon=Icon("event_repeat"),
+            )
+            actions = (action, *actions)
+        return super().get_update_page_actions(request, obj, *actions)
 
     def first_topic(self, agenda):
         return agenda.topics.first()

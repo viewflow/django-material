@@ -5,6 +5,9 @@
 # LICENSE_EXCEPTION and the Commercial license defined in file 'COMM_LICENSE',
 # which is part of this source code package.
 
+from copy import copy
+
+from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -15,13 +18,93 @@ from django.utils.decorators import method_decorator
 from django.utils.functional import cached_property
 from django.utils.translation import gettext_lazy as _
 from django.views import generic
+from django.views.generic.edit import FormMixin
 from django.views.generic.list import MultipleObjectMixin
 
+from material.forms import FormAjaxCompleteMixin, FormDependentSelectMixin
 from material.utils import has_object_perm
 from .base import BulkActionForm
 from .delete import _DeletionMixin
+from .detail import DetailModelView
 from .filters import FilterableViewMixin
 from .search import SearchableViewMixin
+
+
+class BaseObjectActionView(
+    FormDependentSelectMixin, FormAjaxCompleteMixin, FormMixin, DetailModelView
+):
+    """Confirm an action on a saved record, optionally with a form.
+
+    Set title and list the saved values in summary_fields. Editable fields
+    are omitted from the summary. By default the user needs change permission.
+
+    Implement the operation in form_valid and return super().form_valid(form)
+    to redirect. A ModelForm is bound to a copy of the record and is saved
+    only if the operation calls form.save().
+    """
+
+    title = _("Submit")
+    template_name = "material/views/confirm_action.html"
+    form_class = forms.Form
+    summary_fields = ()
+
+    def has_action_permission(self, request, obj):
+        if self.viewset is None:
+            return has_object_perm(request.user, "change", self.model, obj=obj)
+        if not hasattr(self.viewset, "has_change_permission"):
+            return False
+        return self.viewset.has_change_permission(request.user, obj)
+
+    def get_object(self):
+        obj = super().get_object()
+        if not self.has_action_permission(self.request, obj):
+            raise PermissionDenied
+        return obj
+
+    def get_form(self, form_class=None):
+        form_class = form_class or self.get_form_class()
+        kwargs = self.get_form_kwargs()
+        if issubclass(form_class, forms.ModelForm):
+            # Django applies valid fields to the instance even if another field fails.
+            kwargs.setdefault("instance", copy(self.object))
+        return form_class(**kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        fields = set(self.summary_fields).difference(context["form"].fields)
+        if fields:
+            context["summary"] = [
+                item
+                for item in self.get_object_data()
+                if getattr(item[0], "name", item[1]) in fields
+            ]
+        return context
+
+    def get_cancel_url(self):
+        if self.viewset:
+            url = self.viewset.get_object_url(self.request, self.object)
+            if url:
+                return url
+            return self.viewset.reverse(
+                "list",
+                kwargs=self.viewset.get_route_kwargs(self.request.resolver_match),
+            )
+        return self.get_success_url()
+
+    def get_success_url(self):
+        if self.success_url or not self.viewset:
+            return super().get_success_url()
+        return self.viewset.get_success_url(self.request, obj=self.object)
+
+    def post(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        form = self.get_form()
+        if not form.is_valid():
+            return self.form_invalid(form)
+        with transaction.atomic(
+            using=router.db_for_write(self.model, instance=self.object)
+        ):
+            return self.form_valid(form)
 
 
 class BaseBulkActionView(

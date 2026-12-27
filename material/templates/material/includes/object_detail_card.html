@@ -1,13 +1,13 @@
 {% load i18n material %}{% if view %}
 <section class="mf-object-card mf-pane" aria-label="{{ view.object }}">
   <header>
-    {% if view.viewset.icon %}<span class="mf-icon">{{ view.viewset.icon }}</span>{% endif %}
+    {% if icon %}<span class="mf-icon">{{ icon }}</span>{% endif %}
     <div>
       <div class="md-typescale-label-medium">{{ view.model|verbose_name|capfirst }}</div>
       <h2 class="md-typescale-title-large">{% if url %}<a href="{{ url }}">{{ view.object }}</a>{% else %}{{ view.object }}{% endif %}</h2>
     </div>
   </header>
-  {% object_data data view.layout %}
+  {% if data %}{% object_data data layout %}{% endif %}
   {% if actions %}<div class="mf-actions">
     {% include "material/includes/object_actions.html" %}
     {% with link=view.get_object_change_link %}{% if link %}<material-button variant="text" icon="edit" href="{{ link }}" aria-label="{% trans 'Change' %} {{ view.object }}">{% trans 'Change' %}</material-button>{% endif %}{% endwith %}

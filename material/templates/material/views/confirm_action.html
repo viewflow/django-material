@@ -1,0 +1,17 @@
+{% extends "material/views/form.html" %}
+{% load i18n %}
+
+{% block form-header-title %}{{ view.title }}{% endblock %}
+{% block form-header-menu %}{% endblock %}
+{% block detail-cell-span %}mf-confirm{% endblock %}
+{% block breadcrumbs_items %}{% if viewset %}{{ block.super }}{% endif %}{% endblock %}
+
+{% block form %}
+  {% include "material/includes/object_detail_card.html" with view=view data=summary request=request only %}
+  {{ block.super }}
+{% endblock %}
+
+{% block form-actions-list %}
+  <material-button>{{ view.title }}</material-button>
+  <material-button variant="text" href="{{ view.get_cancel_url }}">{% trans 'Cancel' %}</material-button>
+{% endblock %}

@@ -439,6 +439,12 @@ class TopicFormSet(forms.BaseInlineFormSet):
         return changed
 
 
+class RescheduleForm(Form):
+    new_start = forms.DateTimeField(
+        label="New start time", widget=forms.DateTimeInput(format="%Y-%m-%d %H:%M")
+    )
+
+
 class AgendaForm(ModelForm):
     topics = InlineFormSetField(
         model=Topic, form=TopicForm, formset=TopicFormSet, can_order=True, extra=0
