@@ -99,6 +99,9 @@ msgstr "추가"
 msgid "Time"
 msgstr "시간"
 
+msgid "All"
+msgstr "전체"
+
 msgid "Currency"
 msgstr "통화"
 

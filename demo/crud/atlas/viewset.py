@@ -41,10 +41,8 @@ class CityViewset(ExportViewsetMixin, DetailViewMixin, DeleteViewMixin, ModelVie
     icon = "location_city"
     model = models.City
     list_columns = ("name", "country", "population")
-    list_filter_fields = (
-        "is_capital",
-        "country",
-    )
+    list_filter_fields = ("is_capital", "country")
+    list_filter_counts = list_filter_fields
     list_search_fields = ["name"]
     queryset = model._default_manager.select_related("country")
     form_widgets = {"country": AjaxModelSelect(lookups=["name__istartswith"])}

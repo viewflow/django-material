@@ -102,6 +102,9 @@ msgstr "Aggiungi"
 msgid "Time"
 msgstr "Ora"
 
+msgid "All"
+msgstr "Tutti"
+
 msgid "Currency"
 msgstr "Valuta"
 

@@ -103,6 +103,9 @@ msgstr "Добавить"
 msgid "Time"
 msgstr "Время"
 
+msgid "All"
+msgstr "Все"
+
 msgid "Currency"
 msgstr "Валюта"
 

@@ -102,6 +102,9 @@ msgstr "Додај"
 msgid "Time"
 msgstr "Време"
 
+msgid "All"
+msgstr "Сви"
+
 msgid "Currency"
 msgstr "Валута"
 

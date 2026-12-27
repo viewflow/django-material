@@ -101,6 +101,9 @@ msgstr "追加"
 msgid "Time"
 msgstr "時刻"
 
+msgid "All"
+msgstr "すべて"
+
 msgid "Currency"
 msgstr "通貨"
 

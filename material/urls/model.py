@@ -92,6 +92,7 @@ class BaseModelViewset(Viewset):
     list_filterset_class = DEFAULT
     list_filterset_initial = DEFAULT
     list_filter_fields = DEFAULT
+    list_filter_counts = DEFAULT
     list_search_fields = DEFAULT
     list_ordering_fields = DEFAULT
     list_sortable_by = DEFAULT
@@ -126,6 +127,7 @@ class BaseModelViewset(Viewset):
             "filterset_class": self.list_filterset_class,
             "filterset_initial": self.list_filterset_initial,
             "filter_fields": self.list_filter_fields,
+            "filter_counts": self.list_filter_counts,
             "search_fields": self.list_search_fields,
             "ordering": self.list_ordering_fields,
             "sortable_by": self.list_sortable_by,

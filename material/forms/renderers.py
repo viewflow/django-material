@@ -455,7 +455,11 @@ class SelectRenderer(WidgetRenderer):
         context["widget"]["value"] = None  # the selected options say it
         root = super().create_root(context)
 
-        has_blank = append_options(root, context["widget"]["optgroups"])
+        has_blank = append_options(
+            root,
+            context["widget"]["optgroups"],
+            getattr(self.widget, "choice_counts", None),
+        )
         if self.is_required():
             root.attrib["required"] = "required"
         elif has_blank:
@@ -895,12 +899,12 @@ class SplitDateTimeRenderer(MultiValueRender):
     labels = [None, gettext_lazy("Time")]
 
 
-def append_options(root: ElementTree.Element, optgroups):
+def append_options(root: ElementTree.Element, optgroups, counts=None):
     """
     Append the choices of a select.
 
-    Returns True if there was the empty one of Django. The field shows its label
-    instead of "---------" and has a clear button.
+    Return True for Django's blank choice so the field has a clear button.
+    With counts the menu also shows this choice to let users see the total.
     """
     blank_labels = ("---------", str(getattr(model_fields, "BLANK_CHOICE_LABEL", "")))
     has_blank = False
@@ -910,12 +914,20 @@ def append_options(root: ElementTree.Element, optgroups):
             attrs = {"label": str(name)}
             parent = ElementTree.SubElement(root, "material-optgroup", attrs)
         for option in options:
-            if option["value"] in ("", None) and str(option["label"]) in blank_labels:
+            label = _plain_text(option["label"])
+            if option["value"] in ("", None) and label in blank_labels:
                 has_blank = True
-                continue
+                if counts is None:
+                    continue
+                label = gettext("All")
             attrs = {**_attributes(option["attrs"]), "value": str(option["value"])}
             element = ElementTree.SubElement(parent, "material-option", attrs)
-            element.text = _plain_text(option["label"])
+            if counts is None:
+                element.text = label
+            else:
+                element.set("label", label)
+                trailing = ElementTree.SubElement(element, "span", {"slot": "trailing"})
+                trailing.text = str(counts.get(attrs["value"], 0))
     return has_blank
 
 

@@ -1,4 +1,41 @@
+from copy import copy
+
+from django import forms
+from django.contrib.admin.utils import lookup_spawns_duplicates
+from django.core.validators import EMPTY_VALUES
+from django.db.models import Count
+from django.utils.functional import cached_property
+from django.utils.translation import gettext
+from django_filters import BooleanFilter, ChoiceFilter, ModelChoiceFilter
 from django_filters.filterset import filterset_factory
+
+
+def _choice_counts(queryset, field_name, field):
+    """Group distinct records once, including those with no matching option."""
+    if queryset.query.group_by:
+        # Keep HAVING conditions on the original groups, before regrouping by choice.
+        queryset = queryset.model._base_manager.using(queryset.db).filter(
+            pk__in=queryset.values("pk")
+        )
+    if isinstance(field, forms.ModelChoiceField):
+        field_name += "__" + (field.to_field_name or "pk")
+    counts = dict(
+        queryset.order_by()
+        .values_list(field_name)
+        .annotate(_count=Count("pk", distinct=True))
+    )
+    total = sum(counts.values())
+    if isinstance(field.widget, forms.NullBooleanSelect):
+        return {
+            "unknown": total,
+            "true": counts.get(True, 0),
+            "false": counts.get(False, 0),
+        }
+    null_count = counts.pop(None, 0)
+    if getattr(field, "null_label", None) is not None:
+        counts[field.null_value] = null_count
+    counts[""] = total
+    return {str(value): n for value, n in counts.items()}
 
 
 class FilterableViewMixin(object):
@@ -10,6 +47,7 @@ class FilterableViewMixin(object):
     filterset_initial = None
     filterset_data = None
     filter_fields = None
+    filter_counts = ()
     strict_filter = False
 
     def get_filterset_class(self):
@@ -59,6 +97,46 @@ class FilterableViewMixin(object):
 
     def is_strict_filter(self):
         return self.strict_filter
+
+    @cached_property
+    def filter_form(self):
+        """Set list_filter_counts on a viewset (filter_counts on a list view)
+        to the names of single-choice, related or yes/no filters to count.
+        Only exact matches on single-valued fields can share a GROUP BY.
+        """
+        form = self.filterset.form
+        for name in self.filter_counts:
+            flt = self.filterset.filters[name]
+            field = form.fields[name]
+            widget = field.widget
+            if (
+                type(flt) not in (ChoiceFilter, ModelChoiceFilter, BooleanFilter)
+                or flt.lookup_expr != "exact"
+                or flt.method
+                or flt.exclude
+                or type(widget) not in (forms.Select, forms.NullBooleanSelect)
+                or lookup_spawns_duplicates(
+                    self.object_list.model._meta, flt.field_name
+                )
+            ):
+                continue
+
+            queryset = self.object_list
+            if form[name].data not in EMPTY_VALUES:
+                # Replay the same scope, other filters and search without
+                # changing this form or reapplying an initial selection.
+                view = copy(self)
+                view.filterset_data = self.filterset.data.copy()
+                view.filterset_data[form.add_prefix(name)] = ""
+                queryset = view.get_queryset()
+
+            widget.choice_counts = _choice_counts(queryset, flt.field_name, field)
+            if isinstance(widget, forms.NullBooleanSelect):
+                widget.choices = [
+                    (key, gettext("All") if key == "unknown" else label)
+                    for key, label in widget.choices
+                ]
+        return form
 
     def get_queryset(self):
         queryset = super().get_queryset()

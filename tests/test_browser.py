@@ -1051,6 +1051,32 @@ class ListSelectionTests(BrowserTestCase):
         self.rows = self.page.locator("tbody .cell-select material-checkbox")
         self.counter = self.page.locator(".mf-bulk [data-count]")
 
+    def test_filter_counts_stay_in_the_menu_when_selecting_a_country(self):
+        sheet = self.page.locator("#filter")
+        country = sheet.get_by_role("combobox", name="Country")
+        if not country.is_visible():
+            self.page.locator('[data-toggle="filter"]').click()
+        country.click()
+        expect(
+            sheet.get_by_role("option", name=f"All {self.total}", exact=True)
+        ).to_be_visible()
+        expect(sheet.get_by_role("option", name="Barbados 0")).to_be_visible()
+        albania = sheet.get_by_role("option", name="Albania 1", exact=True)
+        country_id = albania.get_attribute("value")
+        albania.click()
+        expect(country).to_have_text("Albania")
+        sheet.get_by_role("button", name="Filter", exact=True).click()
+        expect(self.rows).to_have_count(1)
+        query = parse_qs(urlsplit(self.page.url).query)
+        self.assertEqual(query["country"], [country_id])
+        expect(country).to_have_text("Albania")
+        country.click()
+        sheet.get_by_role("option", name=f"All {self.total}", exact=True).click()
+        sheet.get_by_role("button", name="Filter", exact=True).click()
+        expect(self.page.locator(".mf-list")).to_have_attribute(
+            "data-total", str(self.total)
+        )
+
     def bulk_payload(self):
         """Intercept the submission before it reaches the delete view."""
         action = "**/action/delete/**"
