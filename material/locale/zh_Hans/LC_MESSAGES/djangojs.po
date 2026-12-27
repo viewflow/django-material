@@ -410,6 +410,24 @@ msgstr "根"
 msgid "slide"
 msgstr "幻灯片"
 
+msgid "Paragraph"
+msgstr "段落"
+
+msgid "Heading 1"
+msgstr "标题 1"
+
+msgid "Heading 2"
+msgstr "标题 2"
+
+msgid "Heading 3"
+msgstr "标题 3"
+
+msgid "Block quote"
+msgstr "块引用"
+
+msgid "Open in a new tab"
+msgstr "在新标签页中打开"
+
 msgid "Bold"
 msgstr "粗体"
 

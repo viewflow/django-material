@@ -410,6 +410,24 @@ msgstr "түбір"
 msgid "slide"
 msgstr "слайд"
 
+msgid "Paragraph"
+msgstr "Абзац"
+
+msgid "Heading 1"
+msgstr "Тақырып 1"
+
+msgid "Heading 2"
+msgstr "Тақырып 2"
+
+msgid "Heading 3"
+msgstr "Тақырып 3"
+
+msgid "Block quote"
+msgstr "Дәйексөз"
+
+msgid "Open in a new tab"
+msgstr "Жаңа қойындыда ашу"
+
 msgid "Bold"
 msgstr "Қалың"
 

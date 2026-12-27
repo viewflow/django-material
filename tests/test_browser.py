@@ -97,6 +97,70 @@ class WidgetsFormTests(BrowserTestCase):
         self.page.locator("input[type=password]").fill("test")
         self.page.get_by_role("checkbox", name="Boolean", exact=True).click()
 
+    def test_rich_text_survives_validation_and_posts_the_updated_block(self):
+        self.page.goto(self.live_server_url + "/forms/")
+        self.fill_required_fields()
+        slug = self.page.get_by_role("textbox", name="Slug")
+        slug.fill("invalid slug")
+        field = self.page.locator("material-rich-text")
+        editor = field.get_by_role("textbox", name="Html")
+        toolbar = field.get_by_role("toolbar")
+        editor.fill("Schedule")
+        editor.select_text()
+        editor.press("Shift+Tab")
+        expect(toolbar.get_by_role("button", name="Paragraph")).to_be_focused()
+        self.page.keyboard.press("ArrowRight")
+        self.page.keyboard.press("ArrowRight")
+        self.page.keyboard.press("Enter")
+        expect(editor.locator("h2")).to_have_text("Schedule")
+        expect(editor).to_be_focused()
+
+        editor.select_text()
+        toolbar.get_by_role("button", name="Insert link").click()
+        url = field.get_by_role("textbox", name="Link URL")
+        expect(url).to_be_focused()
+        url.fill("https://example.org/schedule")
+        field.get_by_role("checkbox", name="Open in a new tab").click()
+        field.get_by_role("button", name="Apply link").click()
+        save = self.page.get_by_role("button", name="Save", exact=True)
+        save.click()
+        expect(slug).to_have_attribute("aria-invalid", "true")
+        link = editor.locator("h2 a")
+        expect(link).to_have_text("Schedule")
+        expect(link).to_have_attribute("target", "_blank")
+        expect(link).to_have_attribute("rel", "noopener noreferrer")
+
+        editor.select_text()
+        toolbar.get_by_role("button", name="Block quote").click()
+        expect(editor.locator("blockquote a")).to_have_text("Schedule")
+        slug.fill("schedule")
+        self.page.locator("input[type=password]").fill("test")
+        save.click()
+        html = json.loads(self.page.locator("main pre").text_content())["html"]
+        self.assertIn('<blockquote><a href="https://example.org/schedule"', html)
+        self.assertIn('target="_blank"', html)
+        self.assertIn('rel="noopener noreferrer"', html)
+
+    def test_rich_text_toolbar_uses_the_page_language(self):
+        self.page.context.add_cookies(
+            [
+                {
+                    "url": self.live_server_url,
+                    "name": settings.LANGUAGE_COOKIE_NAME,
+                    "value": "ru",
+                }
+            ]
+        )
+        self.page.goto(self.live_server_url + "/forms/")
+        field = self.page.locator("material-rich-text")
+        expect(field.get_by_role("button", name="Заголовок 1")).to_be_visible()
+        field.get_by_role("button", name="Вставить ссылку").click()
+        expect(
+            field.get_by_role("checkbox", name="Открыть в новой вкладке")
+        ).to_be_visible()
+        self.page.keyboard.press("Escape")
+        expect(field.get_by_role("textbox", name="Html")).to_be_focused()
+
     def test_slug_stops_at_manual_edits_and_survives_validation(self):
         self.page.goto(self.live_server_url + "/forms/")
         text = self.page.locator("input[name=char]")

@@ -410,6 +410,24 @@ msgstr "raiz"
 msgid "slide"
 msgstr "slide"
 
+msgid "Paragraph"
+msgstr "Parágrafo"
+
+msgid "Heading 1"
+msgstr "Título 1"
+
+msgid "Heading 2"
+msgstr "Título 2"
+
+msgid "Heading 3"
+msgstr "Título 3"
+
+msgid "Block quote"
+msgstr "Bloco de citação"
+
+msgid "Open in a new tab"
+msgstr "Abrir em uma nova aba"
+
 msgid "Bold"
 msgstr "Negrito"
 

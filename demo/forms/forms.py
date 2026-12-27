@@ -82,7 +82,12 @@ class WidgetsForm(Form):
     null_boolean = forms.NullBooleanField(required=False)
 
     file = forms.FileField(required=False)
-    html = forms.CharField(widget=RichTextWidget, required=False)
+    html = forms.CharField(
+        widget=RichTextWidget(
+            toolbar="p h1 h2 h3 blockquote bold italic ul ol link unlink clear undo redo"
+        ),
+        required=False,
+    )
     json = forms.JSONField(widget=JSONEditorWiget, required=False)
 
     layout = Layout(

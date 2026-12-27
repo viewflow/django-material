@@ -412,6 +412,24 @@ msgstr "корень"
 msgid "slide"
 msgstr "слайд"
 
+msgid "Paragraph"
+msgstr "Абзац"
+
+msgid "Heading 1"
+msgstr "Заголовок 1"
+
+msgid "Heading 2"
+msgstr "Заголовок 2"
+
+msgid "Heading 3"
+msgstr "Заголовок 3"
+
+msgid "Block quote"
+msgstr "Цитата"
+
+msgid "Open in a new tab"
+msgstr "Открыть в новой вкладке"
+
 msgid "Bold"
 msgstr "Полужирный"
 

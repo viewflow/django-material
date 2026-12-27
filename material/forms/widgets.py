@@ -166,9 +166,12 @@ class SlugInput(forms.TextInput):
 
 class RichTextWidget(forms.TextInput):
     """
-    Edit HTML with material-rich-text.
+    Edit HTML with material-rich-text. Pass an ordered sequence of action
+    names as `toolbar`, e.g. `RichTextWidget(toolbar=("bold", "italic", "link"))`.
+    Omit it for the standard toolbar or pass an empty sequence to hide it.
 
-    Sanitize submitted HTML on the server before displaying it as markup.
+    The toolbar only controls the buttons. Sanitize submitted HTML on the
+    server before displaying it as markup.
 
     Usage:
         .. code-block:: python
@@ -180,6 +183,19 @@ class RichTextWidget(forms.TextInput):
                 fields = ["title", "text"]
                 form_widgets = {"text": RichTextWidget}
     """
+
+    actions = (
+        "p h1 h2 h3 blockquote bold italic underline strike ul ol link unlink clear undo redo"
+    ).split()
+
+    def __init__(self, attrs=None, *, toolbar=None):
+        super().__init__(attrs)
+        if toolbar is not None:
+            names = toolbar.split() if isinstance(toolbar, str) else tuple(toolbar)
+            for name in names:
+                if name not in self.actions:
+                    raise ValueError(f"Unknown rich text action: {name!r}")
+            self.attrs["toolbar"] = " ".join(names)
 
 
 class DependentModelSelect(forms.Select):

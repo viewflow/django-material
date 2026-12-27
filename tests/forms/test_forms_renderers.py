@@ -294,6 +294,18 @@ class RichTextWidgetTests(SimpleTestCase):
         body = forms.CharField(widget=RichTextWidget(attrs={"placeholder": "Write"}))
         title = forms.CharField()
 
+    def test_toolbar_order_and_empty_toolbar(self):
+        form = self.Article()
+        field = form.fields["body"]
+        editor, _ = FormLayout().render_form(form)
+        self.assertNotIn("toolbar", editor.attrib)
+        for actions in (("italic", "bold", "link"), ()):
+            field.widget = RichTextWidget(toolbar=actions)
+            editor, _ = FormLayout().render_form(form)
+            self.assertEqual(editor.get("toolbar"), " ".join(actions))
+        with self.assertRaisesMessage(ValueError, "Unknown rich text action"):
+            RichTextWidget(toolbar="bold insertHTML")
+
     def test_initial_html_is_a_value(self):
         html = '<p title="Note">A &amp; B</p>'
         form = self.Article(initial={"body": html})

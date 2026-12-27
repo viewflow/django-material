@@ -410,6 +410,24 @@ msgstr "racine"
 msgid "slide"
 msgstr "diapositive"
 
+msgid "Paragraph"
+msgstr "Paragraphe"
+
+msgid "Heading 1"
+msgstr "Titre 1"
+
+msgid "Heading 2"
+msgstr "Titre 2"
+
+msgid "Heading 3"
+msgstr "Titre 3"
+
+msgid "Block quote"
+msgstr "Bloc de citation"
+
+msgid "Open in a new tab"
+msgstr "Ouvrir dans un nouvel onglet"
+
 msgid "Bold"
 msgstr "Gras"
 

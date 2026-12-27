@@ -410,6 +410,24 @@ msgstr "Wurzel"
 msgid "slide"
 msgstr "Folie"
 
+msgid "Paragraph"
+msgstr "Absatz"
+
+msgid "Heading 1"
+msgstr "Überschrift 1"
+
+msgid "Heading 2"
+msgstr "Überschrift 2"
+
+msgid "Heading 3"
+msgstr "Überschrift 3"
+
+msgid "Block quote"
+msgstr "Blockzitat"
+
+msgid "Open in a new tab"
+msgstr "In neuem Tab öffnen"
+
 msgid "Bold"
 msgstr "Fett"
 

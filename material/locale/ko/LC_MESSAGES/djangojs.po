@@ -410,6 +410,24 @@ msgstr "루트"
 msgid "slide"
 msgstr "슬라이드"
 
+msgid "Paragraph"
+msgstr "단락"
+
+msgid "Heading 1"
+msgstr "제목 1"
+
+msgid "Heading 2"
+msgstr "제목 2"
+
+msgid "Heading 3"
+msgstr "제목 3"
+
+msgid "Block quote"
+msgstr "인용문"
+
+msgid "Open in a new tab"
+msgstr "새 탭에서 열기"
+
 msgid "Bold"
 msgstr "굵게"
 

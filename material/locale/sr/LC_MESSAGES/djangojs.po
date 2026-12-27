@@ -411,6 +411,24 @@ msgstr "корен"
 msgid "slide"
 msgstr "слајд"
 
+msgid "Paragraph"
+msgstr "Пасус"
+
+msgid "Heading 1"
+msgstr "Наслов 1"
+
+msgid "Heading 2"
+msgstr "Наслов 2"
+
+msgid "Heading 3"
+msgstr "Наслов 3"
+
+msgid "Block quote"
+msgstr "Блок цитата"
+
+msgid "Open in a new tab"
+msgstr "Отвори у новој картици"
+
 msgid "Bold"
 msgstr "Подебљано"
 

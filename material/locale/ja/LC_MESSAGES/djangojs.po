@@ -410,6 +410,24 @@ msgstr "ルート"
 msgid "slide"
 msgstr "スライド"
 
+msgid "Paragraph"
+msgstr "段落"
+
+msgid "Heading 1"
+msgstr "見出し 1"
+
+msgid "Heading 2"
+msgstr "見出し 2"
+
+msgid "Heading 3"
+msgstr "見出し 3"
+
+msgid "Block quote"
+msgstr "引用"
+
+msgid "Open in a new tab"
+msgstr "新しいタブで開く"
+
 msgid "Bold"
 msgstr "太字"
 
