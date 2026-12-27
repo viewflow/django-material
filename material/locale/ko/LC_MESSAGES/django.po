@@ -340,6 +340,10 @@ msgstr "예"
 msgid "No"
 msgstr "아니요"
 
+#, python-brace-format
+msgid "Action “{action}” completed."
+msgstr "‘{action}’ 작업을 완료했습니다."
+
 msgid "No objects selected"
 msgstr "선택한 객체가 없습니다"
 

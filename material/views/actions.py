@@ -16,6 +16,7 @@ from django.db.models.deletion import Collector, ProtectedError, RestrictedError
 from django.http import HttpResponseRedirect
 from django.utils.decorators import method_decorator
 from django.utils.functional import cached_property
+from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from django.views import generic
 from django.views.generic.edit import FormMixin
@@ -96,15 +97,27 @@ class BaseObjectActionView(
             return super().get_success_url()
         return self.viewset.get_success_url(self.request, obj=self.object)
 
+    def message_user(self, message=None):
+        """Show the result after commit, with a link when the record is accessible."""
+        if message is None:
+            message = _("Action “{action}” completed.").format(action=self.title)
+        if self.viewset and self.object.pk is not None:
+            url = self.viewset.get_object_url(self.request, self.object)
+            if url:
+                message = format_html('{} <a href="{}">{}</a>', message, url, _("View"))
+        messages.success(self.request, message, fail_silently=True)
+
     def post(self, request, *args, **kwargs):
         self.object = self.get_object()
         form = self.get_form()
         if not form.is_valid():
             return self.form_invalid(form)
-        with transaction.atomic(
-            using=router.db_for_write(self.model, instance=self.object)
-        ):
-            return self.form_valid(form)
+        using = router.db_for_write(self.model, instance=self.object)
+        with transaction.atomic(using=using):
+            response = self.form_valid(form)
+            if isinstance(response, HttpResponseRedirect):
+                transaction.on_commit(self.message_user, using=using)
+            return response
 
 
 class BaseBulkActionView(

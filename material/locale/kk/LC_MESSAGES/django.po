@@ -349,6 +349,10 @@ msgstr "Иә"
 msgid "No"
 msgstr "Жоқ"
 
+#, python-brace-format
+msgid "Action “{action}” completed."
+msgstr "«{action}» әрекеті орындалды."
+
 msgid "No objects selected"
 msgstr "Ешбір нысан таңдалмаған"
 

@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth.models import Permission, User
-from django.db import models
+from django.contrib.messages import get_messages
+from django.db import models, transaction
 from django.test import TestCase, override_settings
 from django.urls import path
 
@@ -94,10 +95,24 @@ class ObjectActionTests(TestCase):
         self.record.refresh_from_db()
         self.assertEqual(self.record.revision, 1)
 
-        response = self.client.post(self.url + "revise/", {"revision": 9})
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(self.url + "revise/", {"revision": 9})
+            self.assertFalse(list(get_messages(response.wsgi_request)))
+        (message,) = get_messages(response.wsgi_request)
+        self.assertIn("Action “Start revision” completed.", str(message))
+        self.assertIn(f'href="{self.url}detail/"', str(message))
         self.assertRedirects(response, self.url + "detail/")
         self.record.refresh_from_db()
         self.assertEqual(self.record.revision, 2)
+
+    def test_rollback_or_invalid_submission_does_not_announce_success(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            with transaction.atomic():
+                rolled_back = self.client.post(self.url + "revise/")
+                transaction.set_rollback(True)
+            invalid = self.client.post(self.url + "return/", {})
+        for response in (rolled_back, invalid):
+            self.assertFalse(list(get_messages(response.wsgi_request)))
 
     def test_invalid_form_keeps_the_original_summary_and_the_proposed_edits(self):
         url = self.url + "return/"

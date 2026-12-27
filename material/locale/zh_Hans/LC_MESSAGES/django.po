@@ -336,6 +336,10 @@ msgstr "是"
 msgid "No"
 msgstr "否"
 
+#, python-brace-format
+msgid "Action “{action}” completed."
+msgstr "操作“{action}”已完成。"
+
 msgid "No objects selected"
 msgstr "未选择对象"
 

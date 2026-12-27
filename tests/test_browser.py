@@ -773,6 +773,29 @@ class SignupFormTests(BrowserTestCase):
 
 
 class AgendaFormTests(BrowserTestCase):
+    def test_reschedule_shows_the_new_time_and_a_link_to_the_meeting(self):
+        self.page.goto(self.live_server_url + "/forms/agenda/add/")
+        main = self.page.locator("main")
+        main.get_by_role("textbox", name="Meeting").fill("Spring review")
+        main.get_by_role("button", name="Save", exact=True).click()
+        main.get_by_role("link", name="Spring review").click()
+        main.get_by_role("button", name="Actions", exact=True).click()
+        main.get_by_role("menuitem", name="Reschedule meeting").click()
+        start = main.get_by_role("textbox", name="New start time")
+        start.fill("2027-04-07 11:30")
+        start.press("Tab")
+        main.get_by_role("button", name="Reschedule meeting").click()
+        expect(main.get_by_role("heading", level=1)).to_have_text("Agendas")
+        snackbar = self.page.locator("material-snackbar")
+        expect(snackbar).to_be_visible()
+        expect(snackbar).to_have_js_property(
+            "message", "Meeting rescheduled for April 7, 2027, 11:30 a.m."
+        )
+        snackbar.get_by_role("button", name="View").click()
+        expect(main.get_by_role("textbox", name="Meeting")).to_have_value(
+            "Spring review"
+        )
+
     def test_topic_order_is_saved_only_after_a_valid_submission(self):
         self.page.set_viewport_size({"width": 1440, "height": 980})
         self.page.goto(self.live_server_url + "/forms/agenda/add/")

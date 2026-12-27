@@ -355,6 +355,10 @@ msgstr "Да"
 msgid "No"
 msgstr "Не"
 
+#, python-brace-format
+msgid "Action “{action}” completed."
+msgstr "Радња „{action}“ је завршена."
+
 msgid "No objects selected"
 msgstr "Ниједан објекат није изабран"
 

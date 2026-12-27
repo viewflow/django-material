@@ -356,6 +356,10 @@ msgstr "Sí"
 msgid "No"
 msgstr "No"
 
+#, python-brace-format
+msgid "Action “{action}” completed."
+msgstr "Se completó la acción «{action}»."
+
 msgid "No objects selected"
 msgstr "No hay objetos seleccionados"
 

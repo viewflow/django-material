@@ -7,6 +7,7 @@ from django.forms import PasswordInput
 from django.forms.formsets import DELETION_FIELD_NAME, ORDERING_FIELD_NAME
 from django.shortcuts import render
 from django.urls import path
+from django.utils import formats, timezone
 from django.views import generic
 from formtools.wizard.views import SessionWizardView
 
@@ -114,6 +115,11 @@ class RescheduleMeeting(BaseObjectActionView):
         self.object.starts_at = form.cleaned_data["new_start"]
         self.object.save(update_fields=["starts_at"])
         return super().form_valid(form)
+
+    def message_user(self):
+        start = timezone.localtime(self.object.starts_at)
+        when = formats.date_format(start, "DATETIME_FORMAT")
+        super().message_user(f"Meeting rescheduled for {when}")
 
 
 class AgendaViewset(ModelViewset):
