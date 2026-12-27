@@ -9,9 +9,10 @@ from django.views import generic
 from formtools.wizard.views import SessionWizardView
 
 from material.forms import FormAjaxCompleteMixin
-from material.urls import Application, menu_path
+from material.urls import Application, ModelViewset, menu_path
 
 from . import forms
+from .models import Book
 
 
 def form_data(form):
@@ -63,10 +64,36 @@ def form_path(route, form_class, title, icon):
     )
 
 
+class BookViewset(ModelViewset):
+    icon = "menu_book"
+    model = Book
+    form_class = forms.BookForm
+    queryset = Book.objects.prefetch_related("chapters")
+    list_columns = ("__str__", "contents")
+
+    def contents(self, book):
+        return " · ".join(chapter.title for chapter in book.chapters.all())
+
+    def has_view_permission(self, user, obj=None):
+        return super().has_view_permission(user, obj) and (
+            user.has_perm("forms.view_chapter") or user.has_perm("forms.change_chapter")
+        )
+
+    def has_add_permission(self, user):
+        return super().has_add_permission(user) and user.has_perm("forms.add_chapter")
+
+    def has_change_permission(self, user, obj=None):
+        # The editor exposes every chapter and all three operations together.
+        return super().has_change_permission(user, obj) and user.has_perms(
+            ["forms.add_chapter", "forms.change_chapter", "forms.delete_chapter"]
+        )
+
+
 class FormsApp(Application):
     title = "Forms"
     icon = "edit_note"
     app_name = "forms"
+    viewsets = [BookViewset()]
     urlpatterns = [
         form_path("", forms.WidgetsForm, "Widgets", "widgets"),
         form_path("checkout/", forms.CheckoutForm, "Layout", "view_quilt"),

@@ -7,6 +7,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 
 from demo.crud.atlas.models import City, Country, Sea
+from demo.forms.models import Book
 
 
 @override_settings(
@@ -53,6 +54,8 @@ class Test(TestCase):
         return page.find(".//title").text
 
     def test_pages(self):
+        book = Book.objects.create(title="Birds of the North Atlantic")
+        book.chapters.create(title="Puffins")
         city, country, sea = (
             model.objects.order_by("pk").first().pk for model in (City, Country, Sea)
         )
@@ -83,6 +86,9 @@ class Test(TestCase):
             "/forms/questionnaire/",
             "/forms/order/",
             "/forms/signup/",
+            "/forms/book/",
+            "/forms/book/add/",
+            f"/forms/book/{book.pk}/change/",
             "/forms/wizard/",
             "/accounts/login/",
             "/accounts/profile/",
@@ -299,6 +305,7 @@ class Test(TestCase):
             "/forms/questionnaire/",
             "/forms/order/",
             "/forms/signup/",
+            "/forms/book/add/",
         ):
             with self.subTest(url=url):
                 response = self.client.post(url, {})

@@ -9,13 +9,17 @@ from material.forms import (
     FormSet,
     FormSetField,
     InlineCalendar,
+    InlineFormSetField,
     JSONEditorWiget,
     Layout,
+    ModelForm,
     RichTextWidget,
     Row,
     Span,
     TotalCounterWidget,
 )
+
+from .models import Book, Chapter
 
 SIZES = [("S", "Small"), ("M", "Medium"), ("L", "Large")]
 
@@ -280,3 +284,46 @@ class OrderForm(Form):
     total = forms.DecimalField(
         widget=TotalCounterWidget(expression="sum(items.price*items.quantity)", round=2)
     )
+
+
+class ChapterFormSet(forms.BaseInlineFormSet):
+    """Keep the order of this book's chapters, including newly added ones."""
+
+    def add_fields(self, form, index):
+        super().add_fields(form, index)
+        form.fields["id"].queryset = self.get_queryset()
+
+    def clean(self):
+        super().clean()
+        # All existing chapters must occur exactly once, even those marked
+        # for deletion. New rows never supply their own ID.
+        expected = {chapter.pk for chapter in self.get_queryset()}
+        submitted = [form.instance.pk for form in self.initial_forms]
+        if (
+            len(submitted) != len(expected)
+            or set(submitted) != expected
+            or any(form["id"].data for form in self.extra_forms)
+        ):
+            raise forms.ValidationError(
+                "The chapters have changed. Reload the book and try again."
+            )
+
+    def save(self, commit=True):
+        changed = super().save(commit=commit)
+        if commit:
+            # New chapters now have IDs. ordered_forms omits deleted and blank rows.
+            self.instance.set_chapter_order(
+                [form.instance.pk for form in self.ordered_forms]
+            )
+        return changed
+
+
+class BookForm(ModelForm):
+    chapters = InlineFormSetField(
+        model=Chapter, formset=ChapterFormSet, fields=["title"], can_order=True, extra=0
+    )
+    layout = Layout("title", FormSet("chapters", card_desktop=4, card_tablet=4))
+
+    class Meta:
+        model = Book
+        fields = ["title"]

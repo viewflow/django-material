@@ -480,6 +480,53 @@ class SignupFormTests(BrowserTestCase):
                 )
 
 
+class BookFormTests(BrowserTestCase):
+    def test_chapter_order_is_saved_only_after_a_valid_submission(self):
+        self.page.goto(self.live_server_url + "/forms/book/add/")
+        main = self.page.locator("main")
+        main.get_by_role("textbox", name="Title", exact=True).fill("The coast")
+        add = main.get_by_role("button", name="Add Chapters")
+        for index, title in enumerate(["Beaches", "Cliffs", "Islands"], 1):
+            add.click()
+            main.get_by_role("textbox", name=f"Title {index}").fill(title)
+        first = main.get_by_role("textbox", name="Title 1")
+        start = main.get_by_role("button", name="Drag handle Chapters 1")
+        last = main.get_by_role("button", name="Drag handle Chapters 3")
+        save = main.get_by_role("button", name="Save", exact=True)
+        last.drag_to(start)
+        save.click()
+        expect(
+            main.get_by_role("cell", name="Islands · Beaches · Cliffs")
+        ).to_be_visible()
+
+        book = main.get_by_role("link", name="The coast")
+        book.click()
+        expect(first).to_have_value("Islands")
+        last.drag_to(start)
+        expect(first).to_have_value("Cliffs")
+        self.page.reload()
+        expect(first).to_have_value("Islands")
+
+        last.drag_to(start)
+        expect(first).to_have_value("Cliffs")
+        main.get_by_role("button", name="Remove Chapters 2").click()
+        third = main.get_by_role("textbox", name="Title 3")
+        third.fill("")
+        save.click()
+        expect(third).to_have_accessible_description("This field is required.")
+        expect(first).to_have_value("Cliffs")
+        main.get_by_role("button", name="Undo Chapters 2").click()
+        third.fill("Dunes")
+        save.click()
+        expect(
+            main.get_by_role("cell", name="Cliffs · Islands · Dunes")
+        ).to_be_visible()
+        book.click()
+        expect(first).to_have_value("Cliffs")
+        expect(main.get_by_role("textbox", name="Title 2")).to_have_value("Islands")
+        expect(third).to_have_value("Dunes")
+
+
 class CardForm(ModelFormsetFieldForm):
     children = InlineFormSetField(
         model=TestFormChildModel,
