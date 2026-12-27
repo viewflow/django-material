@@ -107,6 +107,10 @@ class WidgetRenderer:
 
         attrs = _attributes(widget["attrs"])
         attrs["name"] = widget["name"]
+        # Django also uses TextInput for localized numbers.
+        if tag == "material-textfield" and isinstance(self.field, forms.IntegerField):
+            decimal = isinstance(self.field, (forms.DecimalField, forms.FloatField))
+            attrs.setdefault("inputmode", "decimal" if decimal else "numeric")
         if widget["value"] is not None:
             attrs["value"] = self.format_value(widget["value"])
         if self.label:
@@ -162,13 +166,36 @@ class InputRenderer(WidgetRenderer):
 
 
 class NumberInputRenderer(WidgetRenderer):
-    """
-    Renderer for number widgets.
-    """
+    """Use the stepper only when it can round-trip the field's values."""
+
+    def _can_step(self):
+        field = self.field
+        if field.localize:
+            return False
+        if isinstance(field, forms.DecimalField):
+            # JS Number preserves 15 significant decimal digits. Steps below
+            # 0.000001 become 1e-7 etc., which the stepper reads as zero places.
+            return (
+                field.max_digits is not None
+                and field.max_digits <= 15
+                and field.decimal_places is not None
+                and field.decimal_places <= 6
+            )
+        if isinstance(field, forms.FloatField):
+            return True
+        if isinstance(field, forms.IntegerField):
+            # Both ends must be in JavaScript's safe integer range, even
+            # when the form starts empty or with a small value.
+            return (
+                field.min_value is not None
+                and field.max_value is not None
+                and -(2**53) < field.min_value <= field.max_value < 2**53
+            )
+        return True
 
     def create_root(self, context):
         # The number field rounds to its step. A float has none.
-        if context["widget"]["attrs"].get("step") != "any":
+        if context["widget"]["attrs"].get("step") != "any" and self._can_step():
             self.tag = "material-number-field"
         return super().create_root(context)
 

@@ -1,7 +1,11 @@
 import re
+from decimal import Decimal
 
 from django import forms
-from django.test import TestCase
+from django.db import models
+from django.test import SimpleTestCase, TestCase
+from django.utils import translation
+
 from material.forms import Form, FormField, FormSetField
 from material.forms.renderers import AUTO, FormLayout, WidgetRenderer, _children_sizes
 
@@ -10,6 +14,89 @@ USERNAME_ERROR = (
     ' label="Username" type="text" error="error"'
     ' error-text="This field is required."></material-textfield>'
 )
+
+
+class NumberInputTests(SimpleTestCase):
+    class Order(forms.Form):
+        reference = models.BigIntegerField().formfield()
+        amount = models.DecimalField(max_digits=18, decimal_places=2).formfield()
+
+    def test_exact_values_at_both_integer_limits(self):
+        for reference in (-(2**63), 2**63 - 1):
+            with self.subTest(reference=reference):
+                form = self.Order(
+                    initial={
+                        "reference": reference,
+                        "amount": Decimal("-1234567890123456.78"),
+                    }
+                )
+                ref, amount = FormLayout().render_form(form)
+                self.assertEqual(ref.tag, "material-textfield")
+                self.assertEqual(ref.get("inputmode"), "numeric")
+                self.assertEqual(ref.get("value"), str(reference))
+                self.assertEqual(amount.tag, "material-textfield")
+                self.assertEqual(amount.get("inputmode"), "decimal")
+                self.assertEqual(amount.get("value"), "-1234567890123456.78")
+                posted = self.Order(
+                    {el.get("name"): el.get("value") for el in (ref, amount)}
+                )
+                self.assertTrue(posted.is_valid(), posted.errors)
+                self.assertEqual(posted.cleaned_data, form.initial)
+
+    def test_redisplay_and_validation_keep_the_submitted_text(self):
+        form = self.Order({"reference": "9007199254740993", "amount": "1.234"})
+        self.assertEqual(form.errors.as_data()["amount"][0].code, "max_decimal_places")
+        ref, amount = FormLayout().render_form(form)
+        self.assertEqual(ref.get("value"), "9007199254740993")
+        self.assertEqual(amount.get("value"), "1.234")
+        self.assertIn("error-text", amount.attrib)
+        form = self.Order({"reference": str(2**63), "amount": ""})
+        self.assertEqual(form.errors.as_data()["reference"][0].code, "max_value")
+        self.assertEqual(form.errors.as_data()["amount"][0].code, "required")
+
+    def test_localized_decimal(self):
+        class Price(forms.Form):
+            amount = forms.DecimalField(max_digits=18, decimal_places=2, localize=True)
+
+        with translation.override("de"):
+            value = Decimal("1234567890123456.70")
+            (amount,) = FormLayout().render_form(Price(initial={"amount": value}))
+            self.assertEqual(amount.tag, "material-textfield")
+            self.assertEqual(amount.get("inputmode"), "decimal")
+            self.assertEqual(amount.get("value"), "1234567890123456,70")
+            form = Price({"amount": amount.get("value")})
+            self.assertTrue(form.is_valid(), form.errors)
+            self.assertEqual(form.cleaned_data["amount"], value)
+
+    def test_choose_control_before_the_user_types(self):
+        class Numbers(forms.Form):
+            large = models.PositiveBigIntegerField().formfield()
+            unbounded = forms.IntegerField()
+            variable = forms.DecimalField(decimal_places=2)
+            rate = forms.DecimalField(max_digits=10, decimal_places=8)
+            count = forms.IntegerField(min_value=0, max_value=10)
+            price = forms.DecimalField(max_digits=8, decimal_places=2)
+            ratio = forms.FloatField()
+
+        fields = {el.get("name"): el for el in FormLayout().render_form(Numbers())}
+        for name in ("large", "unbounded", "variable", "rate", "ratio"):
+            self.assertEqual(fields[name].tag, "material-textfield", name)
+        for name in ("count", "price"):
+            self.assertEqual(fields[name].tag, "material-number-field", name)
+        self.assertEqual(fields["price"].get("step"), "0.01")
+
+    def test_safe_integer_and_decimal_boundaries(self):
+        class Numbers(forms.Form):
+            safe = forms.IntegerField(min_value=1 - 2**53, max_value=2**53 - 1)
+            unsafe = forms.IntegerField(min_value=0, max_value=2**53)
+            small = forms.DecimalField(max_digits=15, decimal_places=6)
+            large = forms.DecimalField(max_digits=16, decimal_places=6)
+
+        safe, unsafe, small, large = FormLayout().render_form(Numbers())
+        self.assertEqual(safe.tag, "material-number-field")
+        self.assertEqual(unsafe.tag, "material-textfield")
+        self.assertEqual(small.tag, "material-number-field")
+        self.assertEqual(large.tag, "material-textfield")
 
 
 class Test(TestCase):
