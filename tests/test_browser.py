@@ -1,4 +1,4 @@
-"""Run with Chrome and uv run --with playwright manage.py test --settings=tests.settings tests.test_list_selection."""
+"""Run with Chrome and uv run --with playwright manage.py test --settings=tests.settings tests.test_browser."""
 
 from unittest import skipUnless
 from urllib.parse import parse_qs, urlsplit
@@ -21,12 +21,11 @@ except ImportError:
     ROOT_URLCONF="demo.urls",
     INSTALLED_APPS=["demo.branding", *settings.INSTALLED_APPS],
 )
-class ListSelectionTests(StaticLiveServerTestCase):
-    fixtures = ["atlas.json", "users.json"]
+class BrowserTestCase(StaticLiveServerTestCase):
+    fixtures = ["users.json"]
 
     def setUp(self):
         self.client.force_login(User.objects.get(username="admin"))
-        self.total = City.objects.filter(is_capital=True, name__icontains="a").count()
         playwright = sync_playwright().start()
         self.addCleanup(playwright.stop)
         browser = playwright.chromium.launch(channel="chrome")
@@ -37,6 +36,33 @@ class ListSelectionTests(StaticLiveServerTestCase):
         self.page.context.add_cookies(
             [{"name": cookie.key, "value": cookie.value, "url": self.live_server_url}]
         )
+
+
+class OrderFormTests(BrowserTestCase):
+    def test_total_tracks_added_edited_and_deleted_rows(self):
+        self.page.goto(self.live_server_url + "/forms/order/")
+        total = self.page.get_by_role("textbox", name="Total")
+        expect(total).to_have_value("20.00")
+
+        self.page.get_by_role("button", name="Add", exact=True).click()
+        row = self.page.get_by_role("group", name="Items 3")
+        expect(total).to_have_value("30.00")
+
+        row.get_by_role("textbox", name="Quantity").fill("3")
+        expect(total).to_have_value("50.00")
+        delete = row.get_by_role("checkbox", name="Delete")
+        delete.click()
+        expect(total).to_have_value("20.00")
+        delete.click()
+        expect(total).to_have_value("50.00")
+
+
+class ListSelectionTests(BrowserTestCase):
+    fixtures = ["atlas.json", "users.json"]
+
+    def setUp(self):
+        self.total = City.objects.filter(is_capital=True, name__icontains="a").count()
+        super().setUp()
         self.cities = self.live_server_url + "/atlas/city/"
         self.page.goto(self.cities + "?is_capital=true&_search=a")
         self.rows = self.page.locator("tbody .cell-select material-checkbox")

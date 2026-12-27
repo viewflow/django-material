@@ -525,8 +525,12 @@
     forms.insertAdjacentHTML('beforeend', html);
     total.value = Number(total.value) + 1;
     forms.lastElementChild.ariaLabel += ` ${total.value}`;
-    countTotals(formset.closest('form'));
-    nextFrame(() => focusFirst(`[data-formset="${prefix}"] > .mf-forms > :last-child *`));
+    // The number field adds its hidden input on the first render.
+    nextFrame(() => {
+      if (!formset.isConnected) return;
+      countTotals(formset.closest('form'));
+      focusFirst(`[data-formset="${prefix}"] > .mf-forms > :last-child *`);
+    });
   };
 
   // The options of a dependent select come from the page itself.
