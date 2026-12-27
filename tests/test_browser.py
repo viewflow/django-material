@@ -108,6 +108,29 @@ class WidgetsFormTests(BrowserTestCase):
         self.assertEqual(values, ["kz", "fr"])
 
 
+class ProfileFormTests(BrowserTestCase):
+    def test_nested_error_focuses_the_field_and_keeps_both_edits(self):
+        self.page.goto(self.live_server_url + "/forms/")
+        self.page.locator('material-navigation-item[href="/forms/profile/"]').click()
+        first_name = self.page.get_by_role("textbox", name="First name")
+        address = self.page.get_by_role("group", name="US mailing address")
+        city = address.get_by_role("textbox", name="City")
+        zip_code = address.get_by_role("textbox", name="ZIP code")
+        expect(zip_code).to_have_value("02139")
+        self.page.set_viewport_size({"width": 390, "height": 740})
+        first_name.fill("Jo")
+        city.fill("Boston")
+        zip_code.fill("021")
+        self.page.get_by_role("button", name="Save", exact=True).click()
+
+        expect(zip_code).to_have_attribute("aria-invalid", "true")
+        expect(zip_code).to_be_focused()
+        expect(zip_code).to_be_in_viewport()
+        expect(zip_code).to_have_value("021")
+        expect(first_name).to_have_value("Jo")
+        expect(city).to_have_value("Boston")
+
+
 class QuestionnaireTests(BrowserTestCase):
     def test_checkbox_order_and_submission(self):
         self.page.goto(self.live_server_url + "/forms/questionnaire/")

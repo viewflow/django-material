@@ -76,6 +76,7 @@ class Test(TestCase):
             f"/atlas/sea/{sea}/change/",
             "/forms/",
             "/forms/checkout/",
+            "/forms/profile/",
             "/forms/questionnaire/",
             "/forms/order/",
             "/forms/wizard/",
@@ -97,6 +98,34 @@ class Test(TestCase):
         for query in ("_search=par", "_orderby=-population&page=3", "is_capital=true"):
             with self.subTest(query=query):
                 self.check(self.client.get(f"/atlas/city/?{query}"))
+
+    def test_sample_profile_validates_the_address_without_editing_the_user(self):
+        url = "/forms/profile/"
+        profile = self.client.get(url).context["form"]
+        self.assertEqual(profile["username"].value(), "sam.rivera")
+        self.assertEqual(profile["address"]["zip_code"].value(), "02139")
+
+        data = {
+            "username": "jo.lee",
+            "first_name": "Jo",
+            "last_name": "Lee",
+            "form-address-street": "12 Example Street",
+            "form-address-city": "Boston",
+            "form-address-state": "Massachusetts",
+            "form-address-zip_code": "021",
+        }
+        response = self.client.post(url, data)
+        address = response.context["form"].forms["address"]
+        self.assertFormError(
+            address, "zip_code", "Enter a ZIP code like 02139 or 02139-1234."
+        )
+
+        data["form-address-zip_code"] = "02108"
+        response = self.client.post(url, data, follow=True)
+        self.assertRedirects(response, url)
+        self.assertContains(response, "The form is correct.")
+        self.assertEqual(response.wsgi_request.user.username, "admin")
+        self.assertEqual(response.wsgi_request.user.get_full_name(), "John Doe")
 
     def test_country_search_by_name_or_domain(self):
         for term in ("Denmark", ".dk"):
@@ -150,6 +179,7 @@ class Test(TestCase):
             "/atlas/sea/add/",
             "/forms/",
             "/forms/checkout/",
+            "/forms/profile/",
             "/forms/questionnaire/",
             "/forms/order/",
         ):

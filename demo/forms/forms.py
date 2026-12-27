@@ -5,6 +5,7 @@ from material.forms import (
     Column,
     FieldSet,
     Form,
+    FormField,
     FormSetField,
     InlineCalendar,
     JSONEditorWiget,
@@ -119,6 +120,41 @@ class CheckoutForm(Form):
             "delivery",
         ),
     )
+
+
+class AddressForm(Form):
+    street = forms.CharField(label="Street address")
+    unit = forms.CharField(label="Apartment or suite", required=False)
+    city = forms.CharField()
+    state = forms.CharField()
+    zip_code = forms.RegexField(
+        r"^[0-9]{5}(?:-[0-9]{4})?\Z",
+        label="ZIP code",
+        help_text="Five digits or ZIP+4",
+        error_messages={"invalid": "Enter a ZIP code like 02139 or 02139-1234."},
+    )
+
+    layout = Layout("street", "unit", Row("city", "state", "zip_code"))
+
+
+class ProfileForm(Form):
+    """A sample profile with a single nested address."""
+
+    username = forms.CharField(initial="sam.rivera")
+    first_name = forms.CharField(initial="Sam")
+    last_name = forms.CharField(initial="Rivera")
+    address = FormField(
+        AddressForm,
+        label="US mailing address",
+        initial={
+            "street": "17 Example Lane",
+            "city": "Cambridge",
+            "state": "Massachusetts",
+            "zip_code": "02139",
+        },
+    )
+
+    layout = Layout("username", Row("first_name", "last_name"), "address")
 
 
 class ContactForm(Form):
