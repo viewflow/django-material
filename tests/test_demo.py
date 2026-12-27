@@ -109,6 +109,20 @@ class Test(TestCase):
             with self.subTest(query=query):
                 self.check(self.client.get(f"/atlas/city/?{query}"))
 
+    def test_widgets_and_books_have_separate_index_routes(self):
+        def active_items(url):
+            page = html5lib.parse(
+                self.client.get(url).content, namespaceHTMLElements=False
+            )
+            return {
+                item.get("label")
+                for item in page.findall(".//material-navigation-item[@active]")
+            }
+
+        self.assertEqual(active_items("/forms/"), {"Forms", "Widgets"})
+        self.assertEqual(active_items("/forms/book/"), {"Forms", "Books"})
+        self.assertEqual(active_items("/forms/book/add/"), {"Forms", "Books"})
+
     def test_sample_profile_validates_the_address_without_editing_the_user(self):
         url = "/forms/profile/"
         profile = self.client.get(url).context["form"]
