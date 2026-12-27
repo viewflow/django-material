@@ -480,51 +480,55 @@ class SignupFormTests(BrowserTestCase):
                 )
 
 
-class BookFormTests(BrowserTestCase):
-    def test_chapter_order_is_saved_only_after_a_valid_submission(self):
-        self.page.goto(self.live_server_url + "/forms/book/add/")
+class AgendaFormTests(BrowserTestCase):
+    def test_topic_order_is_saved_only_after_a_valid_submission(self):
+        self.page.set_viewport_size({"width": 1440, "height": 980})
+        self.page.goto(self.live_server_url + "/forms/agenda/add/")
         main = self.page.locator("main")
-        main.get_by_role("textbox", name="Title", exact=True).fill("The coast")
-        add = main.get_by_role("button", name="Add Chapters")
-        for index, title in enumerate(["Beaches", "Cliffs", "Islands"], 1):
+        main.get_by_role("textbox", name="Meeting").fill("Release planning")
+        add = main.get_by_role("button", name="Add Topics")
+        total = main.get_by_role("textbox", name="Total minutes")
+        topics = [("Review progress", 5), ("Assign owners", 10), ("Set goals", 15)]
+        for index, (subject, minutes) in enumerate(topics, 1):
             add.click()
-            main.get_by_role("textbox", name=f"Title {index}").fill(title)
-        first = main.get_by_role("textbox", name="Title 1")
-        start = main.get_by_role("button", name="Drag handle Chapters 1")
-        last = main.get_by_role("button", name="Drag handle Chapters 3")
+            main.get_by_role("textbox", name=f"Subject {index}").fill(subject)
+            main.get_by_role("textbox", name=f"Minutes {index}").fill(str(minutes))
+        expect(total).to_have_value("30")
+        first = main.get_by_role("textbox", name="Subject 1")
+        start = main.get_by_role("button", name="Drag handle Topics 1")
+        last = main.get_by_role("button", name="Drag handle Topics 3")
         save = main.get_by_role("button", name="Save", exact=True)
         last.drag_to(start)
         save.click()
-        expect(
-            main.get_by_role("cell", name="Islands · Beaches · Cliffs")
-        ).to_be_visible()
+        expect(main.get_by_role("cell", name="Set goals")).to_be_visible()
 
-        book = main.get_by_role("link", name="The coast")
-        book.click()
-        expect(first).to_have_value("Islands")
+        agenda = main.get_by_role("link", name="Release planning")
+        agenda.click()
+        expect(first).to_have_value("Set goals")
         last.drag_to(start)
-        expect(first).to_have_value("Cliffs")
+        expect(first).to_have_value("Assign owners")
         self.page.reload()
-        expect(first).to_have_value("Islands")
+        expect(first).to_have_value("Set goals")
 
         last.drag_to(start)
-        expect(first).to_have_value("Cliffs")
-        main.get_by_role("button", name="Remove Chapters 2").click()
-        third = main.get_by_role("textbox", name="Title 3")
+        expect(first).to_have_value("Assign owners")
+        main.get_by_role("button", name="Remove Topics 2").click()
+        expect(total).to_have_value("15")
+        third = main.get_by_role("textbox", name="Subject 3")
         third.fill("")
         save.click()
         expect(third).to_have_accessible_description("This field is required.")
-        expect(first).to_have_value("Cliffs")
-        main.get_by_role("button", name="Undo Chapters 2").click()
-        third.fill("Dunes")
+        expect(first).to_have_value("Assign owners")
+        main.get_by_role("button", name="Undo Topics 2").click()
+        expect(total).to_have_value("30")
+        third.fill("Confirm dates")
         save.click()
-        expect(
-            main.get_by_role("cell", name="Cliffs · Islands · Dunes")
-        ).to_be_visible()
-        book.click()
-        expect(first).to_have_value("Cliffs")
-        expect(main.get_by_role("textbox", name="Title 2")).to_have_value("Islands")
-        expect(third).to_have_value("Dunes")
+        expect(main.get_by_role("cell", name="Assign owners")).to_be_visible()
+        agenda.click()
+        expect(first).to_have_value("Assign owners")
+        expect(main.get_by_role("textbox", name="Subject 2")).to_have_value("Set goals")
+        expect(third).to_have_value("Confirm dates")
+        expect(total).to_have_value("30")
 
 
 class CardForm(ModelFormsetFieldForm):

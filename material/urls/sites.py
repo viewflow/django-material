@@ -118,12 +118,17 @@ class Application(IndexViewMixin, Viewset):
         return True
 
     def menu_items(self):
+        """Show the application's own index before its child viewsets."""
+        pages = [
+            pattern.menu_item
+            for pattern in self._urls_cache or ()
+            if hasattr(pattern, "menu_item")
+        ]
+        yield from (page for page in pages if page.url_name == "index")
         for viewset in self._children:
             if isinstance(viewset, AppMenuMixin):
                 yield viewset
-        for url_pattern in self._urls_cache or []:
-            if hasattr(url_pattern, "menu_item"):
-                yield url_pattern.menu_item
+        yield from (page for page in pages if page.url_name != "index")
 
 
 BRAND_AREAS = ("menu", "bar")

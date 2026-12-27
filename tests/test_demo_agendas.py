@@ -1,0 +1,141 @@
+from unittest.mock import patch
+
+from django.conf import settings
+from django.contrib.auth.models import Permission, User
+from django.test import TestCase, override_settings
+
+from demo.forms.forms import AgendaForm
+from demo.forms.models import Agenda
+
+
+@override_settings(
+    ROOT_URLCONF="demo.urls",
+    INSTALLED_APPS=["demo.branding", *settings.INSTALLED_APPS],
+)
+class AgendaTests(TestCase):
+    def setUp(self):
+        self.client.force_login(User.objects.create_superuser("editor"))
+        self.agenda = Agenda.objects.create(meeting="Weekly planning")
+        self.first = self.agenda.topics.create(subject="Review backlog", minutes=10)
+        self.second = self.agenda.topics.create(subject="Assign tasks", minutes=15)
+        self.other = Agenda.objects.create(meeting="Retrospective")
+        self.retro_topic = self.other.topics.create(
+            subject="What went well", minutes=10
+        )
+        self.other.topics.create(subject="What to improve", minutes=15)
+        self.url = f"/forms/agenda/{self.agenda.pk}/change/"
+        self.data = {
+            "meeting": self.agenda.meeting,
+            "formset-topics-INITIAL_FORMS": 2,
+            "formset-topics-TOTAL_FORMS": 2,
+            "formset-topics-0-id": self.first.pk,
+            "formset-topics-0-subject": self.first.subject,
+            "formset-topics-0-minutes": 10,
+            "formset-topics-0-ORDER": 2,
+            "formset-topics-1-id": self.second.pk,
+            "formset-topics-1-subject": self.second.subject,
+            "formset-topics-1-minutes": 15,
+            "formset-topics-1-ORDER": 1,
+        }
+
+    def mixed_changes(self):
+        return {
+            **self.data,
+            "meeting": "Team planning",
+            "formset-topics-TOTAL_FORMS": 4,
+            "formset-topics-0-DELETE": "on",
+            "formset-topics-1-subject": "Assign owners",
+            "formset-topics-1-ORDER": 4,
+            "formset-topics-2-subject": "Discuss proposals",
+            "formset-topics-2-minutes": 20,
+            "formset-topics-2-ORDER": 3,
+            "formset-topics-3-subject": "",
+            "formset-topics-3-ORDER": 1,
+        }
+
+    def assert_unchanged(self):
+        self.assertEqual(
+            Agenda.objects.get(pk=self.agenda.pk).meeting, "Weekly planning"
+        )
+        self.assertEqual(
+            list(self.agenda.topics.values_list("pk", "subject")),
+            [(self.first.pk, "Review backlog"), (self.second.pk, "Assign tasks")],
+        )
+        self.assertEqual(
+            list(self.other.topics.values_list("subject", flat=True)),
+            ["What went well", "What to improve"],
+        )
+
+    def test_reorder_only_survives_a_fresh_get(self):
+        self.assertRedirects(self.client.post(self.url, self.data), "/forms/agenda/")
+        form = self.client.get(self.url).context["form"]
+        self.assertEqual(
+            [row.instance for row in form.formsets["topics"]],
+            [self.second, self.first],
+        )
+
+    def test_save_edits_additions_and_deletions_together(self):
+        response = self.client.post(self.url, self.mixed_changes(), follow=True)
+        self.assertContains(response, "Discuss proposals")
+        self.agenda.refresh_from_db()
+        self.assertEqual(self.agenda.meeting, "Team planning")
+        new, edited = self.agenda.topics.all()
+        self.assertEqual(new.subject, "Discuss proposals")
+        self.assertEqual(edited.pk, self.second.pk)
+        self.assertEqual(edited.subject, "Assign owners")
+        self.assertEqual(
+            list(self.other.topics.values_list("subject", flat=True)),
+            ["What went well", "What to improve"],
+        )
+
+    def test_commit_false_leaves_the_database_untouched(self):
+        form = AgendaForm(self.mixed_changes(), instance=self.agenda)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.save(commit=False).meeting, "Team planning")
+        self.assert_unchanged()
+
+    def test_failure_after_writing_the_order_rolls_back_every_change(self):
+        save_order = Agenda.set_topic_order
+
+        def fail(agenda, ids):
+            save_order(agenda, ids)
+            raise RuntimeError("Failed after writing the order")
+
+        with patch.object(Agenda, "set_topic_order", fail):
+            with self.assertRaisesMessage(
+                RuntimeError, "Failed after writing the order"
+            ):
+                self.client.post(self.url, self.mixed_changes())
+        self.assert_unchanged()
+
+    def test_topic_ids_must_belong_to_this_agenda_and_occur_once(self):
+        for changes in (
+            {"formset-topics-0-id": self.retro_topic.pk},
+            {
+                "formset-topics-0-id": self.retro_topic.pk,
+                "formset-topics-0-DELETE": "on",
+            },
+            {"formset-topics-0-id": self.second.pk},
+            {
+                "formset-topics-TOTAL_FORMS": 3,
+                "formset-topics-2-id": self.retro_topic.pk,
+                "formset-topics-2-subject": "What went well",
+                "formset-topics-2-minutes": 10,
+            },
+        ):
+            with self.subTest(changes=changes):
+                response = self.client.post(self.url, {**self.data, **changes})
+                self.assertContains(response, "Reload the agenda and try again.")
+                self.assert_unchanged()
+
+    def test_agenda_permission_alone_does_not_allow_editing_topics(self):
+        user = User.objects.create_user("reader")
+        user.user_permissions.add(
+            Permission.objects.get(
+                codename="change_agenda", content_type__app_label="forms"
+            )
+        )
+        self.client.force_login(user)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.assertEqual(self.client.post(self.url, self.data).status_code, 403)
+        self.assert_unchanged()

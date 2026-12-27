@@ -12,7 +12,7 @@ from material.forms import FormAjaxCompleteMixin
 from material.urls import Application, ModelViewset, menu_path
 
 from . import forms
-from .models import Book
+from .models import Agenda
 
 
 def form_data(form):
@@ -64,28 +64,33 @@ def form_path(route, form_class, title, icon):
     )
 
 
-class BookViewset(ModelViewset):
-    icon = "menu_book"
-    model = Book
-    form_class = forms.BookForm
-    queryset = Book.objects.prefetch_related("chapters")
-    list_columns = ("__str__", "contents")
+class AgendaViewset(ModelViewset):
+    icon = "event_note"
+    model = Agenda
+    form_class = forms.AgendaForm
+    queryset = Agenda.objects.prefetch_related("topics")
+    list_columns = ("meeting", "starts_at", "first_topic", "total_minutes")
 
-    def contents(self, book):
-        return " · ".join(chapter.title for chapter in book.chapters.all())
+    def first_topic(self, agenda):
+        return agenda.topics.first()
+
+    def total_minutes(self, agenda):
+        return sum(topic.minutes for topic in agenda.topics.all())
+
+    total_minutes.column_type = "numeric"
 
     def has_view_permission(self, user, obj=None):
         return super().has_view_permission(user, obj) and (
-            user.has_perm("forms.view_chapter") or user.has_perm("forms.change_chapter")
+            user.has_perm("forms.view_topic") or user.has_perm("forms.change_topic")
         )
 
     def has_add_permission(self, user):
-        return super().has_add_permission(user) and user.has_perm("forms.add_chapter")
+        return super().has_add_permission(user) and user.has_perm("forms.add_topic")
 
     def has_change_permission(self, user, obj=None):
-        # The editor exposes every chapter and all three operations together.
+        # The editor exposes every topic and all three operations together.
         return super().has_change_permission(user, obj) and user.has_perms(
-            ["forms.add_chapter", "forms.change_chapter", "forms.delete_chapter"]
+            ["forms.add_topic", "forms.change_topic", "forms.delete_topic"]
         )
 
 
@@ -93,7 +98,7 @@ class FormsApp(Application):
     title = "Forms"
     icon = "edit_note"
     app_name = "forms"
-    viewsets = [BookViewset()]
+    viewsets = [AgendaViewset()]
     urlpatterns = [
         form_path("", forms.WidgetsForm, "Widgets", "widgets"),
         form_path("checkout/", forms.CheckoutForm, "Layout", "view_quilt"),

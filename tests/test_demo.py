@@ -7,7 +7,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 
 from demo.crud.atlas.models import City, Country, Sea
-from demo.forms.models import Book
+from demo.forms.models import Agenda
 
 
 @override_settings(
@@ -54,8 +54,8 @@ class Test(TestCase):
         return page.find(".//title").text
 
     def test_pages(self):
-        book = Book.objects.create(title="Birds of the North Atlantic")
-        book.chapters.create(title="Puffins")
+        agenda = Agenda.objects.create(meeting="Weekly planning")
+        agenda.topics.create(subject="Set priorities", minutes=10)
         city, country, sea = (
             model.objects.order_by("pk").first().pk for model in (City, Country, Sea)
         )
@@ -86,9 +86,9 @@ class Test(TestCase):
             "/forms/questionnaire/",
             "/forms/order/",
             "/forms/signup/",
-            "/forms/book/",
-            "/forms/book/add/",
-            f"/forms/book/{book.pk}/change/",
+            "/forms/agenda/",
+            "/forms/agenda/add/",
+            f"/forms/agenda/{agenda.pk}/change/",
             "/forms/wizard/",
             "/accounts/login/",
             "/accounts/profile/",
@@ -109,19 +109,20 @@ class Test(TestCase):
             with self.subTest(query=query):
                 self.check(self.client.get(f"/atlas/city/?{query}"))
 
-    def test_widgets_and_books_have_separate_index_routes(self):
+    def test_widgets_and_agendas_have_separate_index_routes(self):
         def active_items(url):
             page = html5lib.parse(
                 self.client.get(url).content, namespaceHTMLElements=False
             )
-            return {
-                item.get("label")
-                for item in page.findall(".//material-navigation-item[@active]")
-            }
+            items = page.findall(".//material-navigation-item")
+            self.assertEqual(
+                [item.get("label") for item in items[:2]], ["Widgets", "Agendas"]
+            )
+            return {item.get("label") for item in items if "active" in item.attrib}
 
         self.assertEqual(active_items("/forms/"), {"Forms", "Widgets"})
-        self.assertEqual(active_items("/forms/book/"), {"Forms", "Books"})
-        self.assertEqual(active_items("/forms/book/add/"), {"Forms", "Books"})
+        self.assertEqual(active_items("/forms/agenda/"), {"Forms", "Agendas"})
+        self.assertEqual(active_items("/forms/agenda/add/"), {"Forms", "Agendas"})
 
     def test_sample_profile_validates_the_address_without_editing_the_user(self):
         url = "/forms/profile/"
@@ -319,7 +320,7 @@ class Test(TestCase):
             "/forms/questionnaire/",
             "/forms/order/",
             "/forms/signup/",
-            "/forms/book/add/",
+            "/forms/agenda/add/",
         ):
             with self.subTest(url=url):
                 response = self.client.post(url, {})

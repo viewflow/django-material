@@ -19,7 +19,7 @@ from material.forms import (
     TotalCounterWidget,
 )
 
-from .models import Book, Chapter
+from .models import Agenda, Topic
 
 SIZES = [("S", "Small"), ("M", "Medium"), ("L", "Large")]
 
@@ -286,8 +286,23 @@ class OrderForm(Form):
     )
 
 
-class ChapterFormSet(forms.BaseInlineFormSet):
-    """Keep the order of this book's chapters, including newly added ones."""
+class TopicForm(forms.ModelForm):
+    layout = Layout(
+        Row(
+            Span("subject", desktop=7, tablet=8, mobile=4),
+            Span("presenter", desktop=3, tablet=5, mobile=2),
+            Span("minutes", desktop=2, tablet=3, mobile=2),
+        )
+    )
+
+    class Meta:
+        model = Topic
+        fields = ["subject", "presenter", "minutes"]
+        widgets = {"subject": forms.Textarea(attrs={"rows": 1, "auto-resize": True})}
+
+
+class TopicFormSet(forms.BaseInlineFormSet):
+    """Keep the order of this meeting's topics, including newly added ones."""
 
     def add_fields(self, form, index):
         super().add_fields(form, index)
@@ -295,9 +310,9 @@ class ChapterFormSet(forms.BaseInlineFormSet):
 
     def clean(self):
         super().clean()
-        # All existing chapters must occur exactly once, even those marked
+        # All existing topics must occur exactly once, even those marked
         # for deletion. New rows never supply their own ID.
-        expected = {chapter.pk for chapter in self.get_queryset()}
+        expected = {topic.pk for topic in self.get_queryset()}
         submitted = [form.instance.pk for form in self.initial_forms]
         if (
             len(submitted) != len(expected)
@@ -305,25 +320,36 @@ class ChapterFormSet(forms.BaseInlineFormSet):
             or any(form["id"].data for form in self.extra_forms)
         ):
             raise forms.ValidationError(
-                "The chapters have changed. Reload the book and try again."
+                "The topics have changed. Reload the agenda and try again."
             )
 
     def save(self, commit=True):
         changed = super().save(commit=commit)
         if commit:
-            # New chapters now have IDs. ordered_forms omits deleted and blank rows.
-            self.instance.set_chapter_order(
+            # New topics now have IDs. ordered_forms omits deleted and blank rows.
+            self.instance.set_topic_order(
                 [form.instance.pk for form in self.ordered_forms]
             )
         return changed
 
 
-class BookForm(ModelForm):
-    chapters = InlineFormSetField(
-        model=Chapter, formset=ChapterFormSet, fields=["title"], can_order=True, extra=0
+class AgendaForm(ModelForm):
+    topics = InlineFormSetField(
+        model=Topic, form=TopicForm, formset=TopicFormSet, can_order=True, extra=0
     )
-    layout = Layout("title", FormSet("chapters", card_desktop=4, card_tablet=4))
+    total_minutes = forms.IntegerField(
+        required=False, widget=TotalCounterWidget(expression="sum(topics.minutes)")
+    )
+    layout = Layout(
+        Row(
+            Span("meeting", desktop=6, tablet=8, mobile=4),
+            Span("starts_at", desktop=4, tablet=5, mobile=4),
+            Span("total_minutes", desktop=2, tablet=3, mobile=4),
+        ),
+        FormSet("topics"),
+    )
 
     class Meta:
-        model = Book
-        fields = ["title"]
+        model = Agenda
+        fields = ["meeting", "starts_at"]
+        widgets = {"starts_at": forms.DateTimeInput(format="%Y-%m-%d %H:%M")}
