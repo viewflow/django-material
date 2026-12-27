@@ -186,12 +186,16 @@ class SignupForm(PersonForm):
     date_of_birth = forms.DateField(initial="1991-05-12")
     emails = FormSetField(
         forms.formset_factory(
-            EmailForm, formset=BaseEmailFormSet, extra=1, can_delete=True
+            EmailForm,
+            formset=BaseEmailFormSet,
+            extra=1,
+            can_delete=True,
+            can_order=True,
         ),
         initial=[{"email": "sam@example.org", "description": "Personal"}],
     )
     addresses = FormSetField(
-        forms.formset_factory(AddressForm, extra=2, can_delete=True),
+        forms.formset_factory(AddressForm, extra=2, can_delete=True, can_order=True),
         initial=[SAMPLE_ADDRESS],
     )
     layout = Layout(

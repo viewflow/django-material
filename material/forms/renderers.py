@@ -631,13 +631,43 @@ class FormSetWidgetRenderer(WidgetRenderer):
         if layout is not None:
             return layout
 
+        excluded = {"DELETE"}
+        if self.bound_field.value().can_order:
+            excluded.add("ORDER")
         names = [
             field.name
             for field in form
-            if field.name != "DELETE" and not _is_hidden(field)
+            if field.name not in excluded and not _is_hidden(field)
         ]
         size = next(size for size in (4, 3, 2, 1) if len(names) % size == 0)
         return Layout(*(Row(*names[i : i + size]) for i in range(0, len(names), size)))
+
+    def append_order(self, row, fields, form, label):
+        order = form["ORDER"]
+        # Keep a custom ordering widget or one placed explicitly in the layout.
+        for field in fields.iter():
+            if field.get("name") == order.html_name:
+                if field.get("type") != "hidden":
+                    return
+                break
+        else:
+            attrs = {"type": "hidden", "name": order.html_name, "hidden": ""}
+            if order.value() is not None:
+                attrs["value"] = str(order.value())
+            ElementTree.SubElement(fields, "input", attrs)
+            FormLayout().append_errors(order.errors, fields)
+        ElementTree.SubElement(
+            row,
+            "material-icon-button",
+            {
+                "type": "button",
+                "variant": "standard",
+                "icon": "drag_indicator",
+                "data-order": order.html_name,
+                "aria-haspopup": "menu",
+                "aria-label": f"{order.label} {label}",
+            },
+        )
 
     def render_form(self, root: ElementTree.Element, form, number=""):
         if isinstance(self.layout_node, FormSet):
@@ -647,6 +677,8 @@ class FormSetWidgetRenderer(WidgetRenderer):
         attrs = {"role": "group", "aria-label": label, "class": "mf-formset-row"}
         row = ElementTree.SubElement(root, "div", attrs)
         fields = self.get_layout(form).render_form(form)
+        if self.bound_field.value().can_order:
+            self.append_order(row, fields, form, label)
         row.append(fields)
         if "DELETE" not in form.fields or form.fields["DELETE"].disabled:
             return
@@ -667,6 +699,7 @@ class FormSetWidgetRenderer(WidgetRenderer):
                 "type": "button",
                 "variant": "standard",
                 "icon": "close",
+                "data-remove": "",
                 "aria-label": f"{gettext('Delete')} {label}",
             },
         )
@@ -682,8 +715,23 @@ class FormSetWidgetRenderer(WidgetRenderer):
 
         is_cards = isinstance(self.layout_node, FormSet)
         attrs = {"class": "mf-forms mf-row" if is_cards else "mf-forms"}
+        if formset.can_order:
+            attrs["class"] += " mf-ordered"
         forms_root = ElementTree.SubElement(root, "div", attrs)
-        for number, form in enumerate(formset, 1):
+        rows = formset
+        if formset.can_order:
+            ElementTree.SubElement(
+                root, "span", {"class": "mf-spoken", "role": "status"}
+            )
+            if formset.is_bound:
+                # ordered_forms is unavailable after a validation error and
+                # omits both blank and pending-deletion rows.
+                def position(form):
+                    value = form.cleaned_data.get("ORDER", form["ORDER"].initial)
+                    return (value is None, value)
+
+                rows = sorted(formset, key=position)
+        for number, form in enumerate(rows, 1):
             self.render_form(forms_root, form, number)
 
         self.render_form(ElementTree.SubElement(root, "template"), formset.empty_form)

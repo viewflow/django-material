@@ -6,6 +6,48 @@ from django.test import TestCase
 
 
 class Test(TestCase):
+    def test_order_is_independent_of_inline_ids_and_ignores_empty_extras(self):
+        class OrderedForm(ModelForm):
+            children = InlineFormSetField(
+                model=TestFormChildModel, fields=["address"], can_order=True
+            )
+
+            class Meta:
+                model = TestFormsModel
+                fields = ["name"]
+
+        parent = TestFormsModel.objects.create(name="Alex")
+        first = parent.children.create(address="First")
+        second = parent.children.create(address="Second")
+        data = {
+            "name": "Alex",
+            "formset-children-INITIAL_FORMS": "2",
+            "formset-children-TOTAL_FORMS": "4",
+            "formset-children-0-id": first.pk,
+            "formset-children-0-address": "First",
+            "formset-children-0-ORDER": "4",
+            "formset-children-1-id": second.pk,
+            "formset-children-1-address": "Second",
+            "formset-children-1-ORDER": "2",
+            "formset-children-2-address": "",
+            "formset-children-2-ORDER": "1",
+            "formset-children-3-address": "New",
+            "formset-children-3-ORDER": "3",
+        }
+        form = OrderedForm(data=data, instance=parent)
+        self.assertTrue(form.is_valid(), form.errors)
+        children = form.formsets["children"]
+        self.assertFalse(children[2].has_changed())
+        self.assertEqual(
+            [row.instance.pk for row in children.ordered_forms],
+            [second.pk, None, first.pk],
+        )
+
+        data["formset-children-2-ORDER"] = "invalid"
+        form = OrderedForm(data=data, instance=parent)
+        self.assertFalse(form.is_valid())
+        self.assertIn("Enter a whole number.", FormLayout().render(form))
+
     def test_formset_field_initials(self):
         class ModelFormsetFieldWithInitialsForm(ModelForm):
             children = InlineFormSetField(

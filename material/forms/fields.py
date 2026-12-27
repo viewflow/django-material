@@ -6,7 +6,7 @@
 # which is part of this source code package.
 from typing import Type
 
-from django.core.exceptions import ObjectDoesNotExist
+from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.forms.models import inlineformset_factory
 
 from .boundfield import CompositeBoundField
@@ -389,6 +389,15 @@ class FormSetField(CompositeField):
             form.files if form.is_bound else None,
             **kwargs,
         )
+        if formset.can_order and formset.is_bound:
+            # Moving a blank extra row must not make it a new record. Its
+            # position matters only once another field changes.
+            for extra in formset.extra_forms:
+                order = extra["ORDER"]
+                try:
+                    order.field.initial = order.field.to_python(order.data)
+                except ValidationError:
+                    pass  # Leave invalid positions to Django's normal validation.
         return formset
 
 

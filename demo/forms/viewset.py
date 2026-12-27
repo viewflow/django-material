@@ -3,7 +3,7 @@ import json
 from django.core.files.uploadedfile import UploadedFile
 from django.core.serializers.json import DjangoJSONEncoder
 from django.forms import PasswordInput
-from django.forms.formsets import DELETION_FIELD_NAME
+from django.forms.formsets import DELETION_FIELD_NAME, ORDERING_FIELD_NAME
 from django.shortcuts import render
 from django.views import generic
 from formtools.wizard.views import SessionWizardView
@@ -19,15 +19,16 @@ def form_data(form):
     data = {
         name: value.name if isinstance(value, UploadedFile) else value
         for name, value in form.cleaned_data.items()
-        if name != DELETION_FIELD_NAME
+        if name not in (DELETION_FIELD_NAME, ORDERING_FIELD_NAME)
         and not isinstance(form.fields[name].widget, PasswordInput)
     }
-    for name, child in form.forms.items():
+    for name, child in getattr(form, "forms", {}).items():
         data[name] = form_data(child)
-    for name, formset in form.formsets.items():
+    for name, formset in getattr(form, "formsets", {}).items():
+        rows = formset.ordered_forms if formset.can_order else formset
         data[name] = [
             form_data(row)
-            for row in formset
+            for row in rows
             if row.cleaned_data and not row.cleaned_data.get(DELETION_FIELD_NAME)
         ]
     return data

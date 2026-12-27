@@ -516,12 +516,12 @@ a.mf-skip:focus {
 .mf-fieldset > material-button { justify-self: start; }
 
 .mf-forms > .mf-formset-row:has(> material-icon-button) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
   gap: 0.5rem;
   align-items: start;
 }
 
+.mf-forms > .mf-formset-row > .mf-form { flex: 1; min-inline-size: 0; }
 .mf-forms > .mf-formset-row > material-icon-button { margin-block-start: 0.25rem; }
 
 /* In cards, keep the full width for fields. Reserve the same heading space
@@ -534,16 +534,63 @@ material-card > .mf-formset-row { position: relative; }
   > material-card > .mf-formset-row::before {
   content: "#" counter(mf-card) / "";
   display: block;
-  padding-block-end: 1.25rem;
-  color: var(--md-sys-color-on-surface-variant);
-  font-weight: 500;
+  padding-block-end: 1rem;
+  color: var(--md-sys-color-on-surface);
+  font: 500 1.125rem/1.5rem var(--md-sys-typescale-brand-font);
+  font-variant-numeric: tabular-nums;
 }
 
 material-card > .mf-formset-row > material-icon-button {
   position: absolute;
   inset-block-start: -0.75rem;
-  inset-inline-end: -0.75rem;
 }
+
+material-card > .mf-formset-row > [data-remove] { inset-inline-end: -0.75rem; }
+material-card > .mf-formset-row > [data-order] { inset-inline-start: -0.75rem; }
+material-card > .mf-formset-row:has(> [data-order])::before { padding-inline-start: 2.5rem; }
+
+.mf-formset-row > [data-order] {
+  touch-action: none;
+  user-select: none;
+}
+
+.mf-formset-row > [data-order]:enabled::part(button) { cursor: grab; }
+.mf-ordered > * {
+  transition: box-shadow var(--md-motion-effects), translate var(--md-motion-spatial);
+}
+.mf-ordered > :focus-within { z-index: 1; }
+.mf-ordered:has(> [data-dragging]) { cursor: grabbing; }
+.mf-ordered[data-positioning] > *,
+.mf-ordered > [data-dragging] { transition: box-shadow var(--md-motion-effects); }
+.mf-ordered > [data-dragging] {
+  z-index: 2;
+  pointer-events: none;
+}
+.mf-ordered > .mf-formset-row[data-dragging] {
+  background: var(--md-sys-color-surface);
+  border-radius: 0.75rem;
+  box-shadow: var(--md-sys-elevation-3);
+}
+.mf-ordered > [data-dragging]::part(surface) { box-shadow: var(--md-sys-elevation-3); }
+.mf-forms > [data-drop] { position: relative; }
+.mf-forms > [data-drop]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  block-size: 0.25rem;
+  background: var(--md-sys-color-primary);
+  outline: 1px solid transparent;
+  pointer-events: none;
+}
+.mf-forms > [data-drop="before"]::after { inset-block-start: -0.625rem; }
+.mf-forms > [data-drop="after"]::after { inset-block-end: -0.625rem; }
+.mf-forms > [data-drop="start"]::after, .mf-forms > [data-drop="end"]::after {
+  inset: 0;
+  block-size: auto;
+  inline-size: 0.25rem;
+}
+.mf-forms > [data-drop="start"]::after { inset-inline: -0.625rem auto; }
+.mf-forms > [data-drop="end"]::after { inset-inline: auto -0.625rem; }
 
 .mf-group > legend {
   padding: 0;

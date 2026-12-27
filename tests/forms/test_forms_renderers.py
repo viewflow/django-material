@@ -425,6 +425,25 @@ class HiddenFieldTests(SimpleTestCase):
             ],
         )
 
+    def test_ordering_reuses_a_hidden_widget_without_requiring_deletion(self):
+        class Line(forms.Form):
+            name = forms.CharField()
+
+        class Lines(forms.BaseFormSet):
+            ordering_widget = forms.HiddenInput
+
+        class Order(Form):
+            items = FormSetField(
+                forms.formset_factory(Line, formset=Lines, can_order=True)
+            )
+
+        root = FormLayout().render_form(Order())
+        self.assertEqual(len(root.findall(".//material-icon-button")), 2)
+        for index in ("0", "__prefix__"):
+            name = f"formset-items-{index}-ORDER"
+            self.assertEqual(len(root.findall(f".//input[@name='{name}']")), 1)
+            self.assertIsNotNone(root.find(f".//*[@data-order='{name}']"))
+
     def test_multiple_hidden_values_keep_their_individual_inputs(self):
         class Selection(forms.Form):
             items = forms.MultipleChoiceField(widget=forms.MultipleHiddenInput)

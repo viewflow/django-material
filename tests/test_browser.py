@@ -16,8 +16,14 @@ from django.urls import path
 from django.views.generic import UpdateView
 
 from demo.crud.atlas.models import City
-from demo.forms.forms import ItemForm, OrderForm, WidgetsForm
-from material.forms import FormSet, InlineFormSetField, Layout, TotalCounterWidget
+from demo.forms.forms import EmailForm, ItemForm, OrderForm, SignupForm, WidgetsForm
+from material.forms import (
+    FormSet,
+    FormSetField,
+    InlineFormSetField,
+    Layout,
+    TotalCounterWidget,
+)
 from tests.forms.test_forms__formsetfield import (
     ModelFormsetFieldForm,
     TestFormChildModel,
@@ -307,6 +313,109 @@ class OrderFormTests(BrowserTestCase):
 
 
 class SignupFormTests(BrowserTestCase):
+    def test_file_and_nested_formset_move_with_their_row(self):
+        class Note(forms.Form):
+            text = forms.CharField()
+
+        class EmailWithNotes(EmailForm):
+            attachment = forms.FileField(required=False)
+            notes = FormSetField(forms.formset_factory(Note, can_order=True, extra=2))
+
+        emails = SignupForm.base_composite_fields["emails"].formset_class
+        self.enterContext(patch.object(emails, "form", EmailWithNotes))
+        self.page.emulate_media(reduced_motion="reduce")
+        self.page.goto(self.live_server_url + "/forms/signup/")
+        row = self.page.get_by_role("group", name="Emails 2", exact=True)
+        row.get_by_role("textbox", name="Email 2").fill("work@example.org")
+        row.locator("input[type=file]").set_input_files(
+            {"name": "sample.txt", "mimeType": "text/plain", "buffer": b"sample"}
+        )
+        row.get_by_role("textbox", name="Text 1").fill("First")
+        row.get_by_role("textbox", name="Text 2").fill("Second")
+        row.get_by_role("button", name="Drag handle Notes 1").press("ArrowDown")
+        row.get_by_role("button", name="Drag handle Emails 2").press("ArrowUp")
+        self.page.get_by_role("button", name="Save", exact=True).click()
+        first = json.loads(self.page.locator("main pre").text_content())["emails"][0]
+        self.assertEqual(first["email"], "work@example.org")
+        self.assertEqual(first["attachment"], "sample.txt")
+        self.assertEqual(first["notes"], [{"text": "Second"}, {"text": "First"}])
+
+    def test_drag_across_card_rows_and_retry_after_a_validation_error(self):
+        self.page.set_viewport_size({"width": 950, "height": 1820})
+        self.page.goto(self.live_server_url + "/forms/signup/")
+        first = self.page.get_by_role("button", name="Drag handle Addresses 1")
+        last = self.page.get_by_role("button", name="Drag handle Addresses 3")
+        self.page.get_by_role("textbox", name="Street address 3").fill("8 Main St")
+        self.page.get_by_role("textbox", name="City 3").fill("Boston")
+        self.page.get_by_role("textbox", name="State 3").fill("MA")
+        self.page.get_by_role("textbox", name="ZIP code 3").fill("021")
+
+        last.drag_to(first)
+        expect(first).to_be_focused()
+        city = self.page.get_by_role("textbox", name="City 1")
+        expect(city).to_have_value("Boston")
+        save = self.page.get_by_role("button", name="Save", exact=True)
+        save.click()
+        zip_code = self.page.get_by_role("textbox", name="ZIP code 1")
+        expect(zip_code).to_have_accessible_description(
+            "Enter a ZIP code like 02139 or 02139-1234."
+        )
+        expect(city).to_have_value("Boston")
+        expect(self.page.get_by_role("textbox", name="Email 1")).to_have_value(
+            "sam@example.org"
+        )
+        zip_code.fill("02108")
+        save.click()
+        result = json.loads(self.page.locator("main pre").text_content())
+        self.assertEqual(
+            [row["city"] for row in result["addresses"]], ["Boston", "Cambridge"]
+        )
+        self.assertNotIn("ORDER", result["addresses"][0])
+
+    def test_move_with_keyboard_and_menu_then_remove_an_earlier_extra(self):
+        self.page.goto(self.live_server_url + "/forms/signup/")
+        self.page.get_by_role("button", name="Add Emails").click()
+        self.page.get_by_role("textbox", name="Email 3").fill("work@example.org")
+        self.page.get_by_role("button", name="Drag handle Emails 3").press("ArrowUp")
+        handle = self.page.get_by_role("button", name="Drag handle Emails 2")
+        expect(handle).to_be_focused()
+        handle.click()
+        self.page.get_by_role("menuitem", name="Move up").click()
+        expect(
+            self.page.get_by_role("button", name="Drag handle Emails 1")
+        ).to_be_focused()
+        expect(
+            self.page.get_by_role("group", name="Emails", exact=True).get_by_role(
+                "status"
+            )
+        ).to_have_text("Emails 1 / 3")
+
+        self.page.get_by_role("button", name="Remove Emails 3").click()
+        self.page.get_by_role("button", name="Remove Emails 2").click()
+        self.page.get_by_role("button", name="Undo Emails 2").click()
+        self.page.get_by_role("button", name="Save", exact=True).click()
+        result = json.loads(self.page.locator("main pre").text_content())
+        self.assertEqual(
+            [row["email"] for row in result["emails"]],
+            ["work@example.org", "sam@example.org"],
+        )
+
+    def test_escape_cancels_a_drag(self):
+        self.page.goto(self.live_server_url + "/forms/signup/")
+        self.page.get_by_role("button", name="Drag handle Emails 1").hover()
+        self.page.mouse.down()
+        self.page.get_by_role("button", name="Drag handle Emails 2").hover()
+        expect(self.page.locator("[data-drop]")).to_have_count(1)
+        self.page.keyboard.press("Escape")
+        expect(self.page.locator("[data-drop], [data-dragging]")).to_have_count(0)
+        self.page.mouse.up()
+        expect(self.page.get_by_role("textbox", name="Email 1")).to_have_value(
+            "sam@example.org"
+        )
+        expect(
+            self.page.locator("material-menu-item", has_text="Move down")
+        ).to_have_count(0)
+
     def test_formsets_keep_independent_rows_after_a_duplicate_email(self):
         self.page.goto(self.live_server_url + "/forms/")
         self.page.locator('material-navigation-item[href="/forms/signup/"]').click()
@@ -360,8 +469,12 @@ class SignupFormTests(BrowserTestCase):
                 remove = row.get_by_role(
                     "button", name="Remove Addresses 1"
                 ).bounding_box()
+                handle = row.get_by_role(
+                    "button", name="Drag handle Addresses 1"
+                ).bounding_box()
                 self.assertEqual(fields["width"], row.bounding_box()["width"])
                 self.assertLessEqual(remove["y"] + remove["height"], fields["y"])
+                self.assertEqual(handle["y"], remove["y"])
                 self.assertLessEqual(
                     self.page.evaluate("document.documentElement.scrollWidth"), width
                 )
@@ -400,6 +513,12 @@ class InlineFormSetTests(BrowserTestCase):
         parent.children.create(address="Second")
         super().setUp()
         self.page.goto(f"{self.live_server_url}/edit/{parent.pk}/")
+
+    def test_removable_cards_are_not_sortable_by_default(self):
+        cards = self.page.locator("main material-card")
+        expect(cards).to_have_count(2)
+        expect(cards.get_by_role("button", name="Remove Children")).to_have_count(2)
+        expect(cards.locator('[data-order], [name$="-ORDER"]')).to_have_count(0)
 
     def test_deletion_can_be_undone_until_save_succeeds(self):
         add = self.page.get_by_role("button", name="Add Children")
