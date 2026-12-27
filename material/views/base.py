@@ -6,9 +6,12 @@
 # which is part of this source code package.
 
 from typing import Any
+
 from django import forms
+from django.db import router, transaction
+
+from material.forms import FormAjaxCompleteMixin, FormDependentSelectMixin, Span
 from material.utils import viewprop
-from material.forms import Span
 
 
 def _collect_elements(parent, container=None):
@@ -44,6 +47,21 @@ class FormLayoutMixin(object):
                 return _collect_elements(self.layout)
             else:
                 return "__all__"
+
+
+class _ModelFormViewMixin(
+    FormLayoutMixin, FormDependentSelectMixin, FormAjaxCompleteMixin
+):
+    """Save the parent and all related forms in one transaction."""
+
+    def form_valid(self, form):
+        instance = getattr(form, "instance", None)
+        model = type(instance) if instance is not None else self.model
+        using = router.db_for_write(model, instance=instance)
+        with transaction.atomic(using=using):
+            response = super().form_valid(form)
+            transaction.on_commit(self.message_user, using=using)
+        return response
 
 
 class Action(object):

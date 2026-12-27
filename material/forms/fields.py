@@ -341,10 +341,9 @@ class ForeignKeyFormField(ModelFormField):
             saved_obj = composite_form.instance
         else:
             saved_obj = super().save(form, name, composite_form, commit)
+        # ModelFormMixin saves the parent once after all nested forms are ready.
         setattr(form.instance, self.get_field_name(form, name), saved_obj)
-        if commit:
-            form.instance.save()
-        else:
+        if not commit:
             raise NotImplementedError(
                 "ForeignKeyFormField cannot yet be used with non-commiting "
                 "form saves."

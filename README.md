@@ -131,6 +131,11 @@ class CityViewset(DeleteViewMixin, ModelViewset):
 inherit from `material.forms.Form` or `ModelForm`, and print the form with
 `{% load material %}{% render form form.layout %}`.
 
+The built-in create and update views save the object, its many-to-many
+relations, nested forms and formsets in one transaction on the object's write
+database. The success message appears after the transaction commits. If you
+call `form.save()` directly, use Django's `transaction.atomic()` to group the writes.
+
 | Widget or field | What it does |
 | --- | --- |
 | `AjaxModelSelect`, `AjaxMultipleModelSelect` | Suggests objects while the user types |

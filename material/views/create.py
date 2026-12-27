@@ -16,16 +16,14 @@ from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from django.views import generic
 
-from material.forms import ModelForm, FormAjaxCompleteMixin, FormDependentSelectMixin
+from material.forms import ModelForm
 from material.utils import viewprop, has_object_perm
 
-from .base import FormLayoutMixin
+from .base import _ModelFormViewMixin
 
 
 @method_decorator(login_required, name="dispatch")
-class CreateModelView(
-    FormLayoutMixin, FormDependentSelectMixin, FormAjaxCompleteMixin, generic.CreateView
-):
+class CreateModelView(_ModelFormViewMixin, generic.CreateView):
     viewset = None
     layout = None
     form_widgets = None
@@ -109,11 +107,6 @@ class CreateModelView(
                 "material/views/form.html",
             ]
         return [self.template_name]
-
-    def form_valid(self, *args, **kwargs):
-        response = super(CreateModelView, self).form_valid(*args, **kwargs)
-        self.message_user()
-        return response
 
     def get_success_url(self):
         if self.viewset and hasattr(self.viewset, "get_success_url"):
