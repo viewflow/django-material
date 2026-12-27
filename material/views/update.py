@@ -16,7 +16,7 @@ from django.utils.translation import gettext_lazy as _
 from django.views import generic
 
 from material.forms import ModelForm
-from material.utils import has_object_perm, viewprop
+from material.utils import viewprop
 
 from .base import _ModelFormViewMixin
 
@@ -29,12 +29,6 @@ class UpdateModelView(_ModelFormViewMixin, generic.UpdateView):
     page_actions = None
 
     title = _("Change")
-
-    def has_change_permission(self, request, obj=None):
-        if self.viewset is not None and hasattr(self.viewset, "has_change_permission"):
-            return self.viewset.has_change_permission(request.user, obj=obj)
-        else:
-            return has_object_perm(request.user, "change", self.model, obj=obj)
 
     def get_object_url(self, obj):
         if self.viewset is not None and hasattr(self.viewset, "get_object_url"):
@@ -130,8 +124,3 @@ class UpdateModelView(_ModelFormViewMixin, generic.UpdateView):
                 "material/views/form.html",
             ]
         return [self.template_name]
-
-    def get_success_url(self):
-        if self.viewset and hasattr(self.viewset, "get_success_url"):
-            return self.viewset.get_success_url(self.request, obj=self.object)
-        return "../"

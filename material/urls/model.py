@@ -264,6 +264,8 @@ class ModelViewset(
 ):
     """List/Create/Update/Delete for a model."""
 
+    form_save_actions = ()
+
     def get_object_url(self, request, obj):
         if self.has_change_permission(request.user, obj):
             kwargs = self.get_route_kwargs(request.resolver_match, pk=obj.pk)
@@ -359,7 +361,11 @@ class DetailViewMixin(metaclass=ViewsetMeta):
             return self.reverse("detail", kwargs=kwargs)
 
     def get_success_url(self, request, obj=None):
-        if obj is not None and obj.pk is not None:
+        if (
+            obj is not None
+            and obj.pk is not None
+            and self.has_view_permission(request.user, obj)
+        ):
             kwargs = self.get_route_kwargs(request.resolver_match, pk=obj.pk)
             return self.reverse("detail", kwargs=kwargs)
         return super().get_success_url(request, obj)

@@ -290,6 +290,12 @@ msgstr "Жаңа"
 msgid "Save"
 msgstr "Сақтау"
 
+msgid "Save and continue editing"
+msgstr "Сақта және өзгертуді жалғастыр"
+
+msgid "Save and add another"
+msgstr "Сақта және жаңасын қос"
+
 #, python-format
 msgid "%(total)s item"
 msgid_plural "%(total)s items"

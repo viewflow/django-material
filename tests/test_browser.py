@@ -793,6 +793,42 @@ class SignupFormTests(BrowserTestCase):
 
 
 class AgendaFormTests(BrowserTestCase):
+    def test_save_actions_keep_topics_and_the_return_to_filtered_results(self):
+        root = self.live_server_url + "/forms/agenda/"
+        listing = root + "?upcoming=on"
+        self.page.goto(listing)
+        main = self.page.locator("main")
+        main.locator("material-fab").click()
+        meeting = main.get_by_role("textbox", name="Meeting")
+        meeting.fill("Supplier review")
+        main.get_by_role("button", name="Add Topics").click()
+        subject = main.get_by_role("textbox", name="Subject 1")
+        minutes = main.get_by_role("textbox", name="Minutes 1")
+        minutes.fill("15")
+        edit = main.get_by_role("button", name="Save and continue editing")
+        edit.click()
+        expect(subject).to_have_accessible_description("This field is required.")
+        expect(meeting).to_have_value("Supplier review")
+        expect(minutes).to_have_value("15")
+        subject.fill("Delivery dates")
+        edit.click()
+        expect(main.get_by_role("heading", level=1)).to_have_text("Supplier review")
+        expect(subject).to_have_value("Delivery dates")
+        expect(main.locator("[data-list-link]")).to_have_attribute("href", listing)
+
+        meeting.fill("Contract review")
+        another = main.get_by_role("button", name="Save and add another")
+        another.click()
+        expect(self.page).to_have_url(root + "add/")
+        expect(meeting).to_have_value("")
+        expect(subject).to_have_count(0)
+        meeting.fill("Planning")
+        another.click()
+        expect(meeting).to_have_value("")
+        meeting.fill("Weekly update")
+        meeting.press("Enter")
+        expect(self.page).to_have_url(listing)
+
     def test_menu_count_in_both_rail_sizes_and_keyboard_navigation(self):
         self.page.goto(self.live_server_url + "/forms/")
         rail = self.page.locator("material-navigation-rail")

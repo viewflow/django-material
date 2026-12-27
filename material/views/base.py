@@ -12,7 +12,7 @@ from django.db import router, transaction
 
 from material.forms import FormAjaxCompleteMixin, FormDependentSelectMixin, Span
 from material.forms.renderers import _exclude_value_fields, _layout_nodes
-from material.utils import viewprop
+from material.utils import has_object_perm, viewprop
 
 
 class FormLayoutMixin(object):
@@ -45,6 +45,41 @@ class _ModelFormViewMixin(
         form = super().get_form(form_class)
         _exclude_value_fields(form, getattr(form, "layout", None) or self.layout)
         return form
+
+    def has_add_permission(self, request):
+        if self.viewset is not None:
+            return self.viewset.has_add_permission(request.user)
+        return has_object_perm(request.user, "add", self.model)
+
+    def has_change_permission(self, request, obj=None):
+        if self.viewset is not None and hasattr(self.viewset, "has_change_permission"):
+            return self.viewset.has_change_permission(request.user, obj=obj)
+        return has_object_perm(request.user, "change", self.model, obj=obj)
+
+    def can_save_and_continue(self):
+        actions = getattr(self.viewset, "form_save_actions", ())
+        return "continue" in actions and self.has_change_permission(
+            self.request, self.object
+        )
+
+    def can_save_and_add_another(self):
+        actions = getattr(self.viewset, "form_save_actions", ())
+        return "add_another" in actions and self.has_add_permission(self.request)
+
+    def get_success_url(self):
+        """Check the requested destination again with the saved object."""
+        if not self.viewset or not hasattr(self.viewset, "get_success_url"):
+            return "../"
+        request = self.request
+        if "_continue" in request.POST and self.can_save_and_continue():
+            kwargs = self.viewset.get_route_kwargs(
+                request.resolver_match, pk=self.object.pk
+            )
+            return self.viewset.reverse("change", kwargs=kwargs)
+        if "_addanother" in request.POST and self.can_save_and_add_another():
+            kwargs = self.viewset.get_route_kwargs(request.resolver_match)
+            return self.viewset.reverse("add", kwargs=kwargs)
+        return self.viewset.get_success_url(request, obj=self.object)
 
     def form_valid(self, form):
         instance = getattr(form, "instance", None)

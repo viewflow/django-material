@@ -284,6 +284,12 @@ msgstr "新建"
 msgid "Save"
 msgstr "保存"
 
+msgid "Save and continue editing"
+msgstr "保存并继续编辑"
+
+msgid "Save and add another"
+msgstr "保存并增加另一个"
+
 #, python-format
 msgid "%(total)s item"
 msgid_plural "%(total)s items"

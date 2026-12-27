@@ -1,4 +1,5 @@
 import uuid
+from unittest.mock import patch
 from urllib.parse import urlencode
 
 from django.contrib.auth.models import Group, User
@@ -53,7 +54,21 @@ class StockViewset(ProductViewset):
         return super().get_route_kwargs(match, **kwargs)
 
 
+class EntryViewset(ProductViewset):
+    form_save_actions = ("continue", "add_another")
+
+    def has_add_permission(self, user):
+        return not Product.objects.filter(code="last").exists()
+
+    def has_change_permission(self, user, obj=None):
+        return obj is None or obj.name not in ("Published", "Archived")
+
+    def has_view_permission(self, user, obj=None):
+        return obj is None or obj.name != "Archived"
+
+
 class Catalog(Site):
+    entry_path = route("entry/<int:shelf>/", EntryViewset(app_name="entry"))
     stock_path = route("stock/<str:shop>/", StockViewset(app_name="stock"))
     personal_path = route("personal/<int:shelf>/", PersonalViewset(app_name="personal"))
     shelf_path = route(
@@ -200,6 +215,76 @@ class ObjectURLTests(TestCase):
         self.assertContains(self.client.get(change), f'href="{detail}"')
         response = self.client.post(change, {"code": "ABC", "name": "Second"})
         self.assertRedirects(response, detail)
+
+    def test_save_actions_use_the_saved_key_and_enclosing_route(self):
+        add = "/entry/7/add/"
+        change = reverse("entry:change", args=[7, "A/B"])
+        data = {"code": "A/B", "name": "First", "_list_query": "_search=A"}
+        form = self.client.get(add)
+        self.assertContains(form, 'name="_continue"')
+        self.assertContains(form, 'name="_addanother"')
+        self.assertRedirects(self.client.post(add, {**data, "_continue": "1"}), change)
+        data["name"] = "Second"
+        self.assertRedirects(
+            self.client.post(change, {**data, "_continue": "1"}), change
+        )
+        self.assertRedirects(
+            self.client.post(change, {**data, "_addanother": "1"}), add
+        )
+        self.assertEqual(Product.objects.get().name, "Second")
+        self.assertRedirects(
+            self.client.post(change, data), reverse("entry:detail", args=[7, "A/B"])
+        )
+
+    def test_save_actions_are_opt_in(self):
+        add = "/product/add/"
+        form = self.client.get(add)
+        self.assertNotContains(form, 'name="_continue"')
+        self.assertNotContains(form, 'name="_addanother"')
+        response = self.client.post(
+            add, {"name": "First", "code": "ABC", "_continue": "1"}
+        )
+        self.assertRedirects(response, "/product/ABC/detail/")
+
+    def test_default_save_keeps_the_custom_destination_for_an_add_only_user(self):
+        add = "/entry/7/add/"
+        with patch.object(EntryViewset, "has_change_permission", return_value=False):
+            form = self.client.get(add)
+            self.assertNotContains(form, 'name="_continue"')
+            self.assertContains(form, 'name="_addanother"')
+            with patch.object(
+                EntryViewset, "get_success_url", return_value="/personal/7/"
+            ):
+                response = self.client.post(add, {"name": "First", "code": "ABC"})
+                self.assertRedirects(response, "/personal/7/")
+
+    def test_permissions_are_checked_again_after_saving(self):
+        root = "/entry/7/"
+        add = root + "add/"
+        data = {"code": "last", "name": "Draft"}
+        response = self.client.post(add, {**data, "_addanother": "1"})
+        self.assertRedirects(response, root + "last/detail/")
+        change = root + "last/change/"
+        form = self.client.get(change)
+        self.assertNotContains(form, 'name="_addanother"')
+        self.assertContains(form, 'name="_continue"')
+        response = self.client.post(
+            change, {**data, "name": "Published", "_continue": "1"}
+        )
+        self.assertRedirects(response, root + "last/detail/")
+        self.assertEqual(self.client.get(change).status_code, 403)
+
+    def test_unavailable_change_and_detail_fall_back_to_filtered_list(self):
+        response = self.client.post(
+            "/entry/7/add/",
+            {
+                "code": "ABC",
+                "name": "Archived",
+                "_continue": "1",
+                "_list_query": "page=1",
+            },
+        )
+        self.assertRedirects(response, "/entry/7/?page=1")
 
     def test_return_query_cannot_change_the_nested_list_route(self):
         query = urlencode(

@@ -828,6 +828,13 @@ material-card > .mf-formset-row:has(> [data-order])::before { padding-inline-sta
 
 .mf-actions:not(:has(*)) { display: none; }
 
+.mf-pane form > .mf-actions { container: mf-actions / inline-size; }
+
+@container mf-actions (width < 30rem) {
+  .mf-actions > material-button:not(:only-child) { flex-basis: 100%; }
+  .mf-actions > material-button::part(button) { inline-size: 100%; }
+}
+
 /* The page of an object. The lists that refer to it are at the side, if there is
    room. */
 

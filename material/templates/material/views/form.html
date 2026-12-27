@@ -22,7 +22,7 @@
           {% csrf_token %}
           {% block form-fields %}{% if form.layout %}{% render form form.layout %}{% else %}{% render form view.layout %}{% endif %}{% endblock %}
           {% block form-actions %}
-            <div class="mf-actions">{% block form-actions-list %}<material-button>{% trans 'Save' %}</material-button>{% endblock %}</div>
+            <div class="mf-actions">{% block form-actions-list %}{% include 'material/includes/form_actions.html' %}{% endblock %}</div>
           {% endblock %}
         </form>
       {% endblock form %}

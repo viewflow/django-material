@@ -288,6 +288,12 @@ msgstr "新規"
 msgid "Save"
 msgstr "保存"
 
+msgid "Save and continue editing"
+msgstr "保存して編集を続ける"
+
+msgid "Save and add another"
+msgstr "保存してもう一つ追加"
+
 #, python-format
 msgid "%(total)s item"
 msgid_plural "%(total)s items"

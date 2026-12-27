@@ -15,7 +15,7 @@ from django.utils.translation import gettext_lazy as _
 from django.views import generic
 
 from material.forms import ModelForm
-from material.utils import viewprop, has_object_perm
+from material.utils import viewprop
 
 from .base import _ModelFormViewMixin
 
@@ -29,17 +29,11 @@ class CreateModelView(_ModelFormViewMixin, generic.CreateView):
     title = _("New")
     template_name_suffix = "_create"
 
-    def has_add_permission(self, request):
-        if self.viewset is not None:
-            return self.viewset.has_add_permission(request.user)
-        else:
-            return has_object_perm(request.user, "add", self.model)
-
     def get_object_url(self, obj):
         if self.viewset is not None and hasattr(self.viewset, "get_object_url"):
             return self.viewset.get_object_url(self.request, obj)
         elif hasattr(obj, "get_absolute_url"):
-            if has_object_perm(self.request.user, "change", obj):
+            if self.has_change_permission(self.request, obj):
                 return obj.get_absolute_url()
 
     def message_user(self):
@@ -105,11 +99,6 @@ class CreateModelView(_ModelFormViewMixin, generic.CreateView):
                 "material/views/form.html",
             ]
         return [self.template_name]
-
-    def get_success_url(self):
-        if self.viewset and hasattr(self.viewset, "get_success_url"):
-            return self.viewset.get_success_url(self.request, obj=self.object)
-        return "../"
 
     def dispatch(self, request, *args, **kwargs):
         if not self.has_add_permission(self.request):
