@@ -131,16 +131,6 @@ class CityViewset(DeleteViewMixin, ModelViewset):
 inherit from `material.forms.Form` or `ModelForm`, and print the form with
 `{% load material %}{% render form form.layout %}`.
 
-The built-in create and update views save the object, its many-to-many
-relations, nested forms and formsets in one transaction on the object's write
-database. The success message appears after the transaction commits. If you
-call `form.save()` directly, use Django's `transaction.atomic()` to group the writes.
-
-The number field has plus and minus buttons for integers with both bounds
-in JavaScript's safe integer range and for fixed decimals with up to 15 digits
-and 6 decimal places. Larger or unbounded values use a text field with a
-numeric keyboard hint. Django receives the digits as entered and validates them.
-
 | Widget or field | What it does |
 | --- | --- |
 | `AjaxModelSelect`, `AjaxMultipleModelSelect` | Suggests objects while the user types |
