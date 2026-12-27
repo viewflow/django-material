@@ -26,6 +26,7 @@ class ExportViewsetMixin(BaseExportMixin, metaclass=ViewsetMeta):
     def get_export_view_kwargs(self, **kwargs):
         view_kwargs = {
             "filterset_class": self.list_filterset_class,
+            "filterset_initial": self.list_filterset_initial,
             "filter_fields": self.list_filter_fields,
             "search_fields": self.list_search_fields,
             **self.export_view_kwargs,

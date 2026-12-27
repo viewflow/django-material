@@ -25,13 +25,12 @@ from .search import SearchableViewMixin
 
 
 class BaseBulkActionView(
-    FilterableViewMixin, SearchableViewMixin, MultipleObjectMixin, generic.FormView
+    SearchableViewMixin, FilterableViewMixin, MultipleObjectMixin, generic.FormView
 ):
     """
     An action for the rows selected in a list.
 
-    "Select all" means all rows the list shows, the action needs the same
-    filter and `search_fields` as the list has.
+    "Select all" means all rows matching the list's filters and search.
     """
 
     model = None

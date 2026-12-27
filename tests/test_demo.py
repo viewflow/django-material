@@ -97,6 +97,15 @@ class Test(TestCase):
             with self.subTest(query=query):
                 self.check(self.client.get(f"/atlas/city/?{query}"))
 
+    def test_country_search_by_name_or_domain(self):
+        for term in ("Denmark", ".dk"):
+            with self.subTest(term=term):
+                response = self.client.get("/atlas/country/", {"_search": term})
+                self.assertContains(response, "<material-search-app-bar")
+                self.assertEqual(
+                    [row.name for row in response.context["object_list"]], ["Denmark"]
+                )
+
     def test_browser_can_fill_in_the_login(self):
         response = self.client.get("/accounts/login/")
         self.assertContains(response, 'autocomplete="username"')

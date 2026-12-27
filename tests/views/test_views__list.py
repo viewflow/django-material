@@ -66,6 +66,7 @@ class Test(TestCase):  # noqa: D101
         response = self.client.get("/user/?_search=admin")
 
         self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "<material-search-app-bar")
 
     def test_search_filters_when_search_fields_is_set(self):
         User.objects.create_user("nobody", "nobody@example.com", "pwd")

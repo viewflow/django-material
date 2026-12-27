@@ -149,6 +149,12 @@ class CountryViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
     list_object_link_columns = ("tld", "name")
     queryset = model._default_manager.select_related("continent").order_by("name")
 
+    def get_search_results(self, request, queryset, search_term):
+        """Search by country name or by a domain suffix such as .dk."""
+        if search_term.startswith("."):
+            return queryset.filter(code__iexact=search_term[1:])
+        return queryset.filter(name__icontains=search_term)
+
     def tld(self, country):
         return "." + country.code.lower()
 

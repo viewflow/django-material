@@ -1,6 +1,6 @@
 from django.contrib.admin.utils import lookup_spawns_duplicates
 from django.core.exceptions import FieldDoesNotExist, ValidationError
-from django.db.models import Q
+from django.db.models import Q, QuerySet
 from django.db.models.constants import LOOKUP_SEP
 from django.utils.text import smart_split, unescape_string_literal
 
@@ -70,14 +70,24 @@ def get_search_results(queryset, search_fields, search_term):
 
 
 class SearchableViewMixin(object):
-    """
-    Search the same queryset for lists and bulk actions.
+    """Search the same queryset for lists and bulk actions.
+
+    Define get_search_results(self, request, queryset, search_term) on the
+    viewset or standalone view to replace field-based search. Return an
+    unsliced queryset of the same model, optionally ordered by relevance.
+    Return queryset.none() for no matches. Search errors stop the action.
     """
 
     search_fields = None
+    get_search_results = None
+
+    @property
+    def _custom_search(self):
+        viewset = getattr(self, "viewset", None)
+        return self.get_search_results or getattr(viewset, "get_search_results", None)
 
     def search_enabled(self):
-        return self.search_fields is not None
+        return self.search_fields is not None or self._custom_search is not None
 
     def get_search_term(self):
         return self.request.GET.get("_search")
@@ -85,6 +95,23 @@ class SearchableViewMixin(object):
     def get_queryset(self):
         queryset = super().get_queryset()
         search_term = self.get_search_term()
-        if self.search_enabled() and search_term is not None:
-            queryset = get_search_results(queryset, self.search_fields, search_term)
-        return queryset
+        if not search_term or not self.search_enabled():
+            return queryset
+
+        search = self._custom_search
+        if search is None:
+            return get_search_results(queryset, self.search_fields, search_term)
+
+        results = search(self.request, queryset, search_term)
+        if not isinstance(results, QuerySet) or results.model is not queryset.model:
+            raise TypeError(
+                "get_search_results() must return a queryset of the same model"
+            )
+        # An external index may return hits outside the filtered, permitted rows.
+        results = results.filter(pk__in=queryset).distinct()
+        # A column selected by the user takes precedence over relevance.
+        if getattr(self, "ordering_kwarg", None) in self.request.GET:
+            ordering = self.get_ordering()
+            if ordering:
+                results = results.order_by(*ordering)
+        return results

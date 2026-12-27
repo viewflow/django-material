@@ -321,14 +321,13 @@ class OrderableListViewMixin(object):
                             "asc" if base_prefix == param_prefix else "desc"
                         )
         else:
-            # ordered by explicit self.ordering definition or by queryset.order_by
-            raw_ordering = []
-            if isinstance(self.ordering, (list, tuple)):
-                raw_ordering.extend(self.ordering)
-            elif isinstance(self.ordering, str):
-                raw_ordering.append(self.ordering)
-            if isinstance(self.queryset, models.QuerySet):
-                raw_ordering.extend(self.queryset.query.order_by)
+            # Search can replace the default order with relevance.
+            queryset = getattr(self, "object_list", None)
+            raw_ordering = (
+                queryset.query.order_by
+                if isinstance(queryset, models.QuerySet)
+                else self.get_ordering()
+            )
 
             for param in raw_ordering:
                 # queryset.query.order_by may hold expression objects; the
@@ -504,9 +503,9 @@ class BaseListModelView(generic.ListView):
 @method_decorator(login_required, name="dispatch")
 class ListModelView(
     BulkActionsMixin,
-    FilterableViewMixin,
     OrderableListViewMixin,
     SearchableViewMixin,
+    FilterableViewMixin,
     BaseListModelView,
 ):
     """

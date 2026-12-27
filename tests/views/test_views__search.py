@@ -1,9 +1,13 @@
+from unittest.mock import patch
+
 from django.contrib.auth.models import User
 from django.db import models
 from django.test import TestCase, override_settings
 from django.urls import path
 
+from material.contrib.import_export import ExportViewsetMixin
 from material.urls import DeleteViewMixin, ModelViewset
+from material.views import ListModelView
 from material.views.search import get_search_results
 
 
@@ -28,8 +32,26 @@ class OrderViewset(DeleteViewMixin, ModelViewset):
         return SearchOrder.objects.exclude(name="Private")
 
 
+class RankedOrders(ExportViewsetMixin, OrderViewset):
+    model = SearchOrder
+    list_search_fields = None
+    list_ordering_fields = ("name",)
+    list_paginate_by = 1
+    list_filterset_initial = {"active": "true"}
+
+    def get_search_results(self, request, queryset, search_term):
+        return queryset.filter(lines__name__icontains=search_term).order_by("-size")
+
+
+class StandaloneOrders(ListModelView):
+    model = SearchOrder
+    get_search_results = RankedOrders.get_search_results
+
+
 urlpatterns = [
     path("orders/", OrderViewset().urls),
+    path("ranked/", RankedOrders(app_name="ranked").urls),
+    path("standalone/", StandaloneOrders.as_view()),
     path(
         "lines/",
         OrderViewset(app_name="lines", list_search_fields=("lines__name",)).urls,
@@ -116,3 +138,83 @@ class SearchTests(TestCase):
         )
         self.assertEqual(response.status_code, 302)
         self.assertEqual(SearchOrder.objects.count(), 4)
+
+    def test_custom_search_ranks_distinct_rows_and_respects_user_sort(self):
+        tied = SearchOrder.objects.create(name="Another", size=42)
+        SearchLine.objects.create(order=tied, name="blue")
+        first = self.client.get("/ranked/?_search=blue")
+        self.assertContains(first, "<material-search-app-bar")
+        self.assertContains(first, 'data-term="-size"')
+        self.assertNotContains(first, 'data-term="name"')
+        self.assertEqual(first.context["paginator"].count, 3)
+        self.assertEqual(list(first.context["object_list"]), [tied])
+        second = self.client.get("/ranked/?_search=blue&page=2")
+        self.assertEqual(list(second.context["object_list"]), [self.match])
+        ordered = self.client.get("/ranked/?_search=blue&_orderby=-name&page=2")
+        self.assertEqual(list(ordered.context["object_list"]), [self.split])
+        self.assertContains(ordered, 'aria-sort="descending"')
+
+    def test_search_scope_is_preserved_even_for_external_results(self):
+        with patch.object(
+            RankedOrders, "get_search_results", return_value=SearchOrder.objects.all()
+        ) as search:
+            response = self.client.get(
+                "/ranked/", {"_search": '"blue sky"', "active": "false"}
+            )
+            self.assertEqual(list(response.context["object_list"]), [self.inactive])
+            request, scoped, term = search.call_args.args
+            self.assertEqual(request.user, self.admin)
+            self.assertEqual(list(scoped), [self.inactive])
+            self.assertEqual(term, '"blue sky"')
+
+    def test_custom_search_applies_to_export_and_select_all_across_pages(self):
+        data = {"select_all": "1", "_confirm": "1"}
+        with patch.object(
+            RankedOrders,
+            "get_search_results",
+            autospec=True,
+            side_effect=RankedOrders.get_search_results,
+        ) as search:
+            response = self.client.post(
+                "/ranked/export/?_search=blue", {**data, "file_format": "0"}
+            )
+            search.assert_called_once()
+        self.assertContains(response, "Together", count=1, status_code=201)
+        self.assertContains(response, "Separate", status_code=201)
+        self.assertNotContains(response, "Private", status_code=201)
+        self.assertNotContains(response, "Archived", status_code=201)
+        result = self.client.post("/ranked/action/delete/?_search=blue", data)
+        self.assertEqual(result.status_code, 302)
+        self.assertCountEqual(SearchOrder.objects.all(), [self.other, self.inactive])
+
+    def test_empty_or_failed_search_cannot_expand_selection(self):
+        url = "/ranked/action/delete/?_search=missing"
+        data = {"select_all": "1", "_confirm": "1"}
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        self.assertEqual(SearchOrder.objects.count(), 4)
+        with patch.object(RankedOrders, "get_search_results", side_effect=TimeoutError):
+            with self.assertRaises(TimeoutError):
+                self.client.post(url, data)
+        self.assertEqual(SearchOrder.objects.count(), 4)
+
+    def test_invalid_search_result_stops_the_action(self):
+        for result in (None, User.objects.all()):
+            with patch.object(RankedOrders, "get_search_results", return_value=result):
+                with self.assertRaisesRegex(TypeError, "get_search_results"):
+                    self.client.post(
+                        "/ranked/action/delete/?_search=test",
+                        {"select_all": "1", "_confirm": "1"},
+                    )
+        self.assertEqual(SearchOrder.objects.count(), 4)
+        self.assertTrue(User.objects.filter(pk=self.admin.pk).exists())
+
+    def test_standalone_search_and_empty_term(self):
+        response = self.client.get("/standalone/?_search=blue+sky")
+        self.assertContains(response, "<material-search-app-bar")
+        self.assertCountEqual(
+            response.context["object_list"], [self.match, self.other, self.inactive]
+        )
+        with patch.object(RankedOrders, "get_search_results") as search:
+            response = self.client.get("/ranked/?_search=")
+            self.assertContains(response, "<material-search-app-bar")
+            search.assert_not_called()

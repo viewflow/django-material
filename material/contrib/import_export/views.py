@@ -73,8 +73,7 @@ class ExportView(BaseBulkActionView):
         formats = self.viewset.get_export_formats()
         file_format = formats[int(form.cleaned_data["file_format"] or "0")]()
 
-        queryset = self.get_queryset()
-        export_data = self.get_export_data(file_format, queryset)
+        export_data = self.get_export_data(file_format, self.object_list)
         content_type = file_format.get_content_type()
         response = HttpResponse(export_data, content_type=content_type, status=201)
         response["Content-Disposition"] = 'attachment; filename="%s"' % (
