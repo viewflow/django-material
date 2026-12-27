@@ -1,0 +1,24 @@
+{% extends "material/views/form.html" %}
+{% load i18n material %}
+
+{% block form-header-title %}{{ view.title }}{% endblock %}
+{% block form-header-menu %}{% endblock %}
+{% block detail-cell-span %}mf-confirm{% endblock %}
+
+{% block form-fields %}
+  {% if view.problem %}
+    <p role="alert">{{ view.problem }}</p>
+  {% else %}
+    {% with first=object_list.0 count=object_list|length %}
+      {% if count > 1 %}<p>Move {{ count }} meetings together. Set the new start time for the first meeting to keep the intervals between them.</p>{% endif %}
+      <p><strong>{{ first.meeting }}</strong>{% if first.starts_at %} · {{ first.starts_at }}{% endif %}</p>
+    {% endwith %}
+    {% render form %}
+    {% render view.schedule %}
+  {% endif %}
+{% endblock %}
+
+{% block form-actions-list %}
+  {% if not view.problem %}<material-button name="_confirm" value="1">Reschedule</material-button>{% endif %}
+  <material-button variant="text" data-list-link href="{% reverse viewset 'list' %}">{% trans 'Cancel' %}</material-button>
+{% endblock %}

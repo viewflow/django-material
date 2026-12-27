@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from demo.forms.forms import AgendaForm
 from demo.forms.models import Agenda
+from demo.forms.viewset import AgendaViewset
 
 
 @override_settings(
@@ -15,6 +16,8 @@ from demo.forms.models import Agenda
     INSTALLED_APPS=["demo.branding", *settings.INSTALLED_APPS],
 )
 class AgendaTests(TestCase):
+    bulk_url = "/forms/agenda/action/reschedule/"
+
     def setUp(self):
         self.client.force_login(User.objects.create_superuser("editor"))
         self.agenda = Agenda.objects.create(meeting="Weekly planning")
@@ -96,6 +99,93 @@ class AgendaTests(TestCase):
             [row.instance for row in form.formsets["topics"]],
             [self.second, self.first],
         )
+
+    def test_reschedule_checked_meetings_preserves_intervals_and_saved_edits(self):
+        start = timezone.localtime().replace(hour=10, minute=0, second=0, microsecond=0)
+        gap = timedelta(minutes=90)
+        self.agenda.starts_at = start + gap
+        self.agenda.save()
+        self.other.starts_at = start
+        self.other.save()
+        skipped = Agenda.objects.create(meeting="Lunch", starts_at=start)
+        data = {"pk": [self.agenda.pk, self.other.pk]}
+        preview = self.client.post(self.bulk_url, data)
+        self.assertContains(preview, "Move 2 meetings")
+        self.assertContains(preview, "<strong>Retrospective</strong>")
+        self.assertContains(preview, 'name="pk"', count=2)
+        data.update(_confirm="1", new_start="not a date")
+        invalid = self.client.post(self.bulk_url, data)
+        self.assertContains(invalid, "Enter a valid date/time.")
+        self.assertContains(invalid, 'name="pk"', count=2)
+        data.update(new_start="9999-12-31T23:30Z")
+        self.assertContains(
+            self.client.post(self.bulk_url, data), "Choose an earlier start time"
+        )
+        self.agenda.refresh_from_db()
+        self.assertEqual(self.agenda.starts_at, start + gap)
+
+        new_start = start + timedelta(hours=2)
+        data.update(new_start=new_start.isoformat(), meeting="Pending edits")
+        self.assertRedirects(self.client.post(self.bulk_url, data), "/forms/agenda/")
+        self.agenda.refresh_from_db()
+        self.other.refresh_from_db()
+        skipped.refresh_from_db()
+        self.assertEqual(self.other.starts_at, new_start)
+        self.assertEqual(self.agenda.starts_at, new_start + gap)
+        self.assertEqual(skipped.starts_at, start)
+        self.assert_unchanged()
+
+    def test_reschedule_all_uses_the_filter_and_returns_to_it(self):
+        start = timezone.now() + timedelta(days=2)
+        Agenda.objects.all().update(starts_at=start)
+        past = start - timedelta(days=4)
+        Agenda.objects.filter(pk=self.other.pk).update(starts_at=past)
+        url = self.bulk_url + "?upcoming=on"
+        data = {"select_all": "1"}
+        preview = self.client.post(url, data)
+        self.assertContains(preview, 'name="select_all" value="1"')
+        self.assertNotContains(preview, "Retrospective")
+        new_start = start + timedelta(hours=1)
+        data.update(
+            _confirm="1", new_start=new_start.isoformat(), _list_query="upcoming=on"
+        )
+        self.assertRedirects(self.client.post(url, data), "/forms/agenda/?upcoming=on")
+        self.other.refresh_from_db()
+        self.assertEqual(self.other.starts_at, past)
+        self.assertFalse(
+            Agenda.objects.exclude(pk=self.other.pk)
+            .exclude(starts_at=new_start)
+            .exists()
+        )
+
+    def test_cannot_move_a_group_without_start_times_or_an_empty_selection(self):
+        data = {"_confirm": "1", "new_start": "2027-04-07T11:30"}
+        for selection in ({}, {"pk": "bad"}, {"pk": self.other.pk, "select_all": "1"}):
+            response = self.client.post(self.bulk_url, {**selection, **data})
+            self.assertEqual(response.status_code, 403)
+        response = self.client.post(
+            self.bulk_url, {**data, "pk": [self.agenda.pk, self.other.pk]}
+        )
+        self.assertContains(response, "Set a start time for each meeting")
+        self.assertNotContains(response, 'name="_confirm"')
+        self.agenda.refresh_from_db()
+        self.assertIsNone(self.agenda.starts_at)
+
+    def test_lost_permission_blocks_the_whole_selection_and_the_single_action(self):
+        start = timezone.now()
+        Agenda.objects.all().update(starts_at=start)
+        data = {"pk": [self.agenda.pk, self.other.pk]}
+        self.assertContains(self.client.post(self.bulk_url, data), "Move 2 meetings")
+        with patch.object(
+            AgendaViewset,
+            "can_reschedule",
+            lambda viewset, user, obj=None: obj != self.other,
+        ):
+            self.assertEqual(self.client.post(self.bulk_url, data).status_code, 403)
+            data.update(_confirm="1", new_start="2027-04-07T11:30")
+            for url in (self.bulk_url, f"/forms/agenda/{self.other.pk}/reschedule/"):
+                self.assertEqual(self.client.post(url, data).status_code, 403)
+            self.assertFalse(Agenda.objects.exclude(starts_at=start).exists())
 
     def test_save_edits_additions_and_deletions_together(self):
         response = self.client.post(self.url, self.mixed_changes(), follow=True)

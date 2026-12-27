@@ -1,13 +1,17 @@
 import json
 
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.core.files.uploadedfile import UploadedFile
 from django.core.serializers.json import DjangoJSONEncoder
+from django.db import transaction
 from django.db.models import Model
 from django.forms import CheckboxInput, PasswordInput
 from django.forms.formsets import DELETION_FIELD_NAME, ORDERING_FIELD_NAME
 from django.shortcuts import render
 from django.urls import path
 from django.utils import formats, timezone
+from django.utils.functional import cached_property
 from django.views import generic
 from django_filters import BooleanFilter, FilterSet
 from formtools.wizard.views import SessionWizardView
@@ -16,7 +20,7 @@ from demo.crud.atlas.models import City
 from material.forms import FormAjaxCompleteMixin, FormDependentSelectMixin
 from material.urls import Application, ModelViewset, menu_path
 from material.utils import Icon
-from material.views import Action, BaseObjectActionView
+from material.views import Action, BaseBulkActionView, BaseObjectActionView
 
 from . import forms
 from .models import Agenda
@@ -112,15 +116,77 @@ class RescheduleMeeting(BaseObjectActionView):
     form_class = forms.RescheduleForm
     summary_fields = ("starts_at",)
 
+    def has_action_permission(self, request, obj):
+        return self.viewset.can_reschedule(request.user, obj)
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), "meetings": [self.object]}
+
     def form_valid(self, form):
-        self.object.starts_at = form.cleaned_data["new_start"]
-        self.object.save(update_fields=["starts_at"])
+        form.save()
         return super().form_valid(form)
 
     def message_user(self):
         start = timezone.localtime(self.object.starts_at)
         when = formats.date_format(start, "DATETIME_FORMAT")
         super().message_user(f"Meeting rescheduled for {when}")
+
+
+class RescheduleMeetings(BaseBulkActionView):
+    """Confirm the same move for checked meetings or all filtered results."""
+
+    title = "Reschedule meetings"
+    template_name = "forms/reschedule.html"
+    problem = None
+
+    @transaction.atomic
+    def post(self, request, *args, **kwargs):
+        if not self.viewset.can_reschedule(request.user):
+            raise PermissionDenied
+        return super().post(request, *args, **kwargs)
+
+    def get_queryset(self):
+        # Never interpret an empty or malformed selection as all meetings.
+        if not self.form.is_valid():
+            raise PermissionDenied
+        selected = self.form.cleaned_data["pk"]
+        all_results = self.request.POST.get("select_all", "")
+        if all_results not in ("", "1") or bool(selected) == bool(all_results):
+            raise PermissionDenied
+
+        meetings = (
+            super().get_queryset().prefetch_related(None).order_by("starts_at", "pk")
+        )
+        if "_confirm" in self.request.POST:
+            meetings = meetings.select_for_update()
+        if selected and len(meetings) != len(selected):
+            raise PermissionDenied
+        for meeting in meetings:
+            if not self.viewset.can_reschedule(self.request.user, meeting):
+                raise PermissionDenied
+        if not meetings:
+            self.problem = "No meetings match the current filters."
+        elif len(meetings) > 1 and any(m.starts_at is None for m in meetings):
+            self.problem = (
+                "Set a start time for each meeting before moving them together."
+            )
+        return meetings
+
+    @cached_property
+    def schedule(self):
+        # The first POST contains only the selection. Ask for the time separately.
+        data = self.request.POST if "_confirm" in self.request.POST else None
+        return forms.RescheduleForm(data, meetings=self.object_list)
+
+    def form_valid(self, form):
+        if self.problem or not self.schedule.is_valid():
+            return self.form_invalid(form)
+        self.schedule.save()
+        count = len(self.object_list)
+        messages.success(
+            self.request, f"Rescheduled {count} meeting{'s' if count != 1 else ''}."
+        )
+        return super().form_valid(form)
 
 
 def upcoming_meetings(queryset):
@@ -152,12 +218,34 @@ class AgendaViewset(ModelViewset):
         return upcoming_meetings(self.queryset).count()
 
     @property
+    def bulk_reschedule_path(self):
+        kwargs = self.filter_kwargs(RescheduleMeetings, **self.get_list_view_kwargs())
+        return path(
+            "action/reschedule/",
+            RescheduleMeetings.as_view(**kwargs),
+            name="bulk_reschedule",
+        )
+
+    @property
     def reschedule_path(self):
         view = RescheduleMeeting.as_view(**self.filter_kwargs(RescheduleMeeting))
         return path("<material_pk:pk>/reschedule/", view, name="reschedule")
 
+    def can_reschedule(self, user, obj=None):
+        return self.has_view_permission(user, obj) and self.has_change_permission(
+            user, obj
+        )
+
+    def get_list_bulk_actions(self, request, *actions):
+        if self.can_reschedule(request.user):
+            action = Action(
+                "Reschedule", viewname="bulk_reschedule", icon=Icon("event_repeat")
+            )
+            actions = (action, *actions)
+        return super().get_list_bulk_actions(request, *actions)
+
     def get_update_page_actions(self, request, obj, *actions):
-        if self.has_change_permission(request.user, obj):
+        if self.can_reschedule(request.user, obj):
             kwargs = self.get_route_kwargs(request.resolver_match, pk=obj.pk)
             action = Action(
                 RescheduleMeeting.title,

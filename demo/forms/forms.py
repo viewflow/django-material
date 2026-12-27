@@ -453,6 +453,32 @@ class RescheduleForm(Form):
         label="New start time", widget=forms.DateTimeInput(format="%Y-%m-%d %H:%M")
     )
 
+    def __init__(self, *args, meetings, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.meetings = meetings
+
+    def clean_new_start(self):
+        new_start = self.cleaned_data["new_start"]
+        self.starts = [new_start]
+        if len(self.meetings) > 1:
+            shift = new_start - self.meetings[0].starts_at
+            try:
+                self.starts = [meeting.starts_at + shift for meeting in self.meetings]
+            except OverflowError:
+                raise forms.ValidationError(
+                    "Choose an earlier start time for the group."
+                )
+        return new_start
+
+    def save(self):
+        """Move the first meeting and keep the gaps between scheduled meetings."""
+        for meeting, start in zip(self.meetings, self.starts):
+            meeting.starts_at = start
+        if len(self.meetings) == 1:
+            self.meetings[0].save(update_fields=["starts_at"])
+        else:
+            Agenda.objects.bulk_update(self.meetings, ["starts_at"])
+
 
 class AgendaForm(ModelForm):
     topics = InlineFormSetField(
@@ -469,6 +495,13 @@ class AgendaForm(ModelForm):
         ),
         FormSet("topics"),
     )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not self.instance._state.adding:
+            self.fields["starts_at"].help_text = (
+                "Opening “Reschedule meeting” discards unsaved edits."
+            )
 
     class Meta:
         model = Agenda

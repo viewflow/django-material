@@ -1,7 +1,7 @@
 """Run with Chrome and uv run --with playwright manage.py test --settings=tests.settings tests.test_browser."""
 
 import json
-from datetime import date
+from datetime import date, timedelta
 from unittest import skipUnless
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
@@ -15,6 +15,7 @@ from django.core.validators import MaxLengthValidator, MinValueValidator
 from django.shortcuts import render
 from django.test import override_settings
 from django.urls import path
+from django.utils import timezone
 from django.utils.html import format_html
 from django.views.generic import UpdateView
 
@@ -28,6 +29,7 @@ from demo.forms.forms import (
     SignupForm,
     WidgetsForm,
 )
+from demo.forms.models import Agenda
 from material.forms import (
     FormSet,
     FormSetField,
@@ -940,8 +942,10 @@ class AgendaFormTests(BrowserTestCase):
         main.get_by_role("textbox", name="Meeting").fill("Spring review")
         main.get_by_role("button", name="Save", exact=True).click()
         main.get_by_role("link", name="Spring review").click()
+        main.get_by_role("textbox", name="Meeting").fill("Unsaved name")
         main.get_by_role("button", name="Actions", exact=True).click()
         main.get_by_role("menuitem", name="Reschedule meeting").click()
+        expect(main.get_by_role("heading", name="Spring review")).to_be_visible()
         start = main.get_by_role("textbox", name="New start time")
         start.fill("2027-04-07 11:30")
         start.press("Tab")
@@ -1005,6 +1009,50 @@ class AgendaFormTests(BrowserTestCase):
         expect(main.get_by_role("textbox", name="Subject 2")).to_have_value("Set goals")
         expect(third).to_have_value("Confirm dates")
         expect(total).to_have_value("30")
+
+
+class AgendaSelectionTests(BrowserTestCase):
+    def setUp(self):
+        Agenda.objects.all().update(starts_at=None)
+        self.start = (timezone.localtime() + timedelta(days=1)).replace(
+            hour=10, minute=0, second=0, microsecond=0
+        )
+        Agenda.objects.create(meeting="Sound check", starts_at=self.start)
+        Agenda.objects.create(
+            meeting="Doors open", starts_at=self.start + timedelta(hours=1)
+        )
+        super().setUp()
+
+    def test_cancel_and_reschedule_all_upcoming_meetings(self):
+        listing = self.live_server_url + "/forms/agenda/?upcoming=on"
+        self.page.goto(listing)
+        main = self.page.locator("main")
+        select = main.get_by_role("checkbox", name="Sound check")
+        action = main.locator(".mf-bulk").get_by_role("button", name="Reschedule")
+        select.click()
+        action.click()
+        expect(main.locator("form strong")).to_have_text("Sound check")
+        main.get_by_role("link", name="Cancel", exact=True).click()
+        expect(self.page).to_have_url(listing)
+        row = main.get_by_role("row").filter(has_text="Sound check")
+        expect(row).to_contain_text("10 a.m.")
+
+        select.click()
+        main.locator('[data-select="all"]').click()
+        action.click()
+        expect(main.locator("form")).to_contain_text("Move 2 meetings")
+        new_start = main.get_by_role("textbox", name="New start time")
+        new_start.fill(self.start.strftime("%Y-%m-%d 11:30"))
+        new_start.press("Tab")
+        main.get_by_role("button", name="Reschedule", exact=True).click()
+        expect(self.page).to_have_url(listing)
+        expect(self.page.locator("material-snackbar")).to_have_js_property(
+            "message", "Rescheduled 2 meetings."
+        )
+        expect(row).to_contain_text("11:30 a.m.")
+        expect(main.get_by_role("row").filter(has_text="Doors open")).to_contain_text(
+            "12:30 p.m."
+        )
 
 
 class CardForm(ModelFormsetFieldForm):
