@@ -5,7 +5,8 @@
 # LICENSE_EXCEPTION and the Commercial license defined in file 'COMM_LICENSE',
 # which is part of this source code package.
 
-from django.urls import path
+from django.contrib.admin.utils import quote, unquote
+from django.urls import path, register_converter
 from django.utils.translation import gettext_lazy as _
 
 from material.urls import AppMenuMixin, Viewset, ViewsetMeta
@@ -19,6 +20,33 @@ from material.views import (
     ListModelView,
     UpdateModelView,
 )
+
+from .base import current_viewset_reverse
+
+
+class _ModelPKConverter:
+    """Keep the primary key in one path segment, even when it contains a slash."""
+
+    regex = "[^/]+"
+
+    def to_url(self, value):
+        value = str(value)
+        # Browsers normalize dot segments and action/delete/ is the bulk action.
+        if (
+            value in (".", "..", "action")
+            or value.startswith("~")
+            or "/" in value
+            or "\\" in value
+        ):
+            return "~" + quote(value)
+        return value
+
+    def to_python(self, value):
+        # Only marked segments use admin quoting. SKU_2F144 is a literal key.
+        return unquote(value[1:]) if value.startswith("~") else value
+
+
+register_converter(_ModelPKConverter, "material_pk")
 
 
 class BaseModelViewset(Viewset):
@@ -142,7 +170,7 @@ class CreateViewMixin(metaclass=ViewsetMeta):
         if self.has_add_permission(request.user):
             add_action = Action(
                 name=_("Add new"),
-                url=self.reverse("add"),
+                url=current_viewset_reverse(request, self, "add"),
                 icon=Icon("add"),
                 fab=True,
             )
@@ -199,7 +227,7 @@ class UpdateViewMixin(metaclass=ViewsetMeta):
 
     @property
     def update_path(self):
-        return path("<path:pk>/change/", self.update_view, name="change")
+        return path("<material_pk:pk>/change/", self.update_view, name="change")
 
     def get_update_page_actions(self, request, obj, *actions):
         if self.update_page_actions is not DEFAULT:
@@ -218,10 +246,10 @@ class ModelViewset(
 
     def get_object_url(self, request, obj):
         if self.has_change_permission(request.user, obj):
-            return self.reverse("change", args=[obj.pk])
+            return current_viewset_reverse(request, self, "change", args=[obj.pk])
 
     def get_success_url(self, request, obj=None):
-        return self.reverse("index")
+        return current_viewset_reverse(request, self, "index")
 
 
 class DeleteViewMixin(metaclass=ViewsetMeta):
@@ -261,7 +289,7 @@ class DeleteViewMixin(metaclass=ViewsetMeta):
         if self.has_delete_permission(request.user):
             bulk_delete_action = Action(
                 name=_("Delete"),
-                url=self.reverse("bulk_delete"),
+                url=current_viewset_reverse(request, self, "bulk_delete"),
                 icon=Icon("delete"),
             )
             actions = (bulk_delete_action, *actions)
@@ -285,14 +313,14 @@ class DeleteViewMixin(metaclass=ViewsetMeta):
 
     @property
     def delete_path(self):
-        return path("<path:pk>/delete/", self.delete_view, name="delete")
+        return path("<material_pk:pk>/delete/", self.delete_view, name="delete")
 
     def get_update_page_actions(self, request, obj, *actions):
         if self.has_delete_permission(request.user):
             actions = (
                 Action(
                     name=_("Delete"),
-                    url=self.reverse("delete", args=[obj.pk]),
+                    url=current_viewset_reverse(request, self, "delete", args=[obj.pk]),
                     icon=Icon("delete"),
                 ),
                 *actions,
@@ -303,12 +331,12 @@ class DeleteViewMixin(metaclass=ViewsetMeta):
 class DetailViewMixin(metaclass=ViewsetMeta):
     def get_object_url(self, request, obj):
         if self.has_view_permission(request.user, obj):
-            return self.reverse("detail", args=[obj.pk])
+            return current_viewset_reverse(request, self, "detail", args=[obj.pk])
 
     def get_success_url(self, request, obj=None):
         if obj is not None and obj.pk is not None:
-            return self.reverse("detail", args=[obj.pk])
-        return self.reverse("index")
+            return current_viewset_reverse(request, self, "detail", args=[obj.pk])
+        return current_viewset_reverse(request, self, "index")
 
     """
     Detail
@@ -344,7 +372,7 @@ class DetailViewMixin(metaclass=ViewsetMeta):
 
     @property
     def detail_path(self):
-        return path("<path:pk>/detail/", self.detail_view, name="detail")
+        return path("<material_pk:pk>/detail/", self.detail_view, name="detail")
 
     def get_detail_page_actions(self, request, obj, *actions):
         if hasattr(self, "has_delete_permission") and self.has_delete_permission(
@@ -354,7 +382,7 @@ class DetailViewMixin(metaclass=ViewsetMeta):
             actions = (
                 Action(
                     name=_("Delete"),
-                    url=self.reverse("delete", args=[obj.pk]),
+                    url=current_viewset_reverse(request, self, "delete", args=[obj.pk]),
                     icon=Icon("delete"),
                 ),
                 *actions,

@@ -6,7 +6,6 @@
 # which is part of this source code package.
 
 from django.contrib import messages
-from django.contrib.admin.utils import unquote
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import router
@@ -47,7 +46,6 @@ class DeleteModelView(generic.DeleteView):
     def get_object(self):
         pk = self.kwargs.get(self.pk_url_kwarg)
         if pk is not None:
-            pk = unquote(pk)
             try:
                 self.kwargs[self.pk_url_kwarg] = self.model._meta.pk.to_python(pk)
             except (ValidationError, ValueError):

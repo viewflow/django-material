@@ -5,8 +5,6 @@
 # LICENSE_EXCEPTION and the Commercial license defined in file 'COMM_LICENSE',
 # which is part of this source code package.
 
-from urllib.parse import quote as urlquote
-
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -48,7 +46,7 @@ class CreateModelView(_ModelFormViewMixin, generic.CreateView):
         url = self.get_object_url(self.object)
         link = ""
         if url:
-            link = format_html('<a href="{}">{}</a>', urlquote(url), _("View"))
+            link = format_html('<a href="{}">{}</a>', url, _("View"))
 
         message = format_html(
             _("The {obj} was added successfully. {link}"),

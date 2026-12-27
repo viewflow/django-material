@@ -7,7 +7,6 @@
 
 from urllib.parse import urlencode
 
-from django.contrib.admin.utils import unquote
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import Http404, QueryDict
@@ -46,6 +45,8 @@ class DetailModelView(FormLayoutMixin, generic.DetailView):
         field, url and count. A list has to have a filter by the field. The name
         of the field is only for a model that refers to the object twice.
         """
+        from material.urls import current_viewset_reverse
+
         site = getattr(self.request.resolver_match, "site", None)
         relations = self.object._meta.related_objects if site else ()
         models = [relation.related_model for relation in relations]
@@ -60,7 +61,7 @@ class DetailModelView(FormLayoutMixin, generic.DetailView):
             value = getattr(self.object, field.target_field.attname)
             query = urlencode({field.name: value})
             try:
-                url = f"{viewset.reverse('index')}?{query}"
+                url = current_viewset_reverse(self.request, viewset, "index")
             except NoReverseMatch:  # the address of the list has a parameter
                 continue
             view = viewset.list_view_class(
@@ -72,7 +73,7 @@ class DetailModelView(FormLayoutMixin, generic.DetailView):
             if filterset and filterset.form.cleaned_data.get(field.name):
                 name = field.verbose_name if models.count(model) > 1 else ""
                 if count := objects.count():
-                    result.append((viewset, name, url, count))
+                    result.append((viewset, name, f"{url}?{query}", count))
         return result
 
     def get_page_actions(self, *actions):
@@ -107,7 +108,6 @@ class DetailModelView(FormLayoutMixin, generic.DetailView):
     def get_object(self):
         pk = self.kwargs.get(self.pk_url_kwarg)
         if pk is not None:
-            pk = unquote(pk)
             try:
                 self.kwargs[self.pk_url_kwarg] = self.model._meta.pk.to_python(pk)
             except (ValidationError, ValueError):

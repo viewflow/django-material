@@ -65,6 +65,27 @@ def route(prefix, viewset: "BaseViewset") -> Route:
     return Route(prefix, viewset)
 
 
+def current_viewset_reverse(request, viewset, view_name, args=None, kwargs=None):
+    """Reverse a viewset URL with the parameters of its enclosing routes."""
+    match = getattr(request, "resolver_match", None)
+    current_app = getattr(request, "current_app", None)
+    if current_app is None:
+        current_app = getattr(match, "namespace", None)
+
+    params = getattr(match, "kwargs", {})
+    current = viewset
+    while current is not None:
+        if current.extra_kwargs:
+            prefix = {key: params[key] for key in current.extra_kwargs if key in params}
+            if args:
+                args = [*prefix.values(), *args]
+            else:
+                kwargs = {**prefix, **(kwargs or {})}
+        current = current.parent
+
+    return viewset.reverse(view_name, args=args, kwargs=kwargs, current_app=current_app)
+
+
 class BaseViewset:
     """
     Base class for defining a class-based Django routing configuration.
