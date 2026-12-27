@@ -224,7 +224,7 @@ class Test(TestCase):
         self.assertEqual(data["file"], "example.txt")
         self.assertNotIn("password", data)
 
-    def test_wizard_result_includes_both_steps_and_only_retained_rows(self):
+    def test_wizard_result_separates_deleted_items_and_skips_blank_rows(self):
         url = "/forms/wizard/"
         self.client.get(url)
         self.client.post(
@@ -264,6 +264,7 @@ class Test(TestCase):
             result["order"]["items"],
             [{"product": "Notebook", "price": "2.50", "quantity": 2}],
         )
+        self.assertEqual(result["order"]["deleted_items"], [{"product": "Pen"}])
 
     def test_country_search_by_name_or_domain(self):
         for term in ("Denmark", ".dk"):

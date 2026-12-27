@@ -16,7 +16,7 @@ from .models import Agenda
 
 
 def form_data(form):
-    """Collect the cleaned fields, including nested forms and retained rows."""
+    """Collect cleaned fields and show rows marked for deletion separately."""
     data = {
         name: value.name if isinstance(value, UploadedFile) else value
         for name, value in form.cleaned_data.items()
@@ -32,6 +32,8 @@ def form_data(form):
             for row in rows
             if row.cleaned_data and not row.cleaned_data.get(DELETION_FIELD_NAME)
         ]
+        if deleted := formset.deleted_forms:
+            data[f"deleted_{name}"] = [form_data(row) for row in deleted]
     return data
 
 

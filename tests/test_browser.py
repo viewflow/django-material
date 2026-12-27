@@ -292,6 +292,10 @@ class OrderFormTests(BrowserTestCase):
         self.assertEqual(len(data["items"]), 4)
         self.assertEqual(data["items"][0]["product"], "Stage riser")
         self.assertEqual(data["items"][0]["quantity"], 2)
+        self.assertEqual(
+            data["deleted_items"],
+            [{"product": "Folding table, 180 cm", "price": "8.00", "quantity": 6}],
+        )
 
     def test_tabular_fields_fit_on_small_screens(self):
         table = self.page.get_by_role("table", name="Items")
@@ -460,6 +464,7 @@ class SignupFormTests(BrowserTestCase):
             [row["email"] for row in result["emails"]],
             ["work@example.org", "sam@example.org"],
         )
+        self.assertNotIn("deleted_emails", result)
 
     def test_escape_cancels_a_drag(self):
         self.page.goto(self.live_server_url + "/forms/signup/")
