@@ -3,7 +3,8 @@ import weakref
 from unittest import mock
 
 from django.contrib.auth.models import User
-from django.test import TestCase, override_settings
+from django.db.models import F
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import path
 from material.views import ListModelView
 from material.views.list import BaseListModelView
@@ -126,6 +127,93 @@ class Test(TestCase):  # noqa: D101
         gc.collect()
         alive = sum(1 for r in refs if r() is not None)
         self.assertEqual(alive, 0)
+
+
+class PaginationTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        for username, first, last in [
+            ("a", "A", "X"),
+            ("b", "B", "Y"),
+            ("c", "A", "X"),
+            ("d", "A", "X"),
+            ("e", "A", "Y"),
+            ("f", "B", "X"),
+        ]:
+            User.objects.create(username=username, first_name=first, last_name=last)
+
+    def page(self, number=1, orderby=None, view_class=ListModelView, **kwargs):
+        params = {"page": number}
+        if orderby is not None:
+            params["_orderby"] = orderby
+        kwargs.setdefault("columns", ("first_name", "last_name"))
+        kwargs.setdefault("paginate_by", 3)
+        view = view_class(model=User, **kwargs)
+        view.setup(RequestFactory().get("/", params))
+        view.object_list = view.get_queryset()
+        return view.get_context_data()["object_list"]
+
+    def test_ties_across_pages(self):
+        for orderby, expected in [
+            (None, "fedcba"),
+            ("first_name", "edcafb"),
+            ("-first_name", "fbedca"),
+            ("first_name,-last_name", "edcabf"),
+        ]:
+            with self.subTest(orderby=orderby):
+                rows = [user.username for n in (1, 2) for user in self.page(n, orderby)]
+                self.assertEqual(rows, list(expected))
+
+    def test_model_ordering_and_explicitly_cleared_ordering(self):
+        with mock.patch.object(User._meta, "ordering", ["-last_name"]):
+            self.assertEqual(self.page().query.order_by, ("-last_name", "-pk"))
+            page = self.page(queryset=User.objects.order_by())
+            self.assertEqual(page.query.order_by, ("-pk",))
+
+    def test_view_and_queryset_ordering(self):
+        term = F("last_name").desc(nulls_last=True)
+        self.assertEqual(self.page(ordering=term).query.order_by, (term, "-pk"))
+        queryset = User.objects.order_by(term)
+        self.assertEqual(self.page(queryset=queryset).query.order_by, (term, "-pk"))
+        page = self.page(ordering="first_name", queryset=queryset)
+        self.assertEqual(page.query.order_by, ("first_name", term, "-pk"))
+        self.assertEqual(queryset.query.order_by, (term,))
+
+    def test_sliced_and_distinct_values_queries_keep_their_own_order(self):
+        users = User.objects.order_by("first_name")
+        page = self.page(queryset=users[:2])
+        self.assertEqual(page.query.order_by, ("first_name",))
+        self.assertEqual(len(page), 2)
+        names = users.values_list("first_name", flat=True).distinct()
+        self.assertEqual(list(self.page(queryset=names)), ["A", "B"])
+
+    def test_total_ordering_is_unchanged(self):
+        for ordering in [("-username",), ("last_name", F("pk").asc())]:
+            with self.subTest(ordering=ordering):
+                self.assertEqual(self.page(ordering=ordering).query.order_by, ordering)
+
+    def test_unpaginated_ordering_is_unchanged(self):
+        rows = self.page(ordering="first_name", paginate_by=None)
+        self.assertEqual(rows.query.order_by, ("first_name",))
+
+    def test_reversing_a_column_preserves_the_original_expression(self):
+        class NameView(ListModelView):
+            def name(self, obj):
+                return obj.first_name
+
+            name.orderby_column = F("first_name").desc(nulls_last=True)
+
+        for param, expected in [("name", "fbe"), ("-name", "edc")]:
+            with self.subTest(param=param):
+                page = self.page(orderby=param, view_class=NameView, columns=("name",))
+                self.assertEqual([user.username for user in page], list(expected))
+                term, tie_breaker = page.query.order_by
+                self.assertEqual(tie_breaker, "-pk")
+                self.assertTrue(
+                    term.nulls_first if param == "-name" else term.nulls_last
+                )
+        self.assertTrue(NameView.name.orderby_column.descending)
+        self.assertTrue(NameView.name.orderby_column.nulls_last)
 
 
 class UserListView(ListModelView):

@@ -215,6 +215,28 @@ class ObjectAttrColumn(DataSourceColumn):
         return attr
 
 
+def _order_for_pagination(queryset):
+    """Complete the effective ordering of a model queryset with -pk if needed."""
+    if not isinstance(queryset, models.QuerySet):
+        return queryset
+    query = queryset.query
+    if (
+        query.is_sliced
+        or query.has_select_fields
+        or query.combinator
+        or query.distinct_fields
+        or query.extra_order_by
+        or queryset.totally_ordered
+    ):
+        return queryset
+
+    # An empty order_by() explicitly clears Meta.ordering.
+    ordering = query.order_by
+    if not ordering and queryset.ordered:
+        ordering = queryset.model._meta.ordering
+    return queryset.order_by(*ordering, "-pk")
+
+
 class OrderableListViewMixin(object):
     ordering = None
     ordering_kwarg = "_orderby"
@@ -233,13 +255,12 @@ class OrderableListViewMixin(object):
                     column_ordering = column_def.orderby()
                     if column_ordering is None:
                         continue
-                    if hasattr(column_ordering, "resolve_expression"):
-                        # a query expression -- F(), Cast(),
-                        # KeyTextTransform(), a prebuilt OrderBy(), ... --
-                        # e.g. to sort by a JSONField key or any other
-                        # virtual column. A plain expression carries no
-                        # direction, so apply the requested one; an OrderBy
-                        # (no .asc/.desc) is used as declared.
+                    if isinstance(column_ordering, models.OrderBy):
+                        # reverse_ordering() mutates the shared column expression.
+                        if prefix == "-":
+                            column_ordering = column_ordering.copy().reverse_ordering()
+                        ordering.append(column_ordering)
+                    elif hasattr(column_ordering, "resolve_expression"):
                         if hasattr(column_ordering, "asc"):
                             ordering.append(
                                 column_ordering.desc()
@@ -256,14 +277,26 @@ class OrderableListViewMixin(object):
             # default view ordering
             if isinstance(self.ordering, (list, tuple)):
                 ordering.extend(self.ordering)
-            elif isinstance(self.ordering, str):
+            elif isinstance(self.ordering, str) or hasattr(
+                self.ordering, "resolve_expression"
+            ):
                 ordering.append(self.ordering)
 
-            # default queryset order
-            if self.queryset is not None:
+            # Without a view ordering the queryset already has its own order.
+            if ordering and isinstance(self.queryset, models.QuerySet):
                 ordering.extend(self.queryset.query.order_by)
 
         return ordering
+
+    def paginate_queryset(self, queryset, page_size):
+        """Break ties on the final queryset, after filtering and custom ordering.
+
+        Keep expressions and directions as declared. Append -pk unless Django
+        recognizes a total order. Random ordering remains random. Sliced and
+        combined queries, projections, distinct(*fields) and extra(order_by=...)
+        must provide their own stable ordering.
+        """
+        return super().paginate_queryset(_order_for_pagination(queryset), page_size)
 
     @cached_property
     def columns_order(self):
@@ -294,7 +327,7 @@ class OrderableListViewMixin(object):
                 raw_ordering.extend(self.ordering)
             elif isinstance(self.ordering, str):
                 raw_ordering.append(self.ordering)
-            if self.queryset is not None:
+            if isinstance(self.queryset, models.QuerySet):
                 raw_ordering.extend(self.queryset.query.order_by)
 
             for param in raw_ordering:
