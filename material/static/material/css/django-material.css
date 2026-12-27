@@ -513,6 +513,7 @@ a.mf-skip:focus {
 material-transfer::part(label) {
   box-sizing: border-box;
   inline-size: 100%;
+  margin-block-end: 1rem;
   padding: 0.5rem 0.75rem;
   background: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
 }
@@ -525,12 +526,11 @@ material-transfer::part(label) {
   letter-spacing: var(--md-sys-typescale-title-medium-tracking);
 }
 
-.mf-fieldset > legend,
-material-transfer::part(label) { margin-block-end: 1rem; }
 .mf-fieldset > material-button { justify-self: start; }
 
 details.mf-fieldset { display: block; }
 .mf-fieldset > summary {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -540,6 +540,22 @@ details.mf-fieldset { display: block; }
 }
 .mf-fieldset > summary::-webkit-details-marker { display: none; }
 .mf-fieldset > summary:hover { background: color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent); }
+.mf-fieldset > summary::before {
+  content: "more_horiz" / "";
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: 3rem;
+  block-size: 1rem;
+  border-radius: 0 0 1rem 1rem;
+  background: inherit;
+  color: var(--md-sys-color-primary);
+  font: 400 1.5rem/0.75rem "Material Symbols Outlined";
+  text-align: center;
+  transform-origin: top;
+}
+.mf-fieldset[open] > summary::before { scale: 0; opacity: 0; }
 .mf-fieldset > summary::after {
   content: "expand_more" / "";
   font: 400 1.5rem/1 "Material Symbols Outlined";
@@ -547,9 +563,9 @@ details.mf-fieldset { display: block; }
 }
 .mf-fieldset[open] > summary::after { rotate: 180deg; }
 .mf-fieldset > summary + .mf-column { min-block-size: 0; }
-.mf-fieldset > summary + .mf-column > :first-child { margin-block-start: 1rem; }
 
 @media screen and (prefers-reduced-motion: no-preference) {
+  .mf-fieldset > summary::before { transition: scale var(--md-motion-effects), opacity var(--md-motion-effects); }
   details.mf-fieldset::details-content {
     display: grid;
     grid-template-rows: 0fr;
@@ -559,6 +575,7 @@ details.mf-fieldset { display: block; }
   }
   details.mf-fieldset[open]::details-content { grid-template-rows: 1fr; }
   details.mf-fieldset[data-reveal]::details-content,
+  .mf-fieldset[data-reveal] > summary::before,
   .mf-fieldset[data-reveal] > summary::after { transition: none; }
 }
 
@@ -1133,6 +1150,7 @@ material-card > .mf-formset-row:has(> [data-order])::before { padding-inline-sta
   details.mf-fieldset::details-content { content-visibility: visible; }
   .mf-fieldset > :is(legend, summary),
   material-transfer::part(label) { background: none; padding: 0; min-block-size: 0; }
+  .mf-fieldset > summary::before,
   .mf-fieldset > summary::after { display: none; }
 
   :is(.mf-form [name], .mf-value, tr) { break-inside: avoid; }
