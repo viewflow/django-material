@@ -136,12 +136,15 @@
 
   const start = () => {
     document.querySelectorAll('[data-formset]').forEach(updateFormset);
-    document.querySelectorAll('#messages > p').forEach((message) => {
+    const messages = document.querySelectorAll('#messages > p');
+    messages.forEach((message, index) => {
       const link = message.querySelector('a');
       link?.remove();
       const elsewhere = link && link.pathname !== location.pathname;
       (/error|warning/.test(message.dataset.level) ? warn : notify)({
         message: message.textContent.trim(),
+        // An action keeps the snackbar open. Let people dismiss it or skip ahead on touch screens.
+        ...((elsewhere || index + 1 < messages.length) && {closable: true}),
         ...(elsewhere && {actionLabel: link.textContent, onAction: () => follow(link.href)}),
       });
       message.remove();

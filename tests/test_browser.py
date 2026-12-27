@@ -8,11 +8,14 @@ from urllib.parse import parse_qs, urlsplit
 
 from django import forms
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth.models import User
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.core.validators import MaxLengthValidator, MinValueValidator
+from django.shortcuts import render
 from django.test import override_settings
 from django.urls import path
+from django.utils.html import format_html
 from django.views.generic import UpdateView
 
 from demo import settings as demo_settings
@@ -858,7 +861,17 @@ class CardForm(ModelFormsetFieldForm):
     layout = Layout("name", FormSet("children", card_desktop=6))
 
 
+def show_messages(request):
+    messages.info(request, "Imported 18 rows.")
+    messages.success(
+        request, format_html('Report ready. <a href="{}">View</a>', "/report/")
+    )
+    messages.warning(request, "Two rows were skipped.")
+    return render(request, "material/base_page.html")
+
+
 urlpatterns = [
+    path("messages/", show_messages),
     path(
         "edit/<int:pk>/",
         UpdateView.as_view(
@@ -869,6 +882,28 @@ urlpatterns = [
         ),
     ),
 ]
+
+
+@override_settings(ROOT_URLCONF=__name__, INSTALLED_APPS=settings.INSTALLED_APPS)
+class SnackbarTests(BrowserTestCase):
+    def test_dismiss_each_django_message_in_order_without_following_its_link(self):
+        page = self.page
+        page.set_viewport_size({"width": 390, "height": 844})
+        url = self.live_server_url + "/messages/"
+        page.goto(url)
+        snackbar = page.locator("material-snackbar[open]")
+        close = snackbar.get_by_role("button", name="Close")
+        expect(snackbar).to_have_js_property("message", "Imported 18 rows.")
+        close.click()
+        expect(snackbar).to_have_js_property("message", "Report ready.")
+        expect(snackbar.get_by_role("button", name="View")).to_be_visible()
+        close.click()
+        expect(snackbar).to_have_js_property("message", "Two rows were skipped.")
+        expect(snackbar.get_by_role("button", name="View")).to_have_count(0)
+        expect(close).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(page.locator("material-snackbar")).to_have_count(0)
+        expect(page).to_have_url(url)
 
 
 @override_settings(ROOT_URLCONF=__name__, INSTALLED_APPS=settings.INSTALLED_APPS)
