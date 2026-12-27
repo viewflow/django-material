@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-material\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 10:48+0500\n"
+"POT-Creation-Date: 2026-12-27 13:11+0500\n"
 "PO-Revision-Date: 2026-12-24 11:06+0000\n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
@@ -83,6 +83,15 @@ msgstr "SS"
 
 msgid "AM/PM"
 msgstr "AM/PM"
+
+msgid "Day"
+msgstr "일"
+
+msgid "Month"
+msgstr "월"
+
+msgid "Year"
+msgstr "년"
 
 msgid "Add"
 msgstr "추가"

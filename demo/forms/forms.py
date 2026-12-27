@@ -35,6 +35,7 @@ class WidgetsForm(Form):
     text = forms.CharField(widget=forms.Textarea, required=False)
 
     date = forms.DateField(required=False)
+    select_date = forms.DateField(widget=forms.SelectDateWidget, required=False)
     time = forms.TimeField(required=False)
     date_time = forms.DateTimeField(required=False)
     split = forms.SplitDateTimeField(label="Date and time", required=False)
@@ -68,6 +69,7 @@ class WidgetsForm(Form):
         FieldSet(
             "Dates",
             Row("date", "time", "date_time"),
+            "select_date",
             Row("split", "calendar"),
         ),
         FieldSet(

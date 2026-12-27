@@ -1,5 +1,6 @@
 """Run with Chrome and uv run --with playwright manage.py test --settings=tests.settings tests.test_browser."""
 
+from datetime import date
 from unittest import skipUnless
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
@@ -43,6 +44,26 @@ class BrowserTestCase(StaticLiveServerTestCase):
 
 
 class WidgetsFormTests(BrowserTestCase):
+    def test_impossible_date_keeps_all_three_selections(self):
+        self.page.goto(self.live_server_url + "/forms/")
+        field = self.page.get_by_role("group", name="Select date", exact=True)
+        parts = {"Month": "February", "Day": "31", "Year": str(date.today().year)}
+        for label, value in parts.items():
+            field.get_by_role("combobox", name=label).click()
+            self.page.get_by_role("option", name=value, exact=True).click()
+
+        self.page.locator("input[name=char]").fill("Sample")
+        self.page.get_by_role("textbox", name="Email").fill("alex@example.org")
+        self.page.locator("input[type=password]").fill("test")
+        self.page.get_by_role("checkbox", name="Boolean", exact=True).click()
+        self.page.get_by_role("button", name="Save", exact=True).click()
+
+        expect(field.get_by_role("alert")).to_have_text("Enter a valid date.")
+        for label, value in parts.items():
+            box = field.get_by_role("combobox", name=label)
+            expect(box).to_have_text(value)
+            expect(box).to_have_attribute("aria-invalid", "true")
+
     def test_checkbox_groups_submit_together(self):
         self.page.goto(self.live_server_url + "/forms/")
         field = self.page.get_by_role("group", name="Checkboxes", exact=True)

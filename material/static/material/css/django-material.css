@@ -528,8 +528,10 @@ a.mf-skip:focus {
 
 .mf-group > material-checkbox { display: flex; }
 
-/* A checkbox list may occupy only part of a form row. */
-.mf-group:has(> .mf-choices) { container: mf-form / inline-size; }
+/* A group of controls may occupy only part of a form row. */
+.mf-group:has(> .mf-row) { container: mf-form / inline-size; }
+
+.mf-group > legend + .mf-date { margin-block-start: 0.5rem; }
 
 .mf-choices {
   row-gap: 0;

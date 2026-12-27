@@ -456,6 +456,34 @@ class SelectMultipleRenderer(SelectRenderer):
     """
 
 
+class SelectDateRenderer(WidgetRenderer):
+    """Render Django's subwidgets in locale order, even for an invalid date."""
+
+    def create_root(self, context):
+        widget = context["widget"]
+        name = widget["name"]
+        parts = {
+            self.widget.day_field % name: (gettext("Day"), 2),
+            self.widget.month_field % name: (gettext("Month"), 4),
+            self.widget.year_field % name: (gettext("Year"), 2),
+        }
+        with _group(self, context) as root:
+            if aria_label := widget["attrs"].get("aria-label"):
+                root.set("aria-label", str(aria_label))
+            row = ElementTree.SubElement(root, "div", {"class": "mf-row mf-date"})
+            for part in widget["subwidgets"]:
+                label, tablet = parts[part["name"]]
+                spans = _span_class(desktop=4, tablet=tablet, mobile=4)
+                cell = ElementTree.SubElement(row, "div", {"class": spans})
+                renderer = SelectRenderer(cell, self.bound_field)
+                renderer.label = label
+                select = renderer.create_root({"widget": part})
+                # These describe the whole date on the fieldset.
+                for attr in ("aria-label", "help-text", "error-text"):
+                    select.attrib.pop(attr, None)
+        return root
+
+
 class DependentSelectRenderer(SelectRenderer):
     """
     Renderer for dependent select widgets, `django-material.js` asks the server
@@ -1342,6 +1370,7 @@ WIDGET_RENDERERS = {
     forms.PasswordInput: PasswordInputRenderer,
     forms.RadioSelect: RadioSelectRenderer,
     forms.Select: SelectRenderer,
+    forms.SelectDateWidget: SelectDateRenderer,
     forms.SelectMultiple: SelectMultipleRenderer,
     forms.Textarea: TextareaRenderer,
     forms.TimeInput: TimeInputRenderer,

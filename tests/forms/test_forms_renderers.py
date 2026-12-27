@@ -1,4 +1,5 @@
 import re
+from datetime import date
 from decimal import Decimal
 
 import html5lib
@@ -101,6 +102,82 @@ class CheckboxSelectMultipleTests(SimpleTestCase):
         self.assertEqual(error.get("role"), "alert")
         self.assertEqual(field.get("aria-describedby"), error.get("id"))
         self.assertEqual(error.text, form.errors["colors"][0])
+
+
+class SelectDateWidgetTests(SimpleTestCase):
+    class Trip(forms.Form):
+        departure = forms.DateField(
+            widget=forms.SelectDateWidget(
+                years=[2000, 2001],
+                months={1: "Jan", 2: "Feb"},
+                empty_label=("Choose year", "Choose month", "Choose day"),
+            ),
+            help_text="Departure date",
+            required=False,
+        )
+
+    def test_local_order_labels_and_choices(self):
+        with translation.override("ru"):
+            (field,) = FormLayout().render_form(self.Trip())
+        self.assertEqual(field.findtext("legend"), "Departure")
+        self.assertEqual(field.findtext("p"), "Departure date")
+        day, month, year = field.findall(".//material-select")
+        self.assertEqual(
+            [(part.get("name"), part.get("label")) for part in (day, month, year)],
+            [
+                ("departure_day", "День"),
+                ("departure_month", "Месяц"),
+                ("departure_year", "Год"),
+            ],
+        )
+        self.assertEqual(day[0].text, "Choose day")
+        self.assertEqual([opt.text for opt in month], ["Choose month", "Jan", "Feb"])
+        self.assertEqual([opt.text for opt in year], ["Choose year", "2000", "2001"])
+
+    def test_initial_date_round_trips_with_prefix(self):
+        leap_day = date(2000, 2, 29)
+        form = self.Trip(prefix="trip", initial={"departure": leap_day})
+        (field,) = FormLayout().render_form(form)
+        data = {
+            part.get("name"): part.find("material-option[@selected]").get("value")
+            for part in field.findall(".//material-select")
+        }
+        posted = self.Trip(data, prefix="trip")
+        self.assertTrue(posted.is_valid(), posted.errors)
+        self.assertEqual(posted.cleaned_data["departure"], leap_day)
+
+    def test_required_date_with_a_shared_accessible_name(self):
+        class Booking(forms.Form):
+            arrival = forms.DateField(
+                label="",
+                widget=forms.SelectDateWidget(attrs={"aria-label": "Arrival date"}),
+            )
+
+        (field,) = FormLayout().render_form(Booking({}))
+        self.assertEqual(field.get("aria-label"), "Arrival date")
+        parts = field.findall(".//material-select")
+        self.assertEqual(
+            [part.get("label") for part in parts], ["Month", "Day", "Year"]
+        )
+        for part in parts:
+            self.assertNotIn("aria-label", part.attrib)
+            self.assertIn("required", part.attrib)
+            self.assertNotIn("error-text", part.attrib)
+        (error,) = field.findall(".//p")
+        self.assertEqual(field.get("aria-describedby"), error.get("id"))
+        self.assertEqual(error.text, "This field is required.")
+
+    def test_disabled_date_keeps_initial_selections(self):
+        form = self.Trip({}, initial={"departure": date(2001, 1, 15)})
+        form.fields["departure"].disabled = True
+        (field,) = FormLayout().render_form(form)
+        parts = field.findall(".//material-select")
+        self.assertEqual(
+            [part.find("material-option[@selected]").text for part in parts],
+            ["Jan", "15", "2001"],
+        )
+        for part in parts:
+            self.assertIn("disabled", part.attrib)
 
 
 class RichTextWidgetTests(SimpleTestCase):
