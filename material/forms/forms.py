@@ -15,6 +15,7 @@ from django.forms.utils import ErrorDict
 from django.forms.models import ModelFormMetaclass as BaseModelFormMetaclass
 
 from .fields import CompositeField
+from .renderers import _exclude_value_fields
 from .views import get_dependent_queryset
 
 ISO_FORMATS = {forms.DateField: "%Y-%m-%d", forms.TimeField: "%H:%M"}
@@ -234,6 +235,10 @@ class ModelFormMixin(FormMixin):
                 MyCustomModelForm)):
             pass
     """
+
+    def _init_fields(self):
+        _exclude_value_fields(self, getattr(self, "layout", None))
+        super()._init_fields()
 
     def save(self, commit=True):
         """

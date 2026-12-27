@@ -6,7 +6,7 @@ from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 
-from demo.crud.atlas.models import City, Country, Sea
+from demo.crud.atlas.models import City, Continent, Country, Sea
 from demo.forms.models import Agenda
 
 
@@ -109,6 +109,22 @@ class Test(TestCase):
         for query in ("_search=par", "_orderby=-population&page=3", "is_capital=true"):
             with self.subTest(query=query):
                 self.check(self.client.get(f"/atlas/city/?{query}"))
+
+    def test_continent_name_is_editable_only_on_create(self):
+        url = "/atlas/continent/"
+        self.assertIn("name", self.client.get(url + "add/").context["form"].fields)
+        url += "Africa/change/"
+        response = self.client.get(url)
+        self.assertNotIn("name", response.context["form"].fields)
+        self.assertContains(response, "<span>Name</span><div>Africa</div>")
+        self.assertContains(response, "<span>Countries</span><div>54</div>")
+
+        data = response.context["form"].initial.copy()
+        data["oceans"] = [ocean.pk for ocean in data["oceans"]]
+        data.update(name="New continent", area=30370001)
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        self.assertEqual(Continent.objects.get(pk="Africa").area, 30370001)
+        self.assertFalse(Continent.objects.filter(pk="New continent").exists())
 
     def test_widgets_and_agendas_have_separate_index_routes(self):
         def active_items(url):

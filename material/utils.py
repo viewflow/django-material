@@ -180,42 +180,35 @@ class Icon:
         )
 
 
-def get_object_data(obj: models.Model) -> Iterator[Tuple[models.Field, str, Any]]:
-    """
-    List of object fields to display. Choice fields values are expanded to
-    readable choice label, yes and no are words.
-
-    Returns a list of (field, label, value) tuples for the fields of the given
-    object.
-
-    """
+def _field_data(obj, field):
+    """Read one model field without fetching any unrelated objects."""
     # imported here, the module is loaded before the app registry is ready
     from django.contrib.auth.base_user import AbstractBaseUser
 
+    if not field.concrete and not isinstance(field, models.ManyToManyField):
+        return None
+    if isinstance(obj, AbstractBaseUser) and field.name == "password":
+        return None  # never display a password hash
+
+    display = getattr(obj, f"get_{field.name}_display", None)
+    value = display() if display else getattr(obj, field.name)
+    if field.many_to_many:
+        value = value.all()
+    elif value is True:
+        value = format_html("{} {}", str(Icon("check")), _("Yes"))
+    elif value is False:
+        value = format_html("{} {}", str(Icon("close")), _("No"))
+    return field, field.verbose_name.capitalize(), value
+
+
+def get_object_data(obj: models.Model) -> Iterator[Tuple[models.Field, str, Any]]:
+    """Yield the field, label and display value for each field of the object."""
     many_to_many = obj._meta.many_to_many if obj.pk else ()
     for field in (*obj._meta.fields, *many_to_many):
-        if isinstance(field, models.AutoField):
+        if field.auto_created or isinstance(field, models.AutoField):
             continue
-        elif field.auto_created:
-            continue
-        elif isinstance(obj, AbstractBaseUser) and field.name == "password":
-            # never display a password hash
-            continue
-        else:
-            choice_display_attr = "get_{}_display".format(field.name)
-        if hasattr(obj, choice_display_attr):
-            value = getattr(obj, choice_display_attr)()
-        else:
-            value = getattr(obj, field.name)
-
-        if field.many_to_many:
-            value = value.all()
-        elif value is True:
-            value = format_html("{} {}", str(Icon("check")), _("Yes"))
-        elif value is False:
-            value = format_html("{} {}", str(Icon("close")), _("No"))
-
-        yield (field, field.verbose_name.capitalize(), value)
+        if item := _field_data(obj, field):
+            yield item
 
 
 PATH_PARAMETER_COMPONENT_RE = re.compile(

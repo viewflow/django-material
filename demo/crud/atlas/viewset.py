@@ -9,6 +9,7 @@ from material.forms import (
     FieldSet,
     Layout,
     Row,
+    Value,
 )
 from material.urls import (
     Application,
@@ -118,7 +119,7 @@ class ContinentViewset(
         ),
     )
     form_layout = Layout(
-        "name",
+        Row(Value("name"), Value(models.Continent.countries_count)),
         FieldSet(
             _("Details"),
             "area",

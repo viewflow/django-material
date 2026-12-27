@@ -11,21 +11,8 @@ from django import forms
 from django.db import router, transaction
 
 from material.forms import FormAjaxCompleteMixin, FormDependentSelectMixin, Span
+from material.forms.renderers import _exclude_value_fields, _layout_nodes
 from material.utils import viewprop
-
-
-def _collect_elements(parent, container=None):
-    if container is None:
-        container = []
-
-    if hasattr(parent, "children"):
-        for element in parent.children:
-            _collect_elements(element, container=container)
-
-    if isinstance(parent, Span):
-        container.append(parent.field_name)
-
-    return container
 
 
 class FormLayoutMixin(object):
@@ -44,7 +31,7 @@ class FormLayoutMixin(object):
     def fields(self) -> Any:
         if self.form_class is None:
             if self.layout is not None:
-                return _collect_elements(self.layout)
+                return [node.field_name for node in _layout_nodes(self.layout, Span)]
             else:
                 return "__all__"
 
@@ -53,6 +40,11 @@ class _ModelFormViewMixin(
     FormLayoutMixin, FormDependentSelectMixin, FormAjaxCompleteMixin
 ):
     """Save the parent and all related forms in one transaction."""
+
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        _exclude_value_fields(form, getattr(form, "layout", None) or self.layout)
+        return form
 
     def form_valid(self, form):
         instance = getattr(form, "instance", None)

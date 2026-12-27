@@ -4,7 +4,7 @@ from django.db import models
 from django.test import TestCase, override_settings
 from django.urls import path
 
-from material.forms import Caption, FieldSet, FormSet, Layout, ModelForm, Row
+from material.forms import Caption, FieldSet, FormSet, Layout, ModelForm, Row, Value
 from material.urls import (
     Application,
     DeleteViewMixin,
@@ -13,7 +13,8 @@ from material.urls import (
     Site,
     route,
 )
-from material.views import DetailModelView
+from material.utils import viewprop
+from material.views import DetailModelView, UpdateModelView
 
 
 class DetailAuthor(models.Model):
@@ -43,6 +44,7 @@ class DetailLetter(models.Model):
 
 class DetailBook(models.Model):
     title = models.CharField(max_length=50)
+    created_at = models.DateTimeField(auto_now_add=True)
     notes = models.TextField(blank=True)
     pages = models.IntegerField(null=True)
     printed = models.BooleanField(default=False)
@@ -118,6 +120,30 @@ class OwnBookViewset(BookViewset):
     detail_view_class = TotalView
 
 
+class EditBook(UpdateModelView):
+    @viewprop
+    def layout(self):
+        record = [Row(Value("title"), Value("author")), Value("created_at")]
+        if self.request.user.is_superuser and not self.object.printed:
+            record.append(Value(lambda book: f"Draft {book.title}", label="Status"))
+        return Layout(FieldSet("Record", *record), Row("pages", Value("printed")))
+
+
+class EditBookViewset(ModelViewset):
+    app_name = "editbook"
+    model = DetailBook
+    update_view_class = EditBook
+    create_form_layout = Layout(
+        "title",
+        "author",
+        FieldSet(
+            "Record",
+            Value("created_at"),
+            Value(lambda book: book.tags.count(), label="Tags"),
+        ),
+    )
+
+
 site = Site(
     title="Test",
     viewsets=[
@@ -127,6 +153,7 @@ site = Site(
                 BookViewset(),
                 FormBookViewset(),
                 OwnBookViewset(),
+                EditBookViewset(),
                 AuthorViewset(),
                 TagViewset(),
             ],
@@ -195,6 +222,61 @@ class Test(TestCase):
 
     def test_group_without_values_is_left_out(self):
         self.assertNotIn("Password", self.get())
+
+    def test_values_on_change_use_the_same_format_and_links_as_detail(self):
+        response = self.client.get(f"/books/editbook/{self.book.pk}/change/")
+        self.assertEqual(list(response.context["form"].fields), ["pages"])
+        for label in ("Title", "Author", "Created at", "Printed"):
+            self.assertContains(
+                response, f"<span>{label}</span><div>{self.value(label)}</div>"
+            )
+        self.assertContains(response, "<span>Status</span><div>Draft A &lt;i&gt;</div>")
+
+        user = User.objects.create_user("editor")
+        user.user_permissions.add(Permission.objects.get(codename="change_detailbook"))
+        self.client.force_login(user)
+        response = self.client.get(f"/books/editbook/{self.book.pk}/change/")
+        self.assertContains(
+            response, "<span>Author</span><div>Tom &amp; &lt;b&gt;Jerry&lt;/b&gt;</div>"
+        )
+        self.assertNotContains(response, "<span>Status</span>")
+
+    def test_values_are_not_inputs_even_on_invalid_post(self):
+        url = f"/books/editbook/{self.book.pk}/change/"
+        data = {"title": "Forged", "author": "123", "created_at": "", "printed": "on"}
+        response = self.client.post(url, {**data, "pages": "bad"})
+        self.assertIn("pages", response.context["form"].errors)
+        self.assertContains(response, "<span>Status</span><div>Draft A &lt;i&gt;</div>")
+        self.assertNotContains(response, "Forged")
+
+        response = self.client.post(url, {**data, "pages": "45"})
+        self.assertEqual(response.status_code, 302)
+        book = DetailBook.objects.get(pk=self.book.pk)
+        self.assertEqual(book.pages, 45)
+        self.assertEqual(book.title, self.book.title)
+        self.assertEqual(book.author, self.author)
+        self.assertEqual(book.created_at, self.book.created_at)
+        self.assertFalse(book.printed)
+
+    def test_values_are_omitted_until_the_object_exists(self):
+        url = "/books/editbook/add/"
+        for response in (self.client.get(url), self.client.post(url, {})):
+            self.assertEqual(list(response.context["form"].fields), ["title", "author"])
+            self.assertNotContains(response, "mf-value")
+            self.assertNotContains(response, "mf-fieldset")
+
+    def test_custom_form_cannot_change_a_display_only_field(self):
+        class EditForm(ModelForm):
+            layout = Layout(Row(Value("title"), "pages"))
+
+            class Meta:
+                model = DetailBook
+                fields = ["title", "pages"]
+
+        form = EditForm({"title": "Forged", "pages": 12}, instance=self.book)
+        self.assertNotIn("title", form.fields)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.save().title, "A <i>")
 
     def test_layout_of_the_form_class(self):
         html = self.get("formbook")

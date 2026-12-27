@@ -31,12 +31,21 @@ from xml.etree import ElementTree
 
 from django import forms
 from django.core.exceptions import ValidationError
+from django.core.validators import EMPTY_VALUES
+from django.db.models import EmailField, Model, QuerySet, URLField
 from django.db.models import fields as model_fields
+from django.db.models.fields.files import FieldFile
+from django.forms.utils import pretty_name
+from django.template import Context
+from django.template.base import render_value_in_context
+from django.template.defaultfilters import urlize
+from django.urls import NoReverseMatch
 from django.utils.formats import get_format, sanitize_separators
-from django.utils.html import format_html, strip_tags
+from django.utils.html import format_html, format_html_join, strip_tags
+from django.utils.safestring import mark_safe
 from django.utils.translation import gettext, gettext_lazy
 
-from material.utils import MARKER
+from material.utils import MARKER, _field_data
 from . import widgets
 
 AUTO = MARKER("AUTO")
@@ -1041,15 +1050,9 @@ class FormLayout:
         self.append_visible_fields(form, root)
         return root
 
-    def render(self, form: forms.Form, default_layout: Optional["FormLayout"] = None):
-        """
-        Render the form into an HTML string.
-        """
-        return ElementTree.tostring(
-            self.render_form(form),
-            encoding="unicode",
-            method="html",
-        )
+    def render(self, form: forms.Form, *, context=None):
+        """Render the form, including values in nested forms, in one context."""
+        return _render_html(self.render_form(form), context)
 
 
 class Layout(FormLayout):
@@ -1258,6 +1261,38 @@ class Span(LayoutNode):
         layout.append_field(root, bound_field, layout_node=self)
 
 
+class Value(LayoutNode):
+    """Display a saved model field or the result of a callable on the instance.
+
+    For example, `Row(Value("created_at"), Value(total, label="Total"))`.
+    A named value is excluded from the form's fields. On create, values are
+    hidden until the object has been saved.
+    Choose the layout in the view's layout property for request-specific values.
+    """
+
+    def __init__(self, source, label=None, **kwargs):
+        super().__init__(**kwargs)
+        self.source = source
+        self.label = label
+        if callable(source) and label is None:
+            self.label = getattr(source, "short_description", None) or pretty_name(
+                getattr(source, "__name__", type(source).__name__)
+            )
+
+    def append(self, layout, form, root):
+        if isinstance(layout, ValueLayout):
+            # Only use data the detail view chose to disclose.
+            name = self.label if callable(self.source) else self.source
+            layout.append_field(root, None, layout_node=Span(name))
+            return
+        obj = form.instance
+        if callable(self.source):
+            root.append(_ValueElement(None, self.label, self.source(obj)))
+        elif item := _field_data(obj, obj._meta.get_field(self.source)):
+            field, label, value = item
+            root.append(_ValueElement(field, self.label or label, value))
+
+
 class Caption(LayoutNode):
     """
     A heading between the fields.
@@ -1426,13 +1461,70 @@ class TabularFormSet(Span):
         )
 
 
+def _link(url, text):
+    return format_html('<a href="{}">{}</a>', url, text) if url else text
+
+
+def _object_link(context, obj):
+    """A link, if the site has a page for the object and the user may see it."""
+    request = context.get("request")
+    try:
+        site = request.resolver_match.site
+        return _link(site.get_absolute_url(request, obj), obj)
+    except (AttributeError, NoReverseMatch):
+        return obj
+
+
+def _display(context, field, value):
+    if value in EMPTY_VALUES:
+        return "—"
+    if isinstance(value, QuerySet):
+        links = [(_object_link(context, obj),) for obj in value]
+        return format_html_join(", ", "{}", links) or "—"
+    if isinstance(value, Model):
+        return _object_link(context, value)
+    if isinstance(value, FieldFile):
+        return _link(value.url, value)
+    if isinstance(field, (EmailField, URLField)):
+        return urlize(value)
+    return render_value_in_context(value, context)
+
+
+class _ValueElement(ElementTree.Element):
+    """Defer formatting until the template context is available."""
+
+    def __init__(self, field, label, value):
+        super().__init__("mf-value")
+        self.field, self.label, self.value = field, label, value
+
+
+def _render_html(root, context):
+    html = ElementTree.tostring(root, encoding="unicode", method="html")
+    if "<mf-value>" not in html:
+        return mark_safe(html)
+    # ElementTree escapes text, including user input that looks like a slot.
+    # Insert links and localized values only after serializing the form.
+    context = context or Context()
+    html = (
+        html.replace("{", "{{")
+        .replace("}", "}}")
+        .replace(
+            "<mf-value></mf-value>",
+            '<div class="mf-value"><span>{}</span><div>{}</div></div>',
+        )
+    )
+    texts = []
+    for item in root.iter("mf-value"):
+        texts.extend((item.label, _display(context, item.field, item.value)))
+    return format_html(html, *texts)
+
+
 class ValueLayout(FormLayout):
     """
     The values of an object in the layout of its form, each one where the form
     has the field. What the form doesn't have comes after it.
     """
 
-    slot = "\ue000"
     groups = ("mf-row", "mf-column", "mf-fieldset")
 
     def __init__(self, layout=None):
@@ -1441,33 +1533,50 @@ class ValueLayout(FormLayout):
     def append_field(self, root, bound_field, renderer_class=None, layout_node=None):
         item = self.data.pop(layout_node.field_name, None)
         if item:
-            element = ElementTree.SubElement(root, "div", {"class": "mf-value"})
-            ElementTree.SubElement(element, "span").text = self.slot
-            ElementTree.SubElement(element, "div").text = self.slot
-            self.texts += item
+            root.append(_ValueElement(*item))
 
-    def render(self, data):
-        """`data` has a label and a value for the name of a field."""
-        self.data, self.texts = dict(data), []
+    def render(self, data, *, context=None):
+        """Place the field, label and value triples supplied by the detail view."""
+        self.data = {
+            getattr(field, "name", label): (field, label, value)
+            for field, label, value in data
+        }
         root = ElementTree.Element("div", {"class": "mf-form mf-details"})
         for child in self.children:
             child.append(self, defaultdict(str), root)
         for parent in list(root.iter()):
             for child in list(parent):
-                empty = self.slot not in "".join(child.itertext())
-                if empty and child.get("class") in self.groups:
+                if (
+                    child.get("class") in self.groups
+                    and child.find(".//mf-value") is None
+                ):
                     parent.remove(child)
         if self.data:
             rest = ElementTree.SubElement(root, "div", {"class": "mf-rest"})
             for name in list(self.data):
                 self.append_field(rest, None, layout_node=Span(name))
-        html = ElementTree.tostring(root, encoding="unicode", method="html")
-        html = html.replace("{", "{{").replace("}", "}}").replace(self.slot, "{}")
-        return format_html(html, *self.texts)
+        return _render_html(root, context)
+
+
+def _layout_nodes(layout, kind):
+    for node in getattr(layout, "children", ()):
+        if isinstance(node, kind):
+            yield node
+        yield from _layout_nodes(node, kind)
+
+
+def _exclude_value_fields(form, layout):
+    """A custom form might include a read-only field in Meta.fields."""
+    for node in _layout_nodes(layout, Value):
+        if isinstance(node.source, str):
+            form.fields.pop(node.source, None)
 
 
 def _is_visible(node, form):
     """Skip hidden fields and groups containing only hidden fields."""
+    if isinstance(node, Value) and isinstance(form, forms.BaseForm):
+        obj = getattr(form, "instance", None)
+        return obj is not None and not obj._state.adding
     if isinstance(node, Span) and node.field_name in getattr(form, "fields", {}):
         return not _is_hidden(form[node.field_name])
     if isinstance(node, (Column, Row)) and node.children:

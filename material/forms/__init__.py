@@ -15,6 +15,7 @@ from .renderers import (
     FormSet,
     TabularFormSet,
     Span,
+    Value,
     Caption,
     Tag,
 )
@@ -86,6 +87,7 @@ __all__ = (
     "ModelFormSetField",
     "Row",
     "Span",
+    "Value",
     "Tag",
     "InlineCalendar",
     "RichTextWidget",
