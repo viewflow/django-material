@@ -20,7 +20,7 @@
 
 {% block content %}
   {% block list-cell %}
-    {% block list-header %}{% endblock %}
+    {% block list-header %}{% if view.period %}{% include 'material/includes/date_hierarchy.html' with period=view.period %}{% endif %}{% endblock %}
     {% block list-content %}{% with bulk_actions=view.get_bulk_actions %}
       <material-data-table class="mf-list" data-order="{{ view.ordering_kwarg }}" data-page="{{ view.page_kwarg }}"{% if paginator.count is not None %} data-total="{{ paginator.count|unlocalize }}"{% endif %}>
         <table aria-labelledby="title">

@@ -143,10 +143,12 @@ class CountryViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
     icon = "nature_people"
     update_form_class = forms.CountryForm
     model = models.Country
+    list_date_hierarchy = "independence_day"
     list_view_kwargs = {"paginator_class": NoCountPaginator}
     list_columns = (
         "tld",
         "name",
+        "independence_day",
         "continent",
         "became_independent_in_20_century",
         "democratic_status",

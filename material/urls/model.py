@@ -93,6 +93,7 @@ class BaseModelViewset(Viewset):
     list_filterset_initial = DEFAULT
     list_filter_fields = DEFAULT
     list_filter_counts = DEFAULT
+    list_date_hierarchy = None
     list_search_fields = DEFAULT
     list_ordering_fields = DEFAULT
     list_sortable_by = DEFAULT

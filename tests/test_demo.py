@@ -346,6 +346,20 @@ class Test(TestCase):
         second = self.client.get("/atlas/country/", {**params, "page": 2})
         self.assertEqual(second.context["object_list"], list(expected[25:50]))
 
+    def test_country_dates_use_the_calendar_date_in_any_time_zone(self):
+        with timezone.override("America/Los_Angeles"):
+            response = self.client.get(
+                "/atlas/country/", {"_date": "1960-08"}, HTTP_ACCEPT_LANGUAGE="ru"
+            )
+            self.assertContains(response, "1 августа")
+            self.assertContains(response, 'data-href="?_date=1960-08-01"')
+            october = self.client.get(
+                "/atlas/country/", {"_date": "1960-10-01", "continent": "Europe"}
+            )
+            self.assertEqual(
+                [row.name for row in october.context["object_list"]], ["Cyprus"]
+            )
+
     def test_country_search_by_name_or_domain(self):
         for term in ("Denmark", ".dk"):
             with self.subTest(term=term):

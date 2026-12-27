@@ -571,6 +571,7 @@ class ListModelView(
     def full_result_count(self):
         if not self.show_full_result_count or not (
             (self.search_enabled() and self.get_search_term())
+            or (self.period and self.period.value)
             or (self.filterset and self.filterset.form.has_changed())
         ):
             return None

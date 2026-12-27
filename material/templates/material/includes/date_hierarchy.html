@@ -1,0 +1,11 @@
+{% load i18n material %}{% if period.value or view.date_choices %}
+<nav class="mf-dates" aria-label="{{ period.label }}">
+  <span>{{ period.label }}</span>
+  <material-button icon="calendar_month" trailing-icon="arrow_drop_down" variant="{% if period.value %}tonal{% else %}outlined{% endif %}" popovertarget="date-hierarchy">{% if period.value %}{{ period.title }}{% else %}{% trans 'All' %}{% endif %}</material-button>
+  <material-menu id="date-hierarchy" aria-label="{{ period.label }}">
+    {% if period.value %}<material-menu-item leading-icon="arrow_upward" data-href="{{ view|list_date_url }}">{% trans 'All' %}</material-menu-item>{% endif %}
+    {% for value, title in period.parents %}<material-menu-item leading-icon="arrow_upward" data-href="{{ view|list_date_url:value }}">{{ title }}</material-menu-item>{% endfor %}
+    {% for value, title in view.date_choices %}<material-menu-item data-href="{{ view|list_date_url:value }}">{{ title }}</material-menu-item>{% endfor %}
+  </material-menu>
+</nav>
+{% endif %}

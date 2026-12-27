@@ -313,6 +313,15 @@ a.mf-skip:focus {
   background: var(--mf-sheet);
 }
 
+.mf-dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font: 500 0.875rem/1.25rem var(--md-sys-typescale-plain-font);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
 /* The rows lie on the window */
 .mf-list {
   --md-sys-color-surface-container: var(--mf-window);

@@ -386,6 +386,8 @@ def _list_url(list_view, param, value):
             query[ordering_kwarg] = order
         else:
             query.pop(ordering_kwarg)
+    if value is None:
+        return f"?{query.urlencode()}"
     return f"?{query.urlencode()}{'&' if query else ''}{param}={value}"
 
 
@@ -404,6 +406,12 @@ def list_order_url(column_def, list_view):
 def list_page_url(list_view, page="{page}"):
     """Address of a list page or a template for numbered pagination."""
     return _list_url(list_view, list_view.page_kwarg, page)
+
+
+@register.filter
+def list_date_url(list_view, period=None):
+    """Change or clear the period, dropping the old page number."""
+    return _list_url(list_view, "_date", period)
 
 
 @register.filter

@@ -178,6 +178,7 @@ class BaseBulkActionView(
         if (
             self.request.POST.get("select_all")
             and (self.filterset is None or not self.filterset.form.has_changed())
+            and not (self.period and self.period.value)
             and not self.get_search_term()
         ):
             return None

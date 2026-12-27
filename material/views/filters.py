@@ -9,6 +9,9 @@ from django.utils.translation import gettext
 from django_filters import BooleanFilter, ChoiceFilter, ModelChoiceFilter
 from django_filters.filterset import filterset_factory
 
+from material.utils import viewprop
+from .dates import DateHierarchy
+
 
 def _choice_counts(queryset, field_name, field):
     """Group distinct records once, including those with no matching option."""
@@ -49,6 +52,16 @@ class FilterableViewMixin(object):
     filter_fields = None
     filter_counts = ()
     strict_filter = False
+    period = None
+
+    @viewprop
+    def date_hierarchy(self):
+        """Set list_date_hierarchy on the viewset shared by lists and bulk actions."""
+        return getattr(self.viewset, "list_date_hierarchy", None)
+
+    @cached_property
+    def date_choices(self):
+        return self.period.choices(self.object_list)
 
     def get_filterset_class(self):
         """
@@ -148,4 +161,12 @@ class FilterableViewMixin(object):
                 queryset = self.filterset.qs
             else:
                 queryset = self.filterset.queryset.none()
+        if self.date_hierarchy:
+            data = (
+                self.request.GET if self.filterset_data is None else self.filterset_data
+            )
+            field = queryset.model._meta.get_field(self.date_hierarchy)
+            self.period = DateHierarchy(field, data.get("_date", ""))
+            if self.period.value:
+                queryset = self.period.filter(queryset)
         return queryset
