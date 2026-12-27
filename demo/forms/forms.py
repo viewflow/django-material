@@ -32,6 +32,13 @@ class WidgetsForm(Form):
     integer = forms.IntegerField(min_value=0, max_value=10, initial=3)
     decimal = forms.DecimalField(max_digits=8, decimal_places=2, required=False)
     float = forms.FloatField(required=False)
+    volume = forms.IntegerField(
+        min_value=0,
+        max_value=100,
+        step_size=5,
+        initial=40,
+        widget=forms.NumberInput(attrs={"type": "range"}),
+    )
     text = forms.CharField(widget=forms.Textarea, required=False)
 
     date = forms.DateField(required=False)
@@ -64,6 +71,7 @@ class WidgetsForm(Form):
             "Text and numbers",
             Row("char", "email", "password"),
             Row("integer", "decimal", "float"),
+            "volume",
             "text",
         ),
         FieldSet(

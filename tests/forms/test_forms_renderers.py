@@ -225,6 +225,44 @@ class NumberInputTests(SimpleTestCase):
         reference = models.BigIntegerField().formfield()
         amount = models.DecimalField(max_digits=18, decimal_places=2).formfield()
 
+    def test_range_preserves_widget_bounds_and_disabled_zero(self):
+        class Mixer(forms.Form):
+            level = forms.IntegerField(
+                label="Input level",
+                help_text="Decibels",
+                initial=0,
+                disabled=True,
+                widget=forms.NumberInput(
+                    attrs={"type": "range", "min": "-20", "max": "20", "step": "2"}
+                ),
+            )
+
+        (slider,) = FormLayout().render_form(Mixer(prefix="audio"))
+        self.assertEqual(slider.tag, "material-slider")
+        self.assertEqual(slider.get("name"), "audio-level")
+        self.assertEqual(slider.get("label"), "Input level")
+        self.assertEqual(slider.get("help-text"), "Decibels")
+        self.assertEqual(slider.get("value"), "0")
+        self.assertEqual(slider.get("min"), "-20")
+        self.assertEqual(slider.get("max"), "20")
+        self.assertEqual(slider.get("step"), "2")
+        self.assertIn("disabled", slider.attrib)
+
+    def test_localized_range_uses_decimal_points(self):
+        class Mixer(forms.Form):
+            ratio = forms.DecimalField(
+                initial=Decimal("0.4"),
+                localize=True,
+                decimal_places=1,
+                widget=forms.NumberInput(attrs={"type": "range"}),
+            )
+
+        with translation.override("de"):
+            (slider,) = FormLayout().render_form(Mixer())
+            self.assertEqual(slider.tag, "material-slider")
+            self.assertEqual(slider.get("value"), "0.4")
+            self.assertEqual(slider.get("step"), "0.1")
+
     def test_exact_values_at_both_integer_limits(self):
         for reference in (-(2**63), 2**63 - 1):
             with self.subTest(reference=reference):

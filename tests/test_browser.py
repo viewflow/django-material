@@ -9,10 +9,11 @@ from django import forms
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
+from django.core.validators import MinValueValidator
 from django.test import override_settings
 
 from demo.crud.atlas.models import City
-from demo.forms.forms import ItemForm, OrderForm
+from demo.forms.forms import ItemForm, OrderForm, WidgetsForm
 from material.forms import TotalCounterWidget
 
 try:
@@ -44,6 +45,39 @@ class BrowserTestCase(StaticLiveServerTestCase):
 
 
 class WidgetsFormTests(BrowserTestCase):
+    def fill_required_fields(self):
+        self.page.locator("input[name=char]").fill("Sample")
+        self.page.get_by_role("textbox", name="Email").fill("alex@example.org")
+        self.page.locator("input[type=password]").fill("test")
+        self.page.get_by_role("checkbox", name="Boolean", exact=True).click()
+
+    def test_slider_can_be_corrected_after_validation(self):
+        volume = WidgetsForm.base_fields["volume"]
+        validators = [*volume.validators, MinValueValidator(5)]
+        self.enterContext(patch.object(volume, "validators", validators))
+        self.page.goto(self.live_server_url + "/forms/")
+        self.fill_required_fields()
+        slider = self.page.get_by_role("slider", name="Volume")
+        save = self.page.get_by_role("button", name="Save", exact=True)
+        expect(slider).to_have_attribute("aria-valuenow", "40")
+        slider.press("Home")
+        save.click()
+
+        expect(slider).to_have_accessible_description(
+            "Ensure this value is greater than or equal to 5."
+        )
+        expect(slider).to_have_attribute("aria-valuenow", "0")
+        expect(slider).to_have_attribute("aria-invalid", "true")
+
+        slider.press("ArrowRight")
+        expect(slider).to_have_attribute("aria-valuenow", "5")
+        self.page.locator("input[type=password]").fill("test")
+        with self.page.expect_response(
+            lambda response: response.request.method == "POST"
+        ) as post:
+            save.click()
+        self.assertEqual(post.value.status, 302)
+
     def test_impossible_date_keeps_all_three_selections(self):
         self.page.goto(self.live_server_url + "/forms/")
         field = self.page.get_by_role("group", name="Select date", exact=True)
@@ -52,10 +86,7 @@ class WidgetsFormTests(BrowserTestCase):
             field.get_by_role("combobox", name=label).click()
             self.page.get_by_role("option", name=value, exact=True).click()
 
-        self.page.locator("input[name=char]").fill("Sample")
-        self.page.get_by_role("textbox", name="Email").fill("alex@example.org")
-        self.page.locator("input[type=password]").fill("test")
-        self.page.get_by_role("checkbox", name="Boolean", exact=True).click()
+        self.fill_required_fields()
         self.page.get_by_role("button", name="Save", exact=True).click()
 
         expect(field.get_by_role("alert")).to_have_text("Enter a valid date.")

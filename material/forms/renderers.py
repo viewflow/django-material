@@ -33,7 +33,7 @@ from xml.etree import ElementTree
 from django import forms
 from django.core.exceptions import ValidationError
 from django.db.models import fields as model_fields
-from django.utils.formats import get_format
+from django.utils.formats import get_format, sanitize_separators
 from django.utils.html import format_html, strip_tags
 from django.utils.translation import gettext, gettext_lazy
 
@@ -202,8 +202,13 @@ class NumberInputRenderer(WidgetRenderer):
         return True
 
     def create_root(self, context):
+        widget = context["widget"]
+        if widget.get("type") == "range":
+            self.tag = "material-slider"
+            if self.field.localize:
+                widget["value"] = sanitize_separators(widget["value"])
         # The number field rounds to its step. A float has none.
-        if context["widget"]["attrs"].get("step") != "any" and self._can_step():
+        elif widget["attrs"].get("step") != "any" and self._can_step():
             self.tag = "material-number-field"
         return super().create_root(context)
 
