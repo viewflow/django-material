@@ -9,7 +9,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import router, transaction
-from django.db.models.deletion import Collector
+from django.db.models.deletion import Collector, ProtectedError, RestrictedError
 from django.http import HttpResponseRedirect
 from django.utils.decorators import method_decorator
 from django.utils.functional import cached_property
@@ -19,6 +19,7 @@ from django.views.generic.list import MultipleObjectMixin
 
 from material.utils import has_object_perm
 from .base import BulkActionForm
+from .delete import _DeletionMixin
 from .filters import FilterableViewMixin
 from .search import SearchableViewMixin
 
@@ -113,7 +114,7 @@ class BaseBulkActionView(
 
 
 @method_decorator(login_required, name="dispatch")
-class DeleteBulkActionView(BaseBulkActionView):
+class DeleteBulkActionView(_DeletionMixin, BaseBulkActionView):
     title = _("Delete")
     template_name = "material/views/delete_action.html"
     template_name_suffix = "_delete_action"
@@ -142,31 +143,26 @@ class DeleteBulkActionView(BaseBulkActionView):
         return super().post(request, *args, **kwargs)
 
     def form_not_confirmed(self, form):
-        self.check_object_permissions(self.get_queryset())
+        self.check_object_permissions(self.object_list)
         return super().form_not_confirmed(form)
 
     def get_deleted_objects(self, query):
         collector = Collector(using=router.db_for_write(self.model))
         collector.collect(query)
-        return [
-            (model_class, objects) for model_class, objects in collector.data.items()
-        ]
+        return collector.data.items()
 
-    def get_context_data(self, **kwargs):
-        """Extend view context data.
-        `{{ deleted_objects }}` - list of related objects to delete
-        """
-        if self.form.is_valid() and not self.form.cleaned_data.get("select_all"):
-            kwargs.setdefault(
-                "deleted_objects", self.get_deleted_objects(self.get_queryset())
-            )
-        return super(DeleteBulkActionView, self).get_context_data(**kwargs)
+    def _deletion_preview(self):
+        # Check the whole queryset for protection even when we omit the names.
+        objects = self.get_deleted_objects(self.object_list)
+        return () if self.form.cleaned_data.get("select_all") else objects
 
     def form_valid(self, form):
-        queryset = self.get_queryset()
-        with transaction.atomic():
-            self.check_object_permissions(queryset)
-            queryset.delete()
+        try:
+            with transaction.atomic(using=router.db_for_write(self.model)):
+                self.check_object_permissions(self.object_list)
+                self.object_list.delete()
+        except (ProtectedError, RestrictedError) as error:
+            return self._blocked_response(form, error)
         self.message_user()
         return HttpResponseRedirect(self.get_success_url())
 

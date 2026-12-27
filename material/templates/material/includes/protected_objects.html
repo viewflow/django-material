@@ -1,0 +1,3 @@
+{% load i18n %}
+<p role="alert">{% trans "Cannot delete the selection because other records still refer to it." %}</p>
+{% include 'material/includes/deleted_objects.html' with deleted_objects=protected_objects %}

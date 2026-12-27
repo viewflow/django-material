@@ -5,15 +5,19 @@
 {% block form-header-menu %}{% endblock %}
 
 {% block form-fields %}
-  {% render form %}
-  <p>
-    {% if view.objects_count is None %}{% trans 'All objects will be deleted together with everything related to them.' %}
-    {% else %}{% blocktranslate count objects_count=view.objects_count %}{{ objects_count }} object will be deleted together with everything related to it.{% plural %}{{ objects_count }} objects will be deleted together with everything related to them.{% endblocktranslate %}{% endif %}
-  </p>
-  {% include 'material/includes/deleted_objects.html' %}
+  {% if deletion_blocked %}
+    {% include 'material/includes/protected_objects.html' %}
+  {% else %}
+    {% render form %}
+    <p>
+      {% if view.objects_count is None %}{% trans 'All objects will be deleted together with everything related to them.' %}
+      {% else %}{% blocktranslate count objects_count=view.objects_count %}{{ objects_count }} object will be deleted together with everything related to it.{% plural %}{{ objects_count }} objects will be deleted together with everything related to them.{% endblocktranslate %}{% endif %}
+    </p>
+    {% include 'material/includes/deleted_objects.html' %}
+  {% endif %}
 {% endblock %}
 
 {% block form-actions-list %}
-  <material-button icon="delete" name="_confirm" value="1">{% trans 'Delete' %}</material-button>
+  {% if not deletion_blocked %}<material-button icon="delete" name="_confirm" value="1">{% trans 'Delete' %}</material-button>{% endif %}
   <material-button variant="text" href="{% reverse viewset 'list' %}">{% trans 'Cancel' %}</material-button>
 {% endblock %}

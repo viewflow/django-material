@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-material\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 17:16+0500\n"
+"POT-Creation-Date: 2026-12-27 10:48+0500\n"
 "PO-Revision-Date: 2026-12-24 11:06+0000\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -201,6 +201,9 @@ msgstr "Restablecer"
 #, python-format
 msgid "%(start)s–%(end)s of %(total)s"
 msgstr "%(start)s–%(end)s de %(total)s"
+
+msgid "Cannot delete the selection because other records still refer to it."
+msgstr "No se puede eliminar la selección porque otros registros aún hacen referencia a ella."
 
 msgid "Applications"
 msgstr "Aplicaciones"

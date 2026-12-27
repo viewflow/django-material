@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: django-material\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 17:16+0500\n"
+"POT-Creation-Date: 2026-12-27 10:48+0500\n"
 "PO-Revision-Date: 2026-12-24 11:06+0000\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
@@ -198,6 +198,9 @@ msgstr "リセット"
 #, python-format
 msgid "%(start)s–%(end)s of %(total)s"
 msgstr "%(total)s 件中 %(start)s–%(end)s 件"
+
+msgid "Cannot delete the selection because other records still refer to it."
+msgstr "他のレコードから参照されているため、選択した項目を削除できません。"
 
 msgid "Applications"
 msgstr "アプリケーション"
