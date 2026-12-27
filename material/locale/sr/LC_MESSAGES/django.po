@@ -210,6 +210,15 @@ msgstr "Филтер"
 msgid "Reset"
 msgstr "Поништи"
 
+msgid "Pagination"
+msgstr "Странице"
+
+msgid "Previous page"
+msgstr "Претходна страница"
+
+msgid "Next page"
+msgstr "Следећа страница"
+
 #, python-format
 msgid "%(start)s–%(end)s of %(total)s"
 msgstr "%(start)s–%(end)s од %(total)s"

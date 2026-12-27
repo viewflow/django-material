@@ -207,6 +207,15 @@ msgstr "Сүзгі"
 msgid "Reset"
 msgstr "Қалпына келтіру"
 
+msgid "Pagination"
+msgstr "Беттер навигациясы"
+
+msgid "Previous page"
+msgstr "Алдыңғы бет"
+
+msgid "Next page"
+msgstr "Келесі бет"
+
 #, python-format
 msgid "%(start)s–%(end)s of %(total)s"
 msgstr "%(total)s ішінен %(start)s–%(end)s"

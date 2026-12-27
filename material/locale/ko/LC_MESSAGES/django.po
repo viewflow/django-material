@@ -205,6 +205,15 @@ msgstr "필터"
 msgid "Reset"
 msgstr "초기화"
 
+msgid "Pagination"
+msgstr "페이지 이동"
+
+msgid "Previous page"
+msgstr "이전 페이지"
+
+msgid "Next page"
+msgstr "다음 페이지"
+
 #, python-format
 msgid "%(start)s–%(end)s of %(total)s"
 msgstr "%(total)s개 중 %(start)s–%(end)s"

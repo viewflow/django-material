@@ -207,6 +207,15 @@ msgstr "フィルター"
 msgid "Reset"
 msgstr "リセット"
 
+msgid "Pagination"
+msgstr "ページネーション"
+
+msgid "Previous page"
+msgstr "前のページ"
+
+msgid "Next page"
+msgstr "次のページ"
+
 #, python-format
 msgid "%(start)s–%(end)s of %(total)s"
 msgstr "%(total)s 件中 %(start)s–%(end)s 件"

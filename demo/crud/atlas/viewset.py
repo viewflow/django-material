@@ -18,6 +18,7 @@ from material.urls import (
     ModelViewset,
     ReadonlyModelViewset,
 )
+from material.views import NoCountPaginator
 
 from . import models, filters, forms
 
@@ -141,6 +142,7 @@ class CountryViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
     icon = "nature_people"
     update_form_class = forms.CountryForm
     model = models.Country
+    list_view_kwargs = {"paginator_class": NoCountPaginator}
     list_columns = (
         "tld",
         "name",

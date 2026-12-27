@@ -5,7 +5,9 @@ import html5lib
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from demo.crud.atlas.models import City, Continent, Country, Sea
@@ -324,6 +326,25 @@ class Test(TestCase):
             [{"product": "Notebook", "price": "2.50", "quantity": 2}],
         )
         self.assertEqual(result["order"]["deleted_items"], [{"product": "Pen"}])
+
+    def test_country_pages_render_without_a_count_query(self):
+        params = {"_search": "a", "continent": "Europe", "_orderby": "-name"}
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get("/atlas/country/", params)
+        self.assertNotIn("COUNT(", " ".join(q["sql"] for q in queries).upper())
+        self.assertNotContains(response, "data-total=")
+        self.assertNotContains(response, " items")
+        self.assertContains(response, "<span>1–25</span>")
+        self.assertContains(
+            response,
+            'href="?_search=a&amp;continent=Europe&amp;_orderby=-name&amp;page=2"',
+        )
+        expected = Country.objects.filter(
+            continent_id="Europe", name__icontains="a"
+        ).order_by("-name")
+        self.assertEqual(response.context["object_list"], list(expected[:25]))
+        second = self.client.get("/atlas/country/", {**params, "page": 2})
+        self.assertEqual(second.context["object_list"], list(expected[25:50]))
 
     def test_country_search_by_name_or_domain(self):
         for term in ("Denmark", ".dk"):

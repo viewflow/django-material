@@ -1,5 +1,15 @@
 {% load i18n l10n material %}{% if page_obj %}
 <footer>
-  <span>{% blocktranslate with start=page_obj.start_index end=page_obj.end_index total=paginator.count %}{{ start }}–{{ end }} of {{ total }}{% endblocktranslate %}</span>
-  {% if page_obj.has_other_pages %}<material-pagination page="{{ page_obj.number|unlocalize }}" pages="{{ paginator.num_pages|unlocalize }}" href-template="{{ view|list_page_url }}"></material-pagination>{% endif %}
+  {% if paginator.count is None %}
+    <span>{{ page_obj.start_index }}–{{ page_obj.end_index }}</span>
+    {% if page_obj.has_other_pages %}{% get_current_language_bidi as bidi %}
+      <nav aria-label="{% trans 'Pagination' %}">
+        <material-icon-button variant="standard" icon="{{ bidi|yesno:'chevron_right,chevron_left' }}" aria-label="{% trans 'Previous page' %}"{% if page_obj.has_previous %} href="{{ view|list_page_url:page_obj.previous_page_number }}"{% else %} disabled{% endif %}></material-icon-button>
+        <material-icon-button variant="standard" icon="{{ bidi|yesno:'chevron_left,chevron_right' }}" aria-label="{% trans 'Next page' %}"{% if page_obj.has_next %} href="{{ view|list_page_url:page_obj.next_page_number }}"{% else %} disabled{% endif %}></material-icon-button>
+      </nav>
+    {% endif %}
+  {% else %}
+    <span>{% blocktranslate with start=page_obj.start_index end=page_obj.end_index total=paginator.count %}{{ start }}–{{ end }} of {{ total }}{% endblocktranslate %}</span>
+    {% if page_obj.has_other_pages %}<material-pagination page="{{ page_obj.number|unlocalize }}" pages="{{ paginator.num_pages|unlocalize }}" href-template="{{ view|list_page_url }}"></material-pagination>{% endif %}
+  {% endif %}
 </footer>{% endif %}

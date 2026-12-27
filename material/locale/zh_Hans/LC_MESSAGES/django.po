@@ -205,6 +205,15 @@ msgstr "筛选"
 msgid "Reset"
 msgstr "重置"
 
+msgid "Pagination"
+msgstr "分页"
+
+msgid "Previous page"
+msgstr "上一页"
+
+msgid "Next page"
+msgstr "下一页"
+
 #, python-format
 msgid "%(start)s–%(end)s of %(total)s"
 msgstr "第 %(start)s–%(end)s 项，共 %(total)s 项"

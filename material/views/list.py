@@ -7,10 +7,11 @@
 
 import datetime
 import decimal
+import sys
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import FieldDoesNotExist, PermissionDenied
-from django.core.paginator import Paginator
+from django.core.paginator import BasePaginator, EmptyPage, Page, Paginator
 from django.db import models
 from django.forms.utils import pretty_name
 from django.utils import formats, timezone
@@ -342,6 +343,58 @@ class _ListPaginator(Paginator):
         if isinstance(number, int):
             number = min(number, self.num_pages)
         return super().page(number)
+
+
+class _NoCountPage(Page):
+    def __init__(self, rows, number, paginator):
+        self._has_next = len(rows) > paginator.per_page + paginator.orphans
+        if self._has_next:
+            del rows[paginator.per_page :]
+        super().__init__(rows, number, paginator)
+
+    def has_next(self):
+        return self._has_next
+
+    def next_page_number(self):
+        if not self.has_next():
+            raise EmptyPage(self.paginator.error_messages["no_results"])
+        return self.number + 1
+
+    def start_index(self):
+        return super().start_index() if self else 0
+
+    def end_index(self):
+        return (self.number - 1) * self.paginator.per_page + len(self)
+
+
+class NoCountPaginator(BasePaginator):
+    """Previous and next pages from a bounded slice, without a total or last page.
+
+    Set paginator_class on a list view or pass it in list_view_kwargs on a
+    viewset. Page numbers still use offsets, so deep pages can be expensive.
+    """
+
+    count = num_pages = None
+
+    def validate_number(self, number):
+        return self._validate_number(number, sys.maxsize // self.per_page)
+
+    def _rows(self, number):
+        start = (number - 1) * self.per_page
+        return list(self.object_list[start : start + self.per_page + self.orphans + 1])
+
+    def page(self, number):
+        number = self.validate_number(number)
+        rows = self._rows(number)
+        # A save or deletion may have removed the last page. Retry once.
+        if number > 1 and len(rows) <= self.orphans:
+            number -= 1
+            rows = self._rows(number)
+        if (number > 1 and len(rows) <= self.orphans) or (
+            not rows and not self.allow_empty_first_page
+        ):
+            raise EmptyPage(self.error_messages["no_results"])
+        return _NoCountPage(rows, number, self)
 
 
 class BaseListModelView(generic.ListView):

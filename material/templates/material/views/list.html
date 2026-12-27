@@ -3,7 +3,7 @@
 
 {% block page-title %}{% block list-header-title %}{% firstof view.title view.model|verbose_name_plural|capfirst %}{% endblock %}{% endblock %}
 
-{% block page-subtitle %}{% block list-header-subtitle %}{% if paginator %}{% blocktranslate count total=paginator.count %}{{ total }} item{% plural %}{{ total }} items{% endblocktranslate %}{% endif %}{% endblock %}{% endblock %}
+{% block page-subtitle %}{% block list-header-subtitle %}{% if paginator and paginator.count is not None %}{% blocktranslate count total=paginator.count %}{{ total }} item{% plural %}{{ total }} items{% endblocktranslate %}{% endif %}{% endblock %}{% endblock %}
 
 {% block page-toolbar-actions %}
   {% block list-header-menu %}
@@ -19,7 +19,7 @@
   {% block list-cell %}
     {% block list-header %}{% endblock %}
     {% block list-content %}{% with bulk_actions=view.get_bulk_actions %}
-      <material-data-table class="mf-list" data-order="{{ view.ordering_kwarg }}" data-page="{{ view.page_kwarg }}" data-total="{{ paginator.count|default:''|unlocalize }}">
+      <material-data-table class="mf-list" data-order="{{ view.ordering_kwarg }}" data-page="{{ view.page_kwarg }}"{% if paginator.count is not None %} data-total="{{ paginator.count|unlocalize }}"{% endif %}>
         <table aria-labelledby="title">
           <thead><tr>
             {% if bulk_actions %}<th class="cell-select"><material-checkbox data-select-all aria-label="{% trans 'Select all' %}"></material-checkbox></th>{% endif %}

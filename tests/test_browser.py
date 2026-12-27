@@ -1077,6 +1077,32 @@ class ListSelectionTests(BrowserTestCase):
             "data-total", str(self.total)
         )
 
+    def test_selection_across_pages_without_a_total(self):
+        self.page.goto(self.live_server_url + "/atlas/country/?_search=a&_orderby=name")
+        nav = self.page.get_by_role("navigation", name="Pagination")
+        expect(nav.get_by_role("button", name="Previous page")).to_be_disabled()
+        self.rows.first.click()
+        expect(self.counter).to_have_text("1")
+        nav.get_by_role("link", name="Next page").click()
+        expect(self.page.locator(".mf-list footer")).to_contain_text("26–50")
+        self.rows.first.click()
+        expect(self.counter).to_have_text("2")
+        self.page.locator('[data-select="all"]').click()
+        nav.get_by_role("link", name="Previous page").click()
+        expect(self.page.locator(".mf-list footer")).to_contain_text("1–25")
+        expect(self.counter).to_have_text("All")
+        expect(self.page.locator(".mf-spoken")).to_have_text("Selected objects: All")
+        expect(self.page.locator("[data-select-all][checked]")).to_be_visible()
+        self.page.route("**/action/delete/**", lambda route: route.fulfill(status=204))
+        with self.page.expect_request("**/action/delete/**") as submission:
+            self.page.locator('.mf-bulk [data-action*="action/delete/"]').click()
+        data = parse_qs(submission.value.post_data)
+        self.assertEqual(data["select_all"], ["1"])
+        self.assertNotIn("pk", data)
+        self.assertEqual(
+            parse_qs(urlsplit(submission.value.url).query)["_search"], ["a"]
+        )
+
     def bulk_payload(self):
         """Intercept the submission before it reaches the delete view."""
         action = "**/action/delete/**"

@@ -393,13 +393,16 @@
     const form = body.querySelector('.mf-bulk');
     if (!form) return;
     const {all, values} = session.get('selection') ?? {values: []};
-    const total = Number(list.dataset.total);
-    const count = all ? total : values.length;
-    form.hidden = !count;
-    form.querySelector('[data-count]').textContent = `${count} / ${total}`;
-    form.previousElementSibling.textContent = count && gettext('%(count)s of %(total)s selected')
-      .replace('%(count)s', count).replace('%(total)s', total);
-    form.querySelector('[data-select=all]').hidden = count >= total;
+    const counter = form.querySelector('[data-count]');
+    const total = list.hasAttribute('data-total') ? Number(list.dataset.total) : null;
+    const count = all ? total ?? counter.dataset.all : values.length;
+    form.hidden = !count || total === 0;
+    counter.textContent = total === null ? count : `${count} / ${total}`;
+    const announcement = total === null
+      ? `${form.querySelector('material-toolbar').getAttribute('aria-label')}: ${count}`
+      : gettext('%(count)s of %(total)s selected').replace('%(count)s', count).replace('%(total)s', total);
+    form.previousElementSibling.textContent = form.hidden ? '' : announcement;
+    form.querySelector('[data-select=all]').hidden = all || (total !== null && count >= total);
   };
 
   const restoreSelection = (list, body) => {

@@ -401,9 +401,9 @@ def list_order_url(column_def, list_view):
 
 
 @register.filter
-def list_page_url(list_view):
-    """Address of any page of the list, `{page}` stands for the number."""
-    return _list_url(list_view, list_view.page_kwarg, "{page}")
+def list_page_url(list_view, page="{page}"):
+    """Address of a list page or a template for numbered pagination."""
+    return _list_url(list_view, list_view.page_kwarg, page)
 
 
 @register.filter

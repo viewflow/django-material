@@ -212,6 +212,15 @@ msgstr "Фильтр"
 msgid "Reset"
 msgstr "Сброс"
 
+msgid "Pagination"
+msgstr "Страницы"
+
+msgid "Previous page"
+msgstr "Предыдущая страница"
+
+msgid "Next page"
+msgstr "Следующая страница"
+
 #, python-format
 msgid "%(start)s–%(end)s of %(total)s"
 msgstr "%(start)s–%(end)s из %(total)s"

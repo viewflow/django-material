@@ -3,12 +3,14 @@ import weakref
 from unittest import mock
 
 from django.contrib.auth.models import User
+from django.core.paginator import EmptyPage
 from django.db.models import F
 from django.db.models.functions import Lower
+from django.http import Http404
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import path
 from material.urls import ReadonlyModelViewset
-from material.views import ListModelView
+from material.views import ListModelView, NoCountPaginator
 from material.views.list import BaseListModelView
 
 
@@ -212,6 +214,47 @@ class PaginationTests(TestCase):
             with self.subTest(orderby=orderby):
                 rows = [user.username for n in (1, 2) for user in self.page(n, orderby)]
                 self.assertEqual(rows, list(expected))
+
+    def test_no_count_keeps_the_tie_breaker_and_reads_one_extra_row(self):
+        for number, expected in ((1, "edc"), (2, "afb")):
+            with self.subTest(number=number), self.assertNumQueries(1) as queries:
+                rows = self.page(number, "first_name", paginator_class=NoCountPaginator)
+                self.assertEqual("".join(row.username for row in rows), expected)
+            self.assertIn("LIMIT 4", queries.captured_queries[0]["sql"])
+
+    def test_no_count_full_last_page_and_orphans(self):
+        for size, orphans, last in ((3, 0, [4, 5, 6]), (4, 1, [5, 6])):
+            paginator = NoCountPaginator(range(1, 7), size, orphans=orphans)
+            first, second = paginator.page(1), paginator.page(2)
+            self.assertEqual(first.next_page_number(), 2)
+            self.assertEqual(second.previous_page_number(), 1)
+            self.assertEqual((second.start_index(), second.end_index()), (size + 1, 6))
+            self.assertEqual(list(second), last)
+            self.assertFalse(second.has_next())
+            with self.assertRaises(EmptyPage):
+                second.next_page_number()
+        page = NoCountPaginator(range(5), 4, orphans=1).page(1)
+        self.assertFalse(page.has_other_pages())
+        self.assertEqual(list(page), list(range(5)))
+
+    def test_no_count_empty_and_stale_pages(self):
+        empty = NoCountPaginator([], 3).page(1)
+        self.assertEqual((empty.start_index(), empty.end_index()), (0, 0))
+        self.assertFalse(empty.has_other_pages())
+        with self.assertRaises(EmptyPage):
+            NoCountPaginator([], 3, allow_empty_first_page=False).page(1)
+        with self.assertNumQueries(2):
+            rows = self.page(3, paginator_class=NoCountPaginator)
+            self.assertEqual([u.username for u in rows], ["c", "b", "a"])
+        for number in ("last", "abc", 0, -1, 10**40):
+            with (
+                self.subTest(number=number),
+                self.assertNumQueries(0),
+                self.assertRaises(Http404),
+            ):
+                self.page(number, paginator_class=NoCountPaginator)
+        with self.assertNumQueries(2), self.assertRaises(Http404):
+            self.page(100, paginator_class=NoCountPaginator)
 
     def test_model_ordering_and_explicitly_cleared_ordering(self):
         with mock.patch.object(User._meta, "ordering", ["-last_name"]):

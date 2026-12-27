@@ -209,6 +209,15 @@ msgstr "Filtre"
 msgid "Reset"
 msgstr "Réinitialiser"
 
+msgid "Pagination"
+msgstr "Pagination"
+
+msgid "Previous page"
+msgstr "Page précédente"
+
+msgid "Next page"
+msgstr "Page suivante"
+
 #, python-format
 msgid "%(start)s–%(end)s of %(total)s"
 msgstr "%(start)s–%(end)s sur %(total)s"
