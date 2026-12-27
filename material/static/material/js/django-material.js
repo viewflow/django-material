@@ -135,7 +135,6 @@
       });
       message.remove();
     });
-    document.querySelectorAll('form').forEach(countTotals);
     nextFrame(() => {
       if (document.activeElement === document.body) focusFirst('.mf-errors, form [error], .mf-group:has(.mf-error) *') || focusFirst('[autofocus]');
     });
@@ -525,10 +524,8 @@
     forms.insertAdjacentHTML('beforeend', html);
     total.value = Number(total.value) + 1;
     forms.lastElementChild.ariaLabel += ` ${total.value}`;
-    // The number field adds its hidden input on the first render.
     nextFrame(() => {
       if (!formset.isConnected) return;
-      countTotals(formset.closest('form'));
       focusFirst(`[data-formset="${prefix}"] > .mf-forms > :last-child *`);
     });
   };
@@ -558,42 +555,6 @@
     const input = target.previousElementSibling;
     if (target.matches('material-calendar') && input?.type === 'hidden') input.value = detail.value;
   });
-
-  /** `a*b+c` of the form, `sum(items.price*items.quantity)` of a formset. */
-  const countTotals = (form) => {
-    const read = (name) => Number(form.elements.namedItem(name)?.value) || 0;
-    const count = (expression, prefix) => expression.split('+').reduce(
-      (sum, part) => sum + part.split('*').reduce((product, name) => {
-        const term = name.trim();
-        return product * (Number.isNaN(Number(term)) ? read(prefix + term) : Number(term));
-      }, 1), 0);
-    // A name in a formset is `formset-items-0-price`, the totals of the rows go first.
-    const prefixOf = (field) => /^.*-|^/.exec(field.getAttribute('name'))[0];
-    const depth = (field) => prefixOf(field).split('-').length;
-
-    [...form.querySelectorAll('[expression]')].sort((a, b) => depth(b) - depth(a)).forEach((field) => {
-      const expression = field.getAttribute('expression');
-      const ofForms = /^\s*sum\((.+)\)\s*$/.exec(expression)?.[1];
-      let result = 0;
-      if (ofForms) {
-        const name = ofForms.trim().split('.')[0];
-        const formset = `${prefixOf(field)}formset-${name}-`;
-        for (let index = 0; index < read(`${formset}TOTAL_FORMS`); index += 1) {
-          const prefix = `${formset}${index}-`;
-          if (!form.elements.namedItem(`${prefix}DELETE`)?.checked) result += count(ofForms.replaceAll(`${name}.`, ''), prefix);
-        }
-      } else {
-        result = count(expression, prefixOf(field));
-      }
-      const digits = field.getAttribute('round');
-      field.value = digits ? result.toFixed(digits) : String(Number(result.toFixed(10)));
-    });
-  };
-  // The plus and minus buttons of a number field send no `input`
-  ['input', 'valueChange'].forEach((type) => addEventListener(type, ({target}) => {
-    const form = target.closest('form');
-    if (form) countTotals(form);
-  }));
 
   /** The middle of the picture, 256 by 256. */
   const uploadAvatar = async (input) => {

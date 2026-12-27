@@ -115,7 +115,7 @@ class ItemForm(Form):
 
 
 class OrderForm(Form):
-    """A formset inside of a form, the page counts the total."""
+    """An order with a running total across its line items."""
 
     customer = forms.CharField()
     items = FormSetField(

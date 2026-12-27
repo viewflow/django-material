@@ -1,14 +1,18 @@
 """Run with Chrome and uv run --with playwright manage.py test --settings=tests.settings tests.test_browser."""
 
 from unittest import skipUnless
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
+from django import forms
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.test import override_settings
 
 from demo.crud.atlas.models import City
+from demo.forms.forms import ItemForm, OrderForm
+from material.forms import TotalCounterWidget
 
 try:
     from playwright.sync_api import expect, sync_playwright
@@ -39,6 +43,49 @@ class BrowserTestCase(StaticLiveServerTestCase):
 
 
 class OrderFormTests(BrowserTestCase):
+    def test_counter_follows_rows_removed_and_reinserted_without_add(self):
+        self.page.goto(self.live_server_url + "/forms/")
+        script = self.page.locator('script[src$="/total-counter.js"]')
+        expect(script).to_have_count(0)
+        with self.page.expect_request("**/forms/order/") as visit:
+            self.page.locator('material-navigation-item[href="/forms/order/"]').click()
+        self.assertIn("hx-boosted", visit.value.headers)
+        expect(script).to_have_count(1)
+        total = self.page.get_by_role("textbox", name="Total")
+        expect(total).to_have_value("20.00")
+
+        row = self.page.get_by_role("group", name="Items 2").evaluate_handle(
+            "row => { row.remove(); return row; }"
+        )
+        expect(total).to_have_value("10.00")
+        self.page.locator(".mf-forms").evaluate("(rows, row) => rows.append(row)", row)
+        expect(total).to_have_value("20.00")
+
+        self.page.locator('material-navigation-item[label="Widgets"]').click()
+        expect(total).to_have_count(0)
+        self.page.locator('material-navigation-item[href="/forms/order/"]').click()
+        expect(total).to_have_value("20.00")
+        expect(script).to_have_count(1)
+
+    def test_row_totals_are_ready_before_the_order_total(self):
+        subtotal = forms.DecimalField(
+            widget=TotalCounterWidget(expression="price*quantity", round=2)
+        )
+        with (
+            patch.dict(ItemForm.base_fields, subtotal=subtotal),
+            patch.dict(
+                OrderForm.base_fields["total"].widget.attrs,
+                expression="sum(items.subtotal)",
+            ),
+        ):
+            self.page.goto(self.live_server_url + "/forms/order/")
+        total = self.page.get_by_role("textbox", name="Total", exact=True)
+        expect(total).to_have_value("20.00")
+        row = self.page.get_by_role("group", name="Items 1")
+        row.get_by_role("textbox", name="Quantity").fill("4")
+        expect(row.get_by_role("textbox", name="Subtotal")).to_have_value("40.00")
+        expect(total).to_have_value("50.00")
+
     def test_total_tracks_added_edited_and_deleted_rows(self):
         self.page.goto(self.live_server_url + "/forms/order/")
         total = self.page.get_by_role("textbox", name="Total")

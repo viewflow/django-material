@@ -302,13 +302,19 @@ class JSONFieldRenderer(WidgetRenderer):
 
 
 class TotalCounterRenderer(InputRenderer):
-    """
-    Renderer for total counter widgets, `django-material.js` counts the value.
-    """
+    """Keep the submitted field inside the element that calculates its value."""
 
     def create_root(self, context):
-        context["widget"]["attrs"]["readonly"] = True
-        return super().create_root(context)
+        attrs = context["widget"]["attrs"]
+        options = _attributes(
+            {key: attrs.pop(key, None) for key in ("expression", "round")}
+        )
+        attrs["readonly"] = True
+        parent = self.root
+        self.root = ElementTree.SubElement(parent, "mf-total-counter", options)
+        field = super().create_root(context)
+        self.root = parent
+        return field
 
 
 class DateInputRenderer(WidgetRenderer):

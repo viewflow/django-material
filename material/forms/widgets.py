@@ -267,6 +267,9 @@ class TotalCounterWidget(forms.TextInput):
                 )
     """
 
+    class Media:
+        js = [widgets.Script("material/js/total-counter.js", type="module")]
+
     def __init__(self, *args, expression="", round=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.attrs["expression"] = expression
