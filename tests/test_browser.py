@@ -784,6 +784,13 @@ class AgendaFormTests(BrowserTestCase):
         link = item.get_by_role("link")
         expect(item).to_have_attribute("variant", "rail-expanded")
         expect(badge).to_be_visible()
+        item_box = item.bounding_box()
+        badge_box = badge.bounding_box()
+        self.assertAlmostEqual(
+            badge_box["x"] + badge_box["width"],
+            item_box["x"] + item_box["width"] - 16,
+            delta=1,
+        )
         count = badge.get_attribute("value")
         expect(link).to_have_accessible_name(f"Agendas {count}")
         rail.get_by_role("button", name="Toggle navigation").click()
