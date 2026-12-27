@@ -515,14 +515,35 @@ a.mf-skip:focus {
 
 .mf-fieldset > material-button { justify-self: start; }
 
-.mf-formset-row:has(> material-icon-button) {
+.mf-forms > .mf-formset-row:has(> material-icon-button) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0.5rem;
   align-items: start;
 }
 
-.mf-formset-row > material-icon-button { margin-block-start: 0.25rem; }
+.mf-forms > .mf-formset-row > material-icon-button { margin-block-start: 0.25rem; }
+
+/* In cards, keep the full width for fields. Reserve the same heading space
+   for all cards in a set, even when only existing rows allow removal. */
+.mf-forms.mf-row { counter-reset: mf-card; }
+.mf-forms > material-card { counter-increment: mf-card; }
+material-card > .mf-formset-row { position: relative; }
+
+.mf-forms:has(> material-card > .mf-formset-row > material-icon-button)
+  > material-card > .mf-formset-row::before {
+  content: "#" counter(mf-card) / "";
+  display: block;
+  padding-block-end: 1.25rem;
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: 500;
+}
+
+material-card > .mf-formset-row > material-icon-button {
+  position: absolute;
+  inset-block-start: -0.75rem;
+  inset-inline-end: -0.75rem;
+}
 
 .mf-group > legend {
   padding: 0;

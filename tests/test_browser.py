@@ -355,6 +355,13 @@ class SignupFormTests(BrowserTestCase):
                 expect(cards.last).to_be_visible()
                 tops = cards.evaluate_all("cards => cards.map(card => card.offsetTop)")
                 self.assertEqual(len(set(tops)), rows)
+                row = cards.first.locator(".mf-formset-row")
+                fields = row.locator(".mf-form").bounding_box()
+                remove = row.get_by_role(
+                    "button", name="Remove Addresses 1"
+                ).bounding_box()
+                self.assertEqual(fields["width"], row.bounding_box()["width"])
+                self.assertLessEqual(remove["y"] + remove["height"], fields["y"])
                 self.assertLessEqual(
                     self.page.evaluate("document.documentElement.scrollWidth"), width
                 )
