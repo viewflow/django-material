@@ -141,6 +141,25 @@ class ProfileFormTests(BrowserTestCase):
 
 
 class QuestionnaireTests(BrowserTestCase):
+    def test_one_choice_after_a_required_group_error_allows_resubmission(self):
+        self.page.goto(self.live_server_url + "/forms/questionnaire/")
+        self.page.get_by_role("textbox", name="Full name").fill("Alex")
+        self.page.get_by_role("textbox", name="Email").fill("alex@example.org")
+        self.page.get_by_role("button", name="Add", exact=True).click()
+        save = self.page.get_by_role("button", name="Save", exact=True)
+        save.click()
+
+        roles = self.page.get_by_role("group", name="Volunteer roles")
+        expect(roles.get_by_role("alert")).to_have_text("This field is required.")
+        roles.get_by_role("checkbox", name="Stage crew").click()
+        expect(roles.get_by_role("alert")).to_have_count(0)
+        expect(roles).not_to_have_attribute("aria-invalid", "true")
+        save.click()
+
+        data = json.loads(self.page.locator("main pre").text_content())
+        self.assertEqual(data["roles"], ["stage"])
+        self.assertEqual(data["contacts"], [])
+
     def test_checkbox_order_and_submission(self):
         self.page.goto(self.live_server_url + "/forms/questionnaire/")
         roles = self.page.get_by_role("group", name="Volunteer roles")

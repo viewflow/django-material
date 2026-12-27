@@ -544,6 +544,13 @@
   addEventListener('change', ({target}) => {
     if (target.matches('.mf-avatar-upload input')) uploadAvatar(target);
 
+    const group = target.closest('.mf-group[aria-invalid="true"]');
+    if (group) {
+      group.removeAttribute('aria-invalid');
+      group.removeAttribute('aria-describedby');
+      group.querySelector(':scope > .mf-error')?.remove();
+    }
+
     const name = target.getAttribute('name');
     if (!name) return;
     target.closest('form')?.querySelectorAll('[data-depends-on]').forEach((field) => {

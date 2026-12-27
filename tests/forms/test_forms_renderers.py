@@ -91,6 +91,8 @@ class CheckboxSelectMultipleTests(SimpleTestCase):
         form = self.Palette({"colors": ["orange", "blue", "unknown"]})
         form.fields["colors"].widget.attrs["columns"] = 3
         (field,) = FormLayout().render_form(form)
+        self.assertEqual(field.get("aria-invalid"), "true")
+        self.assertIsNone(field.find(".//material-checkbox[@error]"))
         self.assertEqual(
             [
                 box.get("value")
@@ -566,7 +568,7 @@ class Test(TestCase):
             )
 
         group = re.compile(
-            r'<fieldset class="mf-group" id="id_toppings"'
+            r'<fieldset class="mf-group"[^>]* id="id_toppings"'
             r' aria-describedby="id_toppings_text">\s*<legend[^>]*>Toppings \*</legend>'
             r'.*<p class="mf-support( mf-error)?"[^>]* id="id_toppings_text">([^<]*)</p>',
             re.DOTALL,

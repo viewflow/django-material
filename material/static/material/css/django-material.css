@@ -545,6 +545,7 @@ a.mf-skip:focus {
   color: var(--md-sys-color-on-surface-variant);
 }
 
+.mf-group[aria-invalid="true"] > legend,
 .mf-support.mf-error { color: var(--md-sys-color-error); }
 
 .mf-errors {

@@ -520,6 +520,9 @@ class CheckboxSelectMultipleRenderer(WidgetRenderer):
             )
 
         with _group(self, context) as root:
+            # An error on a checkbox blocks submission even after it is checked.
+            if self.bound_field.errors:
+                root.set("aria-invalid", "true")
             items = choice_grid(root)
             for name, options, _ in context["widget"]["optgroups"]:
                 parent = items
@@ -535,8 +538,6 @@ class CheckboxSelectMultipleRenderer(WidgetRenderer):
                     attrs["name"] = option["name"]
                     attrs["value"] = str(option["value"])
                     attrs["label"] = _plain_text(option["label"])
-                    if self.bound_field.errors:
-                        attrs["error"] = "error"
                     ElementTree.SubElement(parent, attrs.pop("tag", self.tag), attrs)
         return root
 
