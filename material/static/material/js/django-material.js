@@ -374,8 +374,11 @@
 
   addEventListener('materialSelectionChange', ({target: list, detail}) => {
     if (!list.matches('.mf-list')) return;
+    const selection = session.get('selection');
+    // Restoring all rows on this page must keep the other pages selected too.
+    if (selection?.all && detail.allSelected) return;
     const here = rowBoxes(list).map((box) => box.getAttribute('value'));
-    const elsewhere = (session.get('selection')?.values ?? []).filter((value) => !here.includes(value));
+    const elsewhere = (selection?.values ?? []).filter((value) => !here.includes(value));
     select(list, {values: [...elsewhere, ...detail.values]});
   });
 
