@@ -18,6 +18,7 @@ class DateHierarchy:
 
     levels = ("year", "month", "day")
     titles = ("Y", "YEAR_MONTH_FORMAT", "DATE_FORMAT")
+    parts = ("Y", "F", "j")
     lengths = (4, 7, 10)
 
     def __init__(self, field, value):
@@ -65,10 +66,15 @@ class DateHierarchy:
             return date_format(self.date, self.titles[self.depth - 1])
 
     @property
+    def crumb(self):
+        if self.depth:
+            return date_format(self.date, self.parts[self.depth - 1])
+
+    @property
     def parents(self):
         for level in range(self.depth - 1):
             yield self.value[: self.lengths[level]], date_format(
-                self.date, self.titles[level]
+                self.date, self.parts[level]
             )
 
     def choices(self, queryset):

@@ -1,11 +1,27 @@
 {% load i18n material %}{% if period.value or view.date_choices %}
-<nav class="mf-dates" aria-label="{{ period.label }}">
-  <span>{{ period.label }}</span>
-  <material-button icon="calendar_month" trailing-icon="arrow_drop_down" variant="{% if period.value %}tonal{% else %}outlined{% endif %}" popovertarget="date-hierarchy">{% if period.value %}{{ period.title }}{% else %}{% trans 'All' %}{% endif %}</material-button>
-  <material-menu id="date-hierarchy" aria-label="{{ period.label }}">
+<span class="mf-dates">
+  <span>{{ period.label }}
+    <material-breadcrumbs aria-label="{{ period.label }}">
+      {% if period.value %}<a href="{{ view|list_date_url }}">{% trans 'All' %}</a>{% endif %}
+      {% for value, title in period.parents %}<a href="{{ view|list_date_url:value }}">{{ title }}</a>{% endfor %}
+      {% if view.date_choices %}
+        <span><material-button size="xs" {% if period.value %}variant="tonal"{% else %}variant="outlined" icon="calendar_month"{% endif %} trailing-icon="arrow_drop_down" popovertarget="date-hierarchy">{% if period.value %}{{ period.crumb }}{% else %}{% trans 'All' %}{% endif %}</material-button></span>
+      {% else %}<span>{{ period.crumb }}</span>{% endif %}
+    </material-breadcrumbs>
+  </span>
+  {% if period.value %}
+    <material-button size="xs" variant="tonal" popovertarget="date-hierarchy" title="{{ period.label }}">
+      <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+      <span>{{ period.title }}</span>
+      <time datetime="{{ period.value }}">{% if period.depth == 3 %}{{ period.date|date:"SHORT_DATE_FORMAT" }}{% else %}{{ period.value }}{% endif %}</time>
+    </material-button>
+  {% else %}
+    <material-icon-button icon="calendar_month" variant="standard" popovertarget="date-hierarchy" aria-label="{{ period.label }}"></material-icon-button>
+  {% endif %}
+  <material-menu id="date-hierarchy" placement="bottom-end" aria-label="{{ period.label }}">
     {% if period.value %}<material-menu-item leading-icon="arrow_upward" data-href="{{ view|list_date_url }}">{% trans 'All' %}</material-menu-item>{% endif %}
     {% for value, title in period.parents %}<material-menu-item leading-icon="arrow_upward" data-href="{{ view|list_date_url:value }}">{{ title }}</material-menu-item>{% endfor %}
     {% for value, title in view.date_choices %}<material-menu-item data-href="{{ view|list_date_url:value }}">{{ title }}</material-menu-item>{% endfor %}
   </material-menu>
-</nav>
+</span>
 {% endif %}

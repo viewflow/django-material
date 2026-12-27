@@ -1097,23 +1097,41 @@ class ListSelectionTests(BrowserTestCase):
     def test_country_date_menu_narrows_and_broadens_the_same_list(self):
         listing = self.live_server_url + "/atlas/country/?_orderby=name"
         self.page.goto(listing + "&page=2")
-        dates = self.page.get_by_role("navigation", name="Independence day")
+        dates = self.page.locator(".mf-header .mf-dates")
+        crumbs = dates.get_by_role("navigation", name="Independence day")
         for label, value in (
             ("1960", "1960"),
             ("August", "1960-08"),
             ("August 1", "1960-08-01"),
-            ("1960", "1960"),
-            ("All", ""),
         ):
-            dates.get_by_role("button").click()
+            crumbs.get_by_role("button").click()
             dates.get_by_role("menuitem", name=label, exact=True).click()
+            expect(self.page).to_have_url(listing + "&_date=" + value)
+        expect(self.rows).to_have_count(1)
+        expect(self.page.locator("tbody")).to_contain_text("Benin")
+        expect(crumbs.locator("[aria-current]")).to_have_text("1")
+        for label, value in (("August", "1960-08"), ("1960", "1960"), ("All", "")):
+            crumbs.get_by_role("link", name=label, exact=True).click()
             expect(self.page).to_have_url(
                 listing + (f"&_date={value}" if value else "")
             )
-            if value == "1960-08-01":
-                expect(self.rows).to_have_count(1)
-                expect(self.page.locator("tbody")).to_contain_text("Benin")
         expect(self.rows).to_have_count(25)
+
+    def test_narrow_header_keeps_the_date_path_in_the_menu(self):
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.goto(self.live_server_url + "/atlas/country/?_date=1960-08-01")
+        dates = self.page.locator(".mf-header .mf-dates")
+        expect(dates.get_by_role("navigation")).to_be_hidden()
+        dates.get_by_role("button", name="Aug. 1, 1960").click()
+        dates.get_by_role("menuitem", name="August", exact=True).click()
+        expect(dates.get_by_role("button")).to_have_accessible_name("August 1960")
+        self.page.set_viewport_size({"width": 320, "height": 844})
+        dates.get_by_role("button", name="1960-08").click()
+        dates.get_by_role("menuitem", name="All", exact=True).click()
+        expect(dates.get_by_role("button", name="Independence day")).to_be_visible()
+        self.assertLessEqual(
+            self.page.evaluate("document.documentElement.scrollWidth"), 320
+        )
 
     def test_selection_across_pages_without_a_total(self):
         self.page.goto(self.live_server_url + "/atlas/country/?_search=a&_orderby=name")

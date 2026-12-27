@@ -261,6 +261,7 @@ a.mf-skip:focus {
 
 /* The title is at the same height on all pages, the subtitle goes under it */
 .mf-header {
+  container: mf-header / inline-size;
   display: flex;
   align-items: center;
 }
@@ -315,11 +316,43 @@ a.mf-skip:focus {
 
 .mf-dates {
   display: flex;
-  flex-wrap: wrap;
+  margin-inline-start: 0.5rem;
+}
+
+.mf-dates > span {
+  display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 1rem;
+  max-inline-size: 26rem;
+  overflow-wrap: anywhere;
   font: 500 0.875rem/1.25rem var(--md-sys-typescale-plain-font);
   color: var(--md-sys-color-on-surface-variant);
+}
+
+.mf-dates material-breadcrumbs {
+  flex: none;
+  white-space: nowrap;
+}
+
+.mf-dates a {
+  min-block-size: 3rem;
+  min-inline-size: 1.5rem;
+  color: var(--md-sys-color-primary);
+}
+
+.mf-dates > [popovertarget],
+.mf-dates time { display: none; }
+
+.mf-dates .material-symbols-outlined { font-size: 1.25rem; }
+
+@container mf-header (width < 40rem) {
+  .mf-dates > span { display: none; }
+  .mf-dates > [popovertarget] { display: inline-flex; }
+}
+
+@container mf-header (width < 22rem) {
+  .mf-dates > material-button span { display: none; }
+  .mf-dates time { display: inline; }
 }
 
 /* The rows lie on the window */
