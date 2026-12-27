@@ -237,55 +237,72 @@ def _order_for_pagination(queryset):
     return queryset.order_by(*ordering, "-pk")
 
 
+def _column_ordering(ordering, reverse):
+    """Apply a requested direction without mutating the column definition."""
+    if isinstance(ordering, str):
+        if not reverse:
+            return ordering
+        return ordering[1:] if ordering.startswith("-") else "-" + ordering
+    if isinstance(ordering, models.OrderBy):
+        return ordering.copy().reverse_ordering() if reverse else ordering
+    if hasattr(ordering, "asc"):
+        return ordering.desc() if reverse else ordering.asc()
+    return ordering
+
+
 class OrderableListViewMixin(object):
+    """Allow interactive ordering by visible column names in sortable_by.
+
+    None allows every column with an ordering. An empty collection disables
+    interactive ordering. The application's default ordering is independent.
+    """
+
     ordering = None
     ordering_kwarg = "_orderby"
+    sortable_by = None
+
+    @cached_property
+    def sortable_columns(self):
+        allowed = self.sortable_by
+        if isinstance(allowed, str):
+            allowed = (allowed,)
+        return {
+            name: column
+            for name, column in self.list_columns.items()
+            if (allowed is None or name in allowed) and column.orderby() is not None
+        }
+
+    @cached_property
+    def requested_ordering(self):
+        """Keep the first valid term for each column in request order."""
+        terms = {}
+        for term in self.request.GET.get(self.ordering_kwarg, "").split(","):
+            if not term:
+                continue
+            column = self.sortable_columns.get(term.removeprefix("-"))
+            if column is not None:
+                terms.setdefault(column, term)
+        return terms
 
     def get_ordering(self):
-        """Return the field or fields to use for ordering the queryset."""
+        """Use the configured order when no valid columns were requested."""
+        if self.requested_ordering:
+            return [
+                _column_ordering(column.orderby(), term.startswith("-"))
+                for column, term in self.requested_ordering.items()
+            ]
+
         ordering = []
+        if isinstance(self.ordering, (list, tuple)):
+            ordering.extend(self.ordering)
+        elif isinstance(self.ordering, str) or hasattr(
+            self.ordering, "resolve_expression"
+        ):
+            ordering.append(self.ordering)
 
-        # url query parameter
-        if self.ordering_kwarg in self.request.GET:
-            params = self.request.GET[self.ordering_kwarg].split(",")
-            for param in params:
-                _, prefix, param_name = param.rpartition("-")
-                column_def = self.list_columns.get(param_name)
-                if column_def:
-                    column_ordering = column_def.orderby()
-                    if column_ordering is None:
-                        continue
-                    if isinstance(column_ordering, models.OrderBy):
-                        # reverse_ordering() mutates the shared column expression.
-                        if prefix == "-":
-                            column_ordering = column_ordering.copy().reverse_ordering()
-                        ordering.append(column_ordering)
-                    elif hasattr(column_ordering, "resolve_expression"):
-                        if hasattr(column_ordering, "asc"):
-                            ordering.append(
-                                column_ordering.desc()
-                                if prefix == "-"
-                                else column_ordering.asc()
-                            )
-                        else:
-                            ordering.append(column_ordering)
-                    elif column_ordering.startswith("-") and prefix == "-":
-                        ordering.append(column_ordering[1:])
-                    else:
-                        ordering.append(prefix + column_ordering)
-        else:
-            # default view ordering
-            if isinstance(self.ordering, (list, tuple)):
-                ordering.extend(self.ordering)
-            elif isinstance(self.ordering, str) or hasattr(
-                self.ordering, "resolve_expression"
-            ):
-                ordering.append(self.ordering)
-
-            # Without a view ordering the queryset already has its own order.
-            if ordering and isinstance(self.queryset, models.QuerySet):
-                ordering.extend(self.queryset.query.order_by)
-
+        # Without a view ordering the queryset already has its own order.
+        if ordering and isinstance(self.queryset, models.QuerySet):
+            ordering.extend(self.queryset.query.order_by)
         return ordering
 
     def paginate_queryset(self, queryset, page_size):
@@ -300,57 +317,32 @@ class OrderableListViewMixin(object):
 
     @cached_property
     def columns_order(self):
-        """Return list of columns used to order the queryset."""
+        """Sort directions for the interactive headers, in priority order."""
         ordering = {}
+        if self.requested_ordering:
+            for column, term in self.requested_ordering.items():
+                descending = orderby_prefix(column.orderby()) == "-"
+                if term.startswith("-"):
+                    descending = not descending
+                ordering[column] = "desc" if descending else "asc"
+            return ordering
 
-        # ordered by the url query
-        if self.ordering_kwarg in self.request.GET:
-            params = self.request.GET[self.ordering_kwarg].split(",")
-            for param in params:
-                _, param_prefix, param_name = param.rpartition("-")
-                column_def = self.list_columns.get(param_name)
-                if column_def:
-                    column_ordering = column_def.orderby()
-                    if column_ordering is not None:
-                        # str ("-created") or a query expression (Cast(),
-                        # KeyTextTransform(), OrderBy(), ... for a virtual /
-                        # JSONField column) -- flip the base direction when
-                        # the requested prefix differs from the declared one.
-                        base_prefix = orderby_prefix(column_ordering)
-                        ordering[column_def] = (
-                            "asc" if base_prefix == param_prefix else "desc"
-                        )
-        else:
-            # Search can replace the default order with relevance.
-            queryset = getattr(self, "object_list", None)
-            raw_ordering = (
-                queryset.query.order_by
-                if isinstance(queryset, models.QuerySet)
-                else self.get_ordering()
-            )
-
-            for param in raw_ordering:
-                # queryset.query.order_by may hold expression objects; the
-                # default-order indicator is matched by field name, so only
-                # string terms can be resolved back to a column here.
-                if not isinstance(param, str):
-                    continue
-                _, param_prefix, param_name = param.rpartition("-")
-                for column_def in self.list_columns.values():
-                    if column_def in ordering:  # column order already found
-                        continue
-                    column_ordering = column_def.orderby()
-                    if column_ordering is not None and isinstance(column_ordering, str):
-                        (
-                            _,
-                            column_order_prefix,
-                            column_orderby,
-                        ) = column_ordering.rpartition("-")
-                        if param_name == column_orderby:
-                            ordering[column_def] = (
-                                "asc" if column_order_prefix == param_prefix else "desc"
-                            )
-
+        # Search can replace the default order with relevance.
+        queryset = getattr(self, "object_list", None)
+        raw_ordering = (
+            queryset.query.order_by
+            if isinstance(queryset, models.QuerySet)
+            else self.get_ordering()
+        )
+        for term in raw_ordering:
+            if not isinstance(term, str):
+                continue
+            name = term.removeprefix("-")
+            direction = "desc" if term.startswith("-") else "asc"
+            for column in self.sortable_columns.values():
+                value = column.orderby()
+                if isinstance(value, str) and value.removeprefix("-") == name:
+                    ordering.setdefault(column, direction)
         return ordering
 
 

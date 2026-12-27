@@ -4,8 +4,10 @@ from unittest import mock
 
 from django.contrib.auth.models import User
 from django.db.models import F
+from django.db.models.functions import Lower
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import path
+from material.urls import ReadonlyModelViewset
 from material.views import ListModelView
 from material.views.list import BaseListModelView
 
@@ -58,6 +60,52 @@ class Test(TestCase):  # noqa: D101
         self.assertIn('href="?_orderby=first_name"', content)
         self.assertIn('href="?_orderby=-email"', content)
         self.assertIn('href="?_orderby=last_name"', content)
+
+    def test_only_visible_sortable_columns_with_an_ordering_get_links(self):
+        response = self.client.get("/people/")
+        self.assertContains(response, 'href="?_orderby=name"')
+        self.assertContains(response, 'href="?_orderby=email"')
+        self.assertContains(response, ">Username</th>")
+        self.assertContains(response, ">Role</th>")
+        self.assertNotContains(response, "aria-sort=")
+        self.assertEqual(response.context["object_list"].query.order_by, ("-username",))
+
+    def test_unavailable_sort_preserves_the_application_order(self):
+        for term in ("username", "-is_staff", "role", "first_name", "bogus-email"):
+            with self.subTest(term=term):
+                response = self.client.get("/people/", {"_orderby": term})
+                rows = response.context["object_list"]
+                self.assertEqual(rows.query.order_by, ("-username",))
+                self.assertNotContains(response, "aria-sort=")
+                self.assertNotContains(response, 'name="_orderby"')
+
+    def test_mixed_order_keeps_allowed_terms_and_their_positions(self):
+        User.objects.create_user("charlie", first_name="anna")
+        User.objects.create_user("bob", first_name="Zoe")
+        response = self.client.get(
+            "/people/?_orderby=username,-name,role,is_staff,email"
+        )
+        rows = response.context["object_list"]
+        self.assertEqual([row.username for row in rows], ["bob", "charlie", "admin"])
+        self.assertEqual(
+            rows.query.order_by, (Lower("first_name").desc(), "email", "-pk")
+        )
+        self.assertContains(
+            response, 'aria-sort="descending" data-position="1" data-term="-name"'
+        )
+        self.assertContains(
+            response, 'aria-sort="ascending" data-position="2" data-term="email"'
+        )
+        self.assertContains(response, 'name="_orderby" value="-name,email"')
+        self.assertNotContains(response, 'data-term="username"')
+
+    def test_standalone_list_can_disable_all_sort_links(self):
+        response = self.client.get("/fixed/?_orderby=-email")
+        self.assertEqual(
+            response.context["object_list"].query.order_by, ("email", "-pk")
+        )
+        self.assertNotContains(response, 'href="?_orderby=')
+        self.assertNotContains(response, "aria-sort=")
 
     def test_search_on_list_view_without_search_fields_does_not_500(self):
         # SearchableViewMixin.search_fields defaults to None (UserListView
@@ -217,6 +265,22 @@ class PaginationTests(TestCase):
         self.assertTrue(NameView.name.orderby_column.nulls_last)
 
 
+class PeopleViewset(ReadonlyModelViewset):
+    model = User
+    list_columns = ("username", "name", "email", "role")
+    list_sortable_by = ("name", "email", "role", "is_staff")
+    list_ordering_fields = ("-username",)
+    list_filter_fields = ("is_staff",)
+
+    def name(self, obj):
+        return obj.first_name
+
+    name.orderby_column = Lower("first_name")
+
+    def role(self, obj):
+        return "Staff" if obj.is_staff else "User"
+
+
 class UserListView(ListModelView):
     model = User
     columns = (
@@ -244,6 +308,8 @@ class LinkedSubstringUserListView(ListModelView):
 
 
 urlpatterns = [
+    path("people/", PeopleViewset().urls),
+    path("fixed/", UserListView.as_view(sortable_by=(), ordering="email")),
     path(
         "user/",
         ListModelView.as_view(

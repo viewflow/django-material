@@ -34,6 +34,8 @@ class OrderViewset(DeleteViewMixin, ModelViewset):
 
 class RankedOrders(ExportViewsetMixin, OrderViewset):
     model = SearchOrder
+    list_columns = ("name", "size", "active")
+    list_sortable_by = ("name", "size")
     list_search_fields = None
     list_ordering_fields = ("name",)
     list_paginate_by = 1
@@ -166,6 +168,12 @@ class SearchTests(TestCase):
             self.assertEqual(request.user, self.admin)
             self.assertEqual(list(scoped), [self.inactive])
             self.assertEqual(term, '"blue sky"')
+
+    def test_unavailable_sort_does_not_replace_relevance(self):
+        response = self.client.get("/ranked/?_search=blue&_orderby=active")
+        self.assertEqual(list(response.context["object_list"]), [self.match])
+        self.assertContains(response, 'data-term="-size"')
+        self.assertContains(response, 'href-template="?_search=blue&amp;page={page}"')
 
     def test_custom_search_applies_to_export_and_select_all_across_pages(self):
         data = {"select_all": "1", "_confirm": "1"}

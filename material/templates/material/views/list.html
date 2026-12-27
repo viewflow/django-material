@@ -24,7 +24,7 @@
           <thead><tr>
             {% if bulk_actions %}<th class="cell-select"><material-checkbox data-select-all aria-label="{% trans 'Select all' %}"></material-checkbox></th>{% endif %}
             {% for name, column in view.list_columns.items %}{% with order=column|list_column_order:view %}
-              <th class="{{ column.column_type }}"{% if not forloop.first %} data-hide-below="{% if forloop.counter > 3 %}600{% else %}{% widthratio forloop.counter 1 160 %}{% endif %}"{% endif %}{% if order %} aria-sort="{{ order.sort }}ending" data-position="{{ order.position }}" data-term="{{ order.term }}"{% endif %}>{% if column.orderby %}<a href="{{ column|list_order_url:view }}">{{ column.header }}</a>{% else %}{{ column.header }}{% endif %}</th>
+              <th class="{{ column.column_type }}"{% if not forloop.first %} data-hide-below="{% if forloop.counter > 3 %}600{% else %}{% widthratio forloop.counter 1 160 %}{% endif %}"{% endif %}{% if order %} aria-sort="{{ order.sort }}ending" data-position="{{ order.position }}" data-term="{{ order.term }}"{% endif %}>{% if name in view.sortable_columns %}<a href="{{ column|list_order_url:view }}">{{ column.header }}</a>{% else %}{{ column.header }}{% endif %}</th>
             {% endwith %}{% endfor %}
           </tr></thead>
           <tbody>

@@ -110,7 +110,7 @@ class SearchableViewMixin(object):
         # An external index may return hits outside the filtered, permitted rows.
         results = results.filter(pk__in=queryset).distinct()
         # A column selected by the user takes precedence over relevance.
-        if getattr(self, "ordering_kwarg", None) in self.request.GET:
+        if getattr(self, "requested_ordering", None):
             ordering = self.get_ordering()
             if ordering:
                 results = results.order_by(*ordering)

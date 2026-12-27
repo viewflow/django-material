@@ -91,6 +91,7 @@ class BaseModelViewset(Viewset):
     list_filter_fields = DEFAULT
     list_search_fields = DEFAULT
     list_ordering_fields = DEFAULT
+    list_sortable_by = DEFAULT
 
     def has_view_permission(self, user, obj=None):
         if has_object_perm(user, "view", self.model, obj=obj):
@@ -112,6 +113,7 @@ class BaseModelViewset(Viewset):
             "filter_fields": self.list_filter_fields,
             "search_fields": self.list_search_fields,
             "ordering": self.list_ordering_fields,
+            "sortable_by": self.list_sortable_by,
             **self.list_view_kwargs,
             **kwargs,
         }

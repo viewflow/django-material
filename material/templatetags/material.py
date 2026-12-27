@@ -341,6 +341,13 @@ def _list_url(list_view, param, value):
     query = list_view.request.GET.copy()
     query.pop(list_view.page_kwarg, None)
     query.pop(param, None)
+    ordering_kwarg = getattr(list_view, "ordering_kwarg", None)
+    if ordering_kwarg in query:
+        order = list_order(query, list_view)
+        if order:
+            query[ordering_kwarg] = order
+        else:
+            query.pop(ordering_kwarg)
     return f"?{query.urlencode()}{'&' if query else ''}{param}={value}"
 
 
@@ -373,7 +380,9 @@ def list_page_data(page, list_view):
 
 @register.filter
 def list_order(request_kwargs, list_view):
-    return request_kwargs.get(list_view.ordering_kwarg, "")
+    if list_view.ordering_kwarg in request_kwargs:
+        return ",".join(list_view.requested_ordering.values())
+    return ""
 
 
 @register.filter(name="class_title")
