@@ -15,10 +15,15 @@ from .base import IndexViewMixin, Viewset
 
 
 class AppMenuMixin:
-    """A route that can be listed in an Application menu."""
+    """A route that can be listed in an Application menu.
+
+    On a viewset or application, set menu_count to a number or implement
+    menu_count(self, request). Return None to omit the badge and 0 to show zero.
+    """
 
     title = None
     icon: Icon | str = Icon("view_carousel")
+    menu_count = None
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -49,18 +54,29 @@ class AppMenuMixin:
 class MenuItem:
     """A page of an application in its menu, see `menu_path`."""
 
-    def __init__(self, url_name, title, icon):
+    def __init__(self, url_name, title, icon, menu_count=None):
         self.url_name = url_name
         self.title = title
         self.icon = Icon(icon) if isinstance(icon, str) else icon
+        self.menu_count = menu_count
 
     def has_view_permission(self, user, obj=None):
         return True
 
 
-def menu_path(route, view, kwargs=None, name=None, *, title=None, icon="web_asset"):
+def menu_path(
+    route,
+    view,
+    kwargs=None,
+    name=None,
+    *,
+    title=None,
+    icon="web_asset",
+    menu_count=None,
+):
     """
     Django's `path` for a page to list in the menu of its application.
+    A menu_count callable receives the request when the item is visible.
 
     .. code-block:: python
 
@@ -72,13 +88,14 @@ def menu_path(route, view, kwargs=None, name=None, *, title=None, icon="web_asse
     """
     url_pattern = path(route, view, kwargs=kwargs, name=name)
     title = title or name.replace("_", " ").capitalize()
-    url_pattern.menu_item = MenuItem(name, title, icon)
+    url_pattern.menu_item = MenuItem(name, title, icon, menu_count)
     return url_pattern
 
 
 class Application(IndexViewMixin, Viewset):
     title = ""
     icon: Icon | str = Icon("view_module")
+    menu_count = None
     menu_template_name = "material/includes/app_menu.html"
     base_template_name = "material/base_page.html"
     permission = None
@@ -150,6 +167,7 @@ class Site(IndexViewMixin, Viewset):
 
     title = None
     icon = Icon("view_comfy")
+    menu_count = None
     menu_template_name = "material/includes/site_menu.html"
     logo = None
     primary_color = None

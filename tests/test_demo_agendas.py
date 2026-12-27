@@ -1,8 +1,10 @@
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth.models import Permission, User
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
 from demo.forms.forms import AgendaForm
 from demo.forms.models import Agenda
@@ -64,6 +66,27 @@ class AgendaTests(TestCase):
         self.assertEqual(
             list(self.other.topics.values_list("subject", flat=True)),
             ["What went well", "What to improve"],
+        )
+
+    def test_menu_count_matches_upcoming_filter_after_rescheduling(self):
+        now = timezone.localtime()
+        Agenda.objects.exclude(pk=self.agenda.pk).update(
+            starts_at=now - timedelta(days=1)
+        )
+        listing = self.client.get("/forms/agenda/")
+        self.assertFalse(listing.context["view"].filterset.form.has_changed())
+        self.assertContains(listing, '<material-badge slot="badge" value="0">')
+
+        response = self.client.post(
+            f"/forms/agenda/{self.agenda.pk}/reschedule/",
+            {"new_start": (now + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M")},
+            follow=True,
+        )
+        self.assertContains(response, '<material-badge slot="badge" value="1">')
+        filtered = self.client.get("/forms/agenda/", {"upcoming": "on"})
+        self.assertEqual(list(filtered.context["object_list"]), [self.agenda])
+        self.assertContains(
+            self.client.get("/forms/"), '<material-badge slot="badge" value="1">'
         )
 
     def test_reorder_only_survives_a_fresh_get(self):

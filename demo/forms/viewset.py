@@ -3,12 +3,13 @@ import json
 from django.core.files.uploadedfile import UploadedFile
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db.models import Model
-from django.forms import PasswordInput
+from django.forms import CheckboxInput, PasswordInput
 from django.forms.formsets import DELETION_FIELD_NAME, ORDERING_FIELD_NAME
 from django.shortcuts import render
 from django.urls import path
 from django.utils import formats, timezone
 from django.views import generic
+from django_filters import BooleanFilter, FilterSet
 from formtools.wizard.views import SessionWizardView
 
 from demo.crud.atlas.models import City
@@ -122,12 +123,32 @@ class RescheduleMeeting(BaseObjectActionView):
         super().message_user(f"Meeting rescheduled for {when}")
 
 
+def upcoming_meetings(queryset):
+    return queryset.filter(starts_at__gte=timezone.now())
+
+
+class AgendaFilterSet(FilterSet):
+    upcoming = BooleanFilter(
+        label="Upcoming meetings",
+        widget=CheckboxInput,
+        initial=False,
+        method="filter_upcoming",
+    )
+
+    def filter_upcoming(self, queryset, name, value):
+        return upcoming_meetings(queryset) if value else queryset
+
+
 class AgendaViewset(ModelViewset):
     icon = "event_note"
     model = Agenda
     form_class = forms.AgendaForm
     queryset = Agenda.objects.prefetch_related("topics")
     list_columns = ("meeting", "starts_at", "first_topic", "total_minutes")
+    list_filterset_class = AgendaFilterSet
+
+    def menu_count(self, request):
+        return upcoming_meetings(self.queryset).count()
 
     @property
     def reschedule_path(self):

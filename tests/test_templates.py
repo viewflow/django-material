@@ -1,5 +1,7 @@
+from unittest.mock import patch
+
 import html5lib
-from django.contrib.auth.models import AnonymousUser
+from django.contrib.auth.models import AnonymousUser, Group, User
 from django.shortcuts import render
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import path
@@ -85,6 +87,36 @@ class Test(TestCase):
             content,
         )
 
+    def test_counts_follow_the_current_user_and_skip_hidden_items(self):
+        def badges(user):
+            self.client.force_login(user)
+            page = html5lib.parse(
+                self.client.get("/pages/").content, namespaceHTMLElements=False
+            )
+            return {
+                item.get("label"): item.find("material-badge[@slot='badge']")
+                for item in page.iter("material-navigation-item")
+            }
+
+        staff = User.objects.create_user("reviewer", is_staff=True)
+        staff.groups.add(Group.objects.create(name="Editors"))
+        reader = User.objects.create_user("reader")
+
+        items = badges(staff)
+        self.assertEqual(items["Pages"].get("value"), "1")
+        self.assertEqual(items["Groups"].get("value"), "1")
+        self.assertEqual(items["Review queue"].get("value"), "999+")
+        self.assertEqual(items["Review queue"].get("aria-label"), "1400")
+        self.assertIsNone(items["About"])
+
+        with patch.object(ReviewQueue, "menu_count") as counter:
+            items = badges(reader)
+            counter.assert_not_called()
+        self.assertNotIn("Review queue", items)
+        self.assertIsNone(items["Pages"])
+        self.assertEqual(items["Groups"].get("value"), "0")
+        self.assertEqual(badges(staff)["Groups"].get("value"), "1")
+
     def test_lockscreen__404(self):
         response = render(self.request, "404.html", {})
         self.validator.parse(response.content)
@@ -99,9 +131,24 @@ class TestViewset(IndexViewMixin, AppMenuMixin, Viewset):
     )
 
 
+class ReviewQueue(TestViewset):
+    title = "Review queue"
+
+    def has_view_permission(self, user, obj=None):
+        return user.is_staff
+
+    def menu_count(self, request):
+        return 1400
+
+
 class PagesApplication(Application):
     title = "Pages"
     app_name = "pages"
+    viewsets = [ReviewQueue()]
+
+    def menu_count(self, request):
+        return 1 if request.user.is_staff else None
+
     urlpatterns = [
         menu_path(
             "",
@@ -115,6 +162,12 @@ class PagesApplication(Application):
             name="api",
             title="Our API",
             icon="code",
+        ),
+        menu_path(
+            "groups/",
+            TemplateView.as_view(template_name="material/base_page.html"),
+            name="groups",
+            menu_count=lambda request: request.user.groups.count(),
         ),
     ]
 

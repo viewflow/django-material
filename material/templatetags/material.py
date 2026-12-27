@@ -14,7 +14,7 @@ from django.db.models import Model
 from django.http import Http404
 from django.urls import NoReverseMatch, URLResolver, get_resolver
 from django.utils.encoding import force_str
-from django.utils.html import conditional_escape
+from django.utils.html import conditional_escape, format_html
 
 from material.contrib import auth
 from material.forms import FormLayout
@@ -329,6 +329,25 @@ def has_perm(app, user):
         {% endif %}
     """
     return app.has_view_permission(user)
+
+
+@register.simple_tag(takes_context=True)
+def menu_badge(context, item):
+    """Render the count inside a visible navigation item for this request."""
+    count = getattr(item, "menu_count", None)
+    if callable(count):
+        count = count(context["request"])
+    if count is None:
+        return ""
+    # Material badges have room for four characters. Keep the full accessible name.
+    if count > 999:
+        return format_html(
+            '<material-badge slot="badge" value="999+" aria-label="{}"></material-badge>',
+            count,
+        )
+    return format_html(
+        '<material-badge slot="badge" value="{}"></material-badge>', count
+    )
 
 
 @register.filter

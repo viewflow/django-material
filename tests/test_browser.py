@@ -776,6 +776,26 @@ class SignupFormTests(BrowserTestCase):
 
 
 class AgendaFormTests(BrowserTestCase):
+    def test_menu_count_in_both_rail_sizes_and_keyboard_navigation(self):
+        self.page.goto(self.live_server_url + "/forms/")
+        rail = self.page.locator("material-navigation-rail")
+        item = rail.locator('material-navigation-item[label="Agendas"]')
+        badge = item.locator("material-badge")
+        link = item.get_by_role("link")
+        expect(item).to_have_attribute("variant", "rail-expanded")
+        expect(badge).to_be_visible()
+        count = badge.get_attribute("value")
+        expect(link).to_have_accessible_name(f"Agendas {count}")
+        rail.get_by_role("button", name="Toggle navigation").click()
+        expect(item).to_have_attribute("variant", "rail-collapsed")
+        expect(badge).to_be_visible()
+        rail.get_by_role("link", name="Widgets", exact=True).press("ArrowDown")
+        expect(link).to_be_focused()
+        self.page.keyboard.press("Enter")
+        expect(self.page).to_have_url(self.live_server_url + "/forms/agenda/")
+        expect(link).to_have_attribute("aria-current", "page")
+        expect(link).to_have_accessible_name(f"Agendas {count}")
+
     def test_reschedule_shows_the_new_time_and_a_link_to_the_meeting(self):
         self.page.goto(self.live_server_url + "/forms/agenda/add/")
         main = self.page.locator("main")
