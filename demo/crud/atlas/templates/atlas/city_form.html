@@ -1,0 +1,9 @@
+{% extends "material/views/form.html" %}
+{% load material %}
+
+{% block form-cell %}
+  <div class="mf-object">
+    {{ block.super }}
+    {% object_card object.country "code" "continent" "independence_day" actions=True %}
+  </div>
+{% endblock %}

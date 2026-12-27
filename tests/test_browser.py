@@ -924,6 +924,37 @@ class InlineFormSetTests(BrowserTestCase):
         expect(second.get_by_role("button")).to_have_count(0)
 
 
+class ObjectCardTests(BrowserTestCase):
+    fixtures = ["atlas.json", "users.json"]
+
+    def test_country_beside_the_city_form(self):
+        page = self.page
+        page.set_viewport_size({"width": 1440, "height": 900})
+        page.goto(self.live_server_url + "/atlas/city/2602/change/")
+        main = page.locator("main")
+        form = main.locator("form")
+        card = main.get_by_role("region", name="France")
+        expect(main.get_by_role("heading", level=1)).to_have_count(1)
+        expect(form).to_have_count(1)
+        expect(card.get_by_role("link", name="Europe")).to_be_visible()
+        expect(card.get_by_role("link", name="Change France")).to_have_attribute(
+            "href", "/atlas/country/16/change/"
+        )
+        box = form.bounding_box()
+        self.assertGreater(card.bounding_box()["x"], box["x"] + box["width"])
+
+        page.set_viewport_size({"width": 390, "height": 844})
+        # The navigation drawer animates out of the way on resize.
+        page.wait_for_function(
+            "document.querySelector('main').clientWidth === innerWidth"
+        )
+        box = form.bounding_box()
+        self.assertGreater(card.bounding_box()["y"], box["y"] + box["height"])
+        self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
+        card.get_by_role("link", name="France", exact=True).click()
+        expect(main.get_by_role("heading", level=1)).to_have_text("France")
+
+
 class ListSelectionTests(BrowserTestCase):
     fixtures = ["atlas.json", "users.json"]
 

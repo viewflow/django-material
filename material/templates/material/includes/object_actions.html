@@ -1,0 +1,1 @@
+{% for action in view.get_object_actions %}<material-button variant="outlined"{% if action.icon %} icon="{{ action.icon.icon_name }}"{% endif %} href="{{ action.url }}">{{ action.name }}</material-button>{% endfor %}

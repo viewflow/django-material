@@ -790,7 +790,7 @@ material-card > .mf-formset-row:has(> [data-order])::before { padding-inline-sta
   max-inline-size: 60rem;
 }
 
-.mf-object > aside { flex: 1 1 16rem; }
+.mf-object > aside, .mf-object > .mf-object-card { flex: 1 1 16rem; }
 
 .mf-object h2 { margin: 0 0 0.75rem; }
 
@@ -805,6 +805,22 @@ material-card > .mf-formset-row:has(> [data-order])::before { padding-inline-sta
     margin-block-end: 1.125rem;
   }
 }
+
+.mf-object-card {
+  align-self: flex-start;
+  overflow-wrap: anywhere;
+}
+
+.mf-object-card > header {
+  display: flex;
+  align-items: center;
+  margin-block-end: 1rem;
+}
+
+.mf-object-card h2 { margin: 0; }
+.mf-object-card h2 a:not(:hover) { text-decoration: none; }
+.mf-object-card .mf-value { padding-inline: 0; }
+.mf-object-card .mf-actions { margin-block-start: 1rem; }
 
 /* The data of an object: Google's connected fields, in the layout of the form */
 

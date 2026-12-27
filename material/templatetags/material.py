@@ -9,7 +9,9 @@ import re
 from functools import lru_cache
 
 from django import forms, template
+from django.core.exceptions import PermissionDenied
 from django.db.models import Model
+from django.http import Http404
 from django.urls import NoReverseMatch, URLResolver, get_resolver
 from django.utils.encoding import force_str
 from django.utils.html import conditional_escape
@@ -171,6 +173,56 @@ def object_data(context, data, layout=None):
         {% object_data view.get_object_data view.layout %}
     """
     return ValueLayout(layout).render(data, context=context)
+
+
+@register.inclusion_tag("material/includes/object_detail_card.html", takes_context=True)
+def object_card(context, obj, *fields, actions=False):
+    """Show a saved record using its detail view, optionally limited to named values.
+
+    {% object_card city.country "code" "continent" actions=True %}
+    """
+    request = context.get("request")
+    match = getattr(request, "resolver_match", None)
+    site = getattr(match, "site", None)
+    if (
+        not site
+        or not request.user.is_authenticated
+        or not isinstance(obj, Model)
+        or obj._state.adding
+    ):
+        return {}
+
+    viewset = getattr(match, "viewset", None)
+    if getattr(viewset, "model", None) is not type(obj):
+        viewset = site._viewset_models.get(type(obj))
+    if not hasattr(viewset, "detail_view_class"):
+        return {}
+
+    parent = viewset.parent
+    while parent:
+        if not parent.has_view_permission(request.user):
+            return {}
+        parent = parent.parent
+
+    # Read the saved version through the detail view's queryset and permissions.
+    # The surrounding form may already have changed its instance during validation.
+    view = viewset.detail_view_class(**viewset.get_detail_view_kwargs())
+    view.setup(request, **viewset.get_route_kwargs(match, pk=obj.pk))
+    try:
+        view.object = view.get_object()
+        url = viewset.get_object_url(request, view.object)
+    except (Http404, PermissionDenied, NoReverseMatch):
+        return {}
+    data = view.get_object_data()
+    if fields:
+        data = (item for item in data if getattr(item[0], "name", item[1]) in fields)
+    return {
+        "request": request,
+        "view": view,
+        "url": url,
+        "data": data,
+        "actions": actions,
+    }
 
 
 @lru_cache

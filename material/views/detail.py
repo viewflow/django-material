@@ -14,7 +14,7 @@ from django.urls import NoReverseMatch
 from django.utils.decorators import method_decorator
 from django.views import generic
 
-from material.utils import has_object_perm, get_object_data
+from material.utils import get_object_data, has_object_perm, viewprop
 
 from .base import FormLayoutMixin
 
@@ -24,6 +24,12 @@ class DetailModelView(FormLayoutMixin, generic.DetailView):
     viewset = None
     page_actions = None
     object_actions = None
+
+    @viewprop
+    def queryset(self):
+        if self.viewset is not None and hasattr(self.viewset, "get_queryset"):
+            return self.viewset.get_queryset(self.request)
+        return None
 
     def has_view_permission(self, user, obj=None):
         if self.viewset is not None and hasattr(self.viewset, "has_view_permission"):

@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth.models import Permission, User
 from django.db import models
+from django.template import RequestContext, Template
 from django.test import TestCase, override_settings
 from django.urls import path
 
@@ -14,7 +15,7 @@ from material.urls import (
     route,
 )
 from material.utils import viewprop
-from material.views import DetailModelView, UpdateModelView
+from material.views import Action, DetailModelView, UpdateModelView
 
 
 class DetailAuthor(models.Model):
@@ -112,6 +113,10 @@ class TotalView(DetailModelView):
     def get_object_data(self):
         yield from super().get_object_data()
         yield None, "Total", 5
+
+    def get_object_actions(self):
+        if self.request.user.is_superuser:
+            yield Action("Print & preview", url=f"/print/{self.object.pk}/")
 
 
 class OwnBookViewset(BookViewset):
@@ -288,6 +293,71 @@ class Test(TestCase):
         self.assertLess(html.index(">Shop<"), html.index("mf-rest"))
         self.assertGreater(html.index(">Title<"), html.index("mf-rest"))
         self.assertIn("<span>Total</span><div>5</div>", html)
+
+    def test_two_cards_with_their_own_records_fields_and_links(self):
+        request = self.client.get(
+            f"/books/detailbook/{self.book.pk}/detail/"
+        ).wsgi_request
+        self.book.title = "Unsaved change"
+        template = Template(
+            '{% load material %}{% object_card book "title" "author" %}'
+            "{% object_card author actions=True %}"
+        )
+        html = template.render(
+            RequestContext(request, {"book": self.book, "author": self.author})
+        )
+        self.assertEqual(html.count("<h2"), 2)
+        self.assertNotIn("<h1", html)
+        self.assertNotIn("<form", html)
+        self.assertIn("<span>Title</span><div>A &lt;i&gt;</div>", html)
+        self.assertNotIn("Unsaved change", html)
+        self.assertNotIn("<span>Pages</span>", html)
+        self.assertIn("In {braces}", html)
+        self.assertIn(f'href="/books/detailbook/{self.book.pk}/detail/"', html)
+        self.assertNotIn(f'href="/books/detailbook/{self.book.pk}/change/"', html)
+        self.assertIn(f'href="/books/detailauthor/{self.author.pk}/change/"', html)
+        link = f'<a href="/books/detailauthor/{self.author.pk}/detail/">Tom &amp; &lt;b&gt;Jerry&lt;/b&gt;</a>'
+        self.assertEqual(html.count(link), 2)
+
+    def test_card_uses_the_active_detail_overrides_and_checks_permissions(self):
+        template = Template(
+            '{% load material %}{% object_card book "shop" "Total" actions=True %}'
+        )
+        path = f"/books/ownbook/{self.book.pk}/"
+        response = self.client.get(path + "detail/")
+        html = template.render(
+            RequestContext(response.wsgi_request, {"book": self.book})
+        )
+        self.assertIn("<span>Total</span><div>5</div>", html)
+        self.assertNotIn("<span>Title</span>", html)
+        self.assertIn(f'href="{path}change/"', html)
+        action = f'href="/print/{self.book.pk}/">Print &amp; preview</material-button>'
+        self.assertContains(response, action)
+        self.assertIn(action, html)
+
+        self.login(DetailBook)
+        request = self.client.get(path + "detail/").wsgi_request
+        html = template.render(RequestContext(request, {"book": self.book}))
+        self.assertIn(f'href="{path}detail/"', html)
+        self.assertNotIn("<material-button", html)
+        self.assertNotIn("/change/", html)
+
+    def test_card_hides_inaccessible_or_missing_objects(self):
+        secret = DetailBook.objects.create(title="Secret", author=self.author)
+        shelf = DetailShelf.objects.create(author=self.author)
+        self.login(DetailBook, DetailShelf)
+        self.assertEqual(
+            self.client.get(f"/books/detailbook/{secret.pk}/detail/").status_code, 404
+        )
+        request = self.client.get(
+            f"/books/detailbook/{self.book.pk}/detail/"
+        ).wsgi_request
+        template = Template("{% load material %}{% object_card item actions=True %}")
+        # Outside the queryset, missing model permission, closed app, new and absent.
+        for item in (secret, self.author, shelf, DetailBook(), None):
+            with self.subTest(item=item):
+                html = template.render(RequestContext(request, {"item": item}))
+                self.assertEqual(html.strip(), "")
 
     def test_text_is_escaped(self):
         self.assertEqual(self.value("Title"), "A &lt;i&gt;")
