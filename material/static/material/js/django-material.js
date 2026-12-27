@@ -125,6 +125,7 @@
   };
 
   const start = () => {
+    document.querySelectorAll('[data-formset]').forEach(updateFormset);
     document.querySelectorAll('#messages > p').forEach((message) => {
       const link = message.querySelector('a');
       link?.remove();
@@ -503,29 +504,130 @@
   });
 
   addEventListener('click', ({target}) => {
+    const remove = target.closest?.('.mf-formset-row > material-icon-button');
+    if (remove) toggleRemoval(remove);
     const button = target.closest?.('material-button');
     if (!button) return;
     if ('novalidate' in button.dataset) button.closest('form').noValidate = true;
     if (button.parentElement.matches('[data-formset]')) addForm(button.parentElement);
   });
 
+  const managementField = (formset, name) => formset.elements.namedItem(`${formset.dataset.formset}-${name}`);
+
+  const formRows = (formset) => Array.from(formset.querySelector(':scope > .mf-forms').children,
+    (child) => child.matches('material-card') ? child.firstElementChild : child);
+
+  // A deleted row must skip validation, but keep its values for Undo if
+  // another row fails on the server. Preserve repeated names and files.
+  const rowValues = (fields) => {
+    const data = new FormData(fields.closest('form'));
+    const values = new Map();
+    fields.querySelectorAll('[name]:not([disabled])').forEach((field) => {
+      // Django's hidden fields (IDs, management counts) stay enabled.
+      if (field.closest('[hidden]')) return;
+      const name = field.getAttribute('name');
+      values.set(field, data.getAll(name));
+      data.delete(name);
+    });
+    return values;
+  };
+
+  addEventListener('formdata', ({target, formData}) => {
+    target.querySelectorAll('.mf-formset-row > [inert]').forEach((fields) => {
+      fields.mfValues.forEach((values, field) => {
+        values.forEach((value) => formData.append(field.getAttribute('name'), value));
+      });
+    });
+  });
+
+  const markDeleted = (fields, deleted) => {
+    if (fields.inert === deleted) return;
+    if (deleted) fields.mfValues = rowValues(fields);
+    fields.inert = deleted;
+    for (const field of fields.mfValues.keys()) field.toggleAttribute('disabled', deleted);
+    if (!deleted) delete fields.mfValues;
+  };
+
+  const updateFormset = (formset) => {
+    const rows = formRows(formset);
+    const label = formset.querySelector(':scope > legend')?.textContent ?? '';
+    const active = rows.filter((row) => !row.querySelector(':scope > input:checked')).length;
+    const atMin = active <= Number(managementField(formset, 'MIN_NUM_FORMS').value);
+    const atMax = active >= Number(managementField(formset, 'MAX_NUM_FORMS').value);
+    managementField(formset, 'TOTAL_FORMS').value = rows.length;
+    formset.querySelector(':scope > material-button').disabled = atMax;
+    rows.forEach((row, index) => {
+      row.ariaLabel = `${label} ${index + 1}`.trim();
+      const checkbox = row.querySelector(':scope > input');
+      if (!checkbox) return;
+      const fields = checkbox.previousElementSibling;
+      const button = checkbox.nextElementSibling;
+      const deleted = checkbox.checked;
+      button.disabled = deleted ? atMax : atMin;
+      button.setAttribute('icon', deleted ? 'undo' : 'close');
+      button.title = deleted ? gettext('Undo') : gettext('Remove');
+      button.setAttribute('aria-label', `${button.title} ${row.ariaLabel}`);
+      markDeleted(fields, deleted);
+    });
+  };
+
+  // Keep the live controls (including files) and change only references to
+  // the row prefix, including those in a nested formset's empty template.
+  const rowReferences = new Set([
+    'name', 'id', 'for', 'aria-describedby', 'aria-labelledby', 'data-formset', 'data-depends-on', 'src',
+  ]);
+
+  const renameForm = (row, from, to) => {
+    for (const field of row.querySelectorAll('*')) {
+      if (field.matches('template')) renameForm(field.content, from, to);
+      for (const attr of field.attributes) {
+        if (rowReferences.has(attr.name) && attr.value.includes(from)) attr.value = attr.value.replaceAll(from, to);
+      }
+    }
+  };
+
+  const isEmptyForm = (row) => [...rowValues(row).values()].flat().every(
+    (value) => value instanceof File ? !value.name : !value);
+
+  const toggleRemoval = (button) => {
+    const formset = button.closest('[data-formset]');
+    const row = button.parentElement;
+    const rows = formRows(formset);
+    const index = rows.indexOf(row);
+    const checkbox = button.previousElementSibling;
+    const extra = index >= Number(managementField(formset, 'INITIAL_FORMS').value);
+    if (!checkbox.checked && extra && isEmptyForm(row)) {
+      row.closest('.mf-forms > *').remove();
+      rows.splice(index, 1);
+      const prefix = formset.dataset.formset;
+      for (let i = index; i < rows.length; i++) {
+        renameForm(rows[i], `${prefix}-${i + 1}-`, `${prefix}-${i}-`);
+      }
+      updateFormset(formset);
+      const next = rows[index] ?? rows[index - 1];
+      const focus = next?.querySelector(':scope > material-icon-button:enabled');
+      (focus ?? formset.querySelector(':scope > material-button')).focus();
+    } else {
+      checkbox.checked = !checkbox.checked;
+      updateFormset(formset);
+      checkbox.dispatchEvent(new Event('input', {bubbles: true}));
+      checkbox.dispatchEvent(new Event('change', {bubbles: true}));
+    }
+  };
+
   const addForm = (formset) => {
     const prefix = formset.dataset.formset;
-    const counter = (name) => formset.querySelector(`[name="${prefix}-${name}"]`);
-    const total = counter('TOTAL_FORMS');
-    if (Number(total.value) >= Number(counter('MAX_NUM_FORMS').value)) {
-      warn({message: gettext('No more forms can be added')});
-      return;
-    }
+    const total = managementField(formset, 'TOTAL_FORMS');
     // A formset inside of the form keeps its own `__prefix__`.
     const html = formset.querySelector(':scope > template').innerHTML
       .replaceAll(`${prefix}-__prefix__`, `${prefix}-${total.value}`);
     const forms = formset.querySelector(':scope > .mf-forms');
     forms.insertAdjacentHTML('beforeend', html);
-    total.value = Number(total.value) + 1;
-    forms.lastElementChild.ariaLabel += ` ${total.value}`;
+    updateFormset(formset);
+    forms.lastElementChild.querySelectorAll('[data-formset]').forEach(updateFormset);
+    const before = document.activeElement;
     nextFrame(() => {
-      if (!formset.isConnected) return;
+      if (!formset.isConnected || document.activeElement !== before) return;
       focusFirst(`[data-formset="${prefix}"] > .mf-forms > :last-child *`);
     });
   };

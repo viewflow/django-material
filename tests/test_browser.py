@@ -12,10 +12,17 @@ from django.contrib.auth.models import User
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.core.validators import MinValueValidator
 from django.test import override_settings
+from django.urls import path
+from django.views.generic import UpdateView
 
 from demo.crud.atlas.models import City
 from demo.forms.forms import ItemForm, OrderForm, WidgetsForm
-from material.forms import TotalCounterWidget
+from material.forms import FormSet, InlineFormSetField, Layout, TotalCounterWidget
+from tests.forms.test_forms__formsetfield import (
+    ModelFormsetFieldForm,
+    TestFormChildModel,
+    TestFormsModel,
+)
 
 try:
     from playwright.sync_api import expect, sync_playwright
@@ -141,6 +148,38 @@ class ProfileFormTests(BrowserTestCase):
 
 
 class QuestionnaireTests(BrowserTestCase):
+    def test_empty_contacts_can_be_removed_without_submitting(self):
+        self.page.goto(self.live_server_url + "/forms/questionnaire/")
+        self.page.get_by_role("textbox", name="Full name").fill("Alex")
+        self.page.get_by_role("textbox", name="Email").fill("alex@example.org")
+        self.page.get_by_role("checkbox", name="Stage crew").click()
+        add = self.page.get_by_role("button", name="Add", exact=True)
+        add.click()
+        add.click()
+        last = self.page.get_by_role("group", name="Emergency contacts 3")
+        last.get_by_role("textbox", name="Name").fill("Sam")
+        last.get_by_role("textbox", name="Phone").fill("123")
+        posts = []
+        self.page.on(
+            "request", lambda req: posts.append(req) if req.method == "POST" else None
+        )
+        for number in (2, 1):
+            remove = self.page.get_by_role(
+                "button", name=f"Remove Emergency contacts {number}"
+            )
+            remove.press("Enter")
+            expect(remove).to_be_focused()
+        expect(
+            self.page.locator('[name="formset-contacts-TOTAL_FORMS"]')
+        ).to_have_value("1")
+        expect(self.page.locator("#id_formset-contacts-0-name")).to_have_attribute(
+            "name", "formset-contacts-0-name"
+        )
+        self.assertFalse(posts)
+        self.page.get_by_role("button", name="Save", exact=True).click()
+        data = json.loads(self.page.locator("main pre").text_content())
+        self.assertEqual(data["contacts"], [{"name": "Sam", "phone": "123"}])
+
     def test_one_choice_after_a_required_group_error_allows_resubmission(self):
         self.page.goto(self.live_server_url + "/forms/questionnaire/")
         self.page.get_by_role("textbox", name="Full name").fill("Alex")
@@ -261,11 +300,82 @@ class OrderFormTests(BrowserTestCase):
 
         row.get_by_role("textbox", name="Quantity").fill("3")
         expect(total).to_have_value("50.00")
-        delete = row.get_by_role("checkbox", name="Delete")
-        delete.click()
+        row.get_by_role("button", name="Remove Items 3").click()
         expect(total).to_have_value("20.00")
-        delete.click()
+        row.get_by_role("button", name="Undo Items 3").click()
         expect(total).to_have_value("50.00")
+
+
+class CardForm(ModelFormsetFieldForm):
+    children = InlineFormSetField(
+        model=TestFormChildModel,
+        fields=["address"],
+        extra=0,
+        min_num=1,
+        max_num=2,
+        can_delete_extra=False,
+    )
+    layout = Layout("name", FormSet("children", card_desktop=6))
+
+
+urlpatterns = [
+    path(
+        "edit/<int:pk>/",
+        UpdateView.as_view(
+            model=TestFormsModel,
+            form_class=CardForm,
+            template_name="forms/form.html",
+            success_url="/edit/{id}/",
+        ),
+    ),
+]
+
+
+@override_settings(ROOT_URLCONF=__name__, INSTALLED_APPS=settings.INSTALLED_APPS)
+class InlineFormSetTests(BrowserTestCase):
+    def setUp(self):
+        parent = TestFormsModel.objects.create(name="Alex")
+        parent.children.create(address="First")
+        parent.children.create(address="Second")
+        super().setUp()
+        self.page.goto(f"{self.live_server_url}/edit/{parent.pk}/")
+
+    def test_deletion_can_be_undone_until_save_succeeds(self):
+        add = self.page.get_by_role("button", name="Add", exact=True)
+        save = self.page.get_by_role("button", name="Save", exact=True)
+        first = self.page.get_by_role("group", name="Children 1")
+        second = self.page.get_by_role("group", name="Children 2")
+        address = first.get_by_role("textbox", name="Address")
+        remove = first.get_by_role("button", name="Remove Children 1")
+        undo = first.get_by_role("button", name="Undo Children 1")
+        expect(add).to_be_disabled()
+        address.fill("")
+        remove.click()
+        expect(add).to_be_enabled()
+        expect(second.get_by_role("button")).to_be_disabled()
+        undo.click()
+        expect(address).to_have_value("")
+        address.fill("Edited")
+        first.locator("material-textfield").evaluate(
+            "field => field.setCustomValidity('Invalid address')"
+        )
+        remove.click()
+        second.get_by_role("textbox", name="Address").fill("")
+        save.click()
+        expect(second.get_by_role("textbox")).to_have_accessible_description(
+            "This field is required."
+        )
+        self.assertIn('value="First"', self.page.request.get(self.page.url).text())
+        undo.click()
+        expect(address).to_have_value("Edited")
+        remove.click()
+        second.get_by_role("textbox", name="Address").fill("Kept")
+        save.click()
+        expect(address).to_have_value("Kept")
+        expect(second).to_have_count(0)
+        add.click()
+        expect(second.get_by_role("textbox")).to_be_visible()
+        expect(second.get_by_role("button")).to_have_count(0)
 
 
 class ListSelectionTests(BrowserTestCase):

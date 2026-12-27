@@ -23,7 +23,6 @@ import posixpath
 import re
 from collections import defaultdict
 from contextlib import contextmanager
-from copy import copy
 from datetime import datetime
 from functools import lru_cache
 from typing import List, Optional, Type, Union
@@ -625,39 +624,52 @@ class FormWidgetRenderer(WidgetRenderer):
 
 
 class FormSetWidgetRenderer(WidgetRenderer):
-    """
-    Renderer for formsets, `django-material.js` adds the new forms.
-    """
+    """Render the forms and an empty row for `django-material.js`."""
 
     def get_layout(self, form):
         layout = getattr(form, "layout", None)
         if layout is not None:
-            if "DELETE" in form.fields and "DELETE" not in layout.children:
-                layout = copy(layout)
-                layout.children = [*layout.children, Span("DELETE")]
             return layout
 
-        names = [field.name for field in form if not _is_hidden(field)]
-        has_delete = "DELETE" in names
-        if has_delete:
-            names.remove("DELETE")
+        names = [
+            field.name
+            for field in form
+            if field.name != "DELETE" and not _is_hidden(field)
+        ]
         size = next(size for size in (4, 3, 2, 1) if len(names) % size == 0)
-        rows = [Row(*names[i : i + size]) for i in range(0, len(names), size)]
-        if has_delete:
-            rows = [Row(Column(*rows, desktop=10), "DELETE")]
-        return Layout(*rows)
+        return Layout(*(Row(*names[i : i + size]) for i in range(0, len(names), size)))
 
     def render_form(self, root: ElementTree.Element, form, number=""):
-        element = self.get_layout(form).render_form(form)
         if isinstance(self.layout_node, FormSet):
             attrs = {"variant": "outlined", "class": self.layout_node.card_class()}
-            card = ElementTree.Element("material-card", attrs)
-            card.append(element)
-            element = card
-        # The fields of all forms have the same labels
+            root = ElementTree.SubElement(root, "material-card", attrs)
         label = f"{_plain_text(self.bound_field.label)} {number}".strip()
-        element.attrib.update({"role": "group", "aria-label": label})
-        root.append(element)
+        attrs = {"role": "group", "aria-label": label, "class": "mf-formset-row"}
+        row = ElementTree.SubElement(root, "div", attrs)
+        fields = self.get_layout(form).render_form(form)
+        row.append(fields)
+        if "DELETE" not in form.fields or form.fields["DELETE"].disabled:
+            return
+
+        delete = form["DELETE"]
+        # An explicit layout can supply its own deletion control.
+        if any(field.get("name") == delete.html_name for field in fields.iter()):
+            return
+
+        attrs = {"type": "checkbox", "hidden": "", "name": delete.html_name}
+        if delete.value():
+            attrs["checked"] = ""
+        ElementTree.SubElement(row, "input", attrs)
+        ElementTree.SubElement(
+            row,
+            "material-icon-button",
+            {
+                "type": "button",
+                "variant": "standard",
+                "icon": "close",
+                "aria-label": f"{gettext('Delete')} {label}",
+            },
+        )
 
     def render(self, template_name, context, request=None):
         formset = context["widget"]["value"]

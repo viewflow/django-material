@@ -515,6 +515,15 @@ a.mf-skip:focus {
 
 .mf-fieldset > material-button { justify-self: start; }
 
+.mf-formset-row:has(> material-icon-button) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: start;
+}
+
+.mf-formset-row > material-icon-button { margin-block-start: 0.25rem; }
+
 .mf-group > legend {
   padding: 0;
   color: var(--md-sys-color-on-surface-variant);
