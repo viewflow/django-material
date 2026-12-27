@@ -95,6 +95,16 @@
     return field.matches(':focus-within');
   });
 
+  // Reveal every enclosing section before the invalid control takes focus.
+  addEventListener('invalid', ({target}) => {
+    for (let parent = target.parentElement; parent; parent = parent.parentElement) {
+      if (!parent.matches('details.mf-fieldset:not([open])')) continue;
+      parent.dataset.reveal = '';
+      parent.open = true;
+      nextFrame(() => delete parent.dataset.reveal);
+    }
+  }, true);
+
   /** The page the form came from, a wrong form is shown at another address. */
   const formUrl = (form, params) => {
     const url = new URL(form.getAttribute('action') || location.href, location.href);

@@ -135,6 +135,9 @@ class Test(TestCase):
             "username": "jo.lee",
             "first_name": "Jo",
             "last_name": "Lee",
+            "email": "jo.lee@example.org",
+            "phone": "+1 617 555 0123",
+            "preferred_contact": "mail",
             "form-address-street": "12 Example Street",
             "form-address-city": "Boston",
             "form-address-state": "Massachusetts",
@@ -145,11 +148,13 @@ class Test(TestCase):
         self.assertFormError(
             address, "zip_code", "Enter a ZIP code like 02139 or 02139-1234."
         )
+        self.assertContains(response, '<details class="mf-fieldset" open')
 
         data["form-address-zip_code"] = "02108"
         response = self.client.post(url, data)
         result = json.loads(response.context["result"])
         self.assertEqual(result["username"], "jo.lee")
+        self.assertEqual(result["preferred_contact"], "mail")
         self.assertEqual(result["address"]["zip_code"], "02108")
         self.assertEqual(response.wsgi_request.user.username, "admin")
         self.assertEqual(response.wsgi_request.user.get_full_name(), "John Doe")

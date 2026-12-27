@@ -1268,18 +1268,30 @@ class Caption(LayoutNode):
 
 
 class FieldSet(Column):
-    """
-    A column with a title.
+    """A titled group of fields.
+
+    Use `FieldSet("Contact details", "email", "phone", collapsed=True)` to
+    start closed unless a field in this section has a validation error.
     """
 
-    def __init__(self, title, *elements, **kwargs):
+    def __init__(self, title, *elements, collapsed=False, **kwargs):
         self.title = title
+        self.collapsed = collapsed
         super().__init__(*elements, **kwargs)
 
     def append(self, layout: FormLayout, form: forms.Form, root: ElementTree.Element):
-        wrapper = ElementTree.SubElement(root, "fieldset", {"class": "mf-fieldset"})
-        _append_title(wrapper, self.title, "legend")
+        tag, heading = (
+            ("details", "summary") if self.collapsed else ("fieldset", "legend")
+        )
+        wrapper = ElementTree.SubElement(root, tag, {"class": "mf-fieldset"})
+        _append_title(wrapper, self.title, heading)
         super().append(layout, form, wrapper)
+        # Nested forms and formsets render their own errors inside the group.
+        if self.collapsed and (
+            wrapper.find(".//*[@error]") is not None
+            or wrapper.find(".//*[@role='alert']") is not None
+        ):
+            wrapper.set("open", "")
 
 
 class Tag(LayoutNode):

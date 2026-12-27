@@ -123,9 +123,46 @@ class WidgetsFormTests(BrowserTestCase):
 
 
 class ProfileFormTests(BrowserTestCase):
+    def test_closed_section_reveals_first_invalid_field_and_submits_edits(self):
+        self.page.goto(self.live_server_url + "/forms/profile/")
+        heading = self.page.locator("summary", has_text="Contact details")
+        email = self.page.get_by_role("textbox", name="Email", exact=True)
+        city = self.page.get_by_role("textbox", name="City")
+        save = self.page.get_by_role("button", name="Save", exact=True)
+        expect(email).not_to_be_visible()
+        heading.press("Space")
+        email.fill("")
+        city.fill("")
+        self.page.get_by_role("radio", name="Mail", exact=True).click()
+        heading.press("Enter")
+        expect(email).not_to_be_visible()
+        save.click()
+        expect(email).to_be_focused()
+        expect(email).to_be_in_viewport()
+        email.fill("sam@example.org")
+        city.fill("Boston")
+        heading.click()
+        expect(city).not_to_be_visible()
+        save.click()
+        result = json.loads(self.page.locator("main pre").text_content())
+        self.assertEqual(result["email"], "sam@example.org")
+        self.assertEqual(result["preferred_contact"], "mail")
+        self.assertEqual(result["address"]["city"], "Boston")
+
+    def test_print_includes_collapsed_fields_without_expanding_on_screen(self):
+        self.page.goto(self.live_server_url + "/forms/profile/")
+        zip_code = self.page.get_by_role("textbox", name="ZIP code")
+        expect(zip_code).not_to_be_visible()
+        self.page.emulate_media(media="print")
+        expect(zip_code).to_be_visible()
+        self.page.emulate_media(media="screen")
+        expect(zip_code).not_to_be_visible()
+
     def test_nested_error_focuses_the_field_and_keeps_both_edits(self):
         self.page.goto(self.live_server_url + "/forms/")
         self.page.locator('material-navigation-item[href="/forms/profile/"]').click()
+        heading = self.page.locator("summary", has_text="Contact details")
+        heading.click()
         first_name = self.page.get_by_role("textbox", name="First name")
         address = self.page.get_by_role("group", name="US mailing address")
         city = address.get_by_role("textbox", name="City")
@@ -135,6 +172,8 @@ class ProfileFormTests(BrowserTestCase):
         first_name.fill("Jo")
         city.fill("Boston")
         zip_code.fill("021")
+        heading.click()
+        expect(zip_code).not_to_be_visible()
         self.page.get_by_role("button", name="Save", exact=True).click()
 
         expect(zip_code).to_have_attribute("aria-invalid", "true")
@@ -151,6 +190,7 @@ class ProfileFormTests(BrowserTestCase):
         self.assertEqual(result["address"]["city"], "Boston")
         self.page.get_by_role("link", name="One more time").click()
         expect(first_name).to_have_value("Sam")
+        heading.click()
         expect(zip_code).to_have_value("02139")
 
 

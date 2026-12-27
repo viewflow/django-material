@@ -164,10 +164,28 @@ class PersonForm(forms.Form):
 
 
 class ProfileForm(Form, PersonForm):
-    """A sample profile with a single nested address."""
+    """A sample profile with contact preferences and a nested mailing address."""
 
+    email = forms.EmailField(initial="sam.rivera@example.org")
+    phone = forms.CharField(initial="+1 617 555 0142")
+    preferred_contact = forms.ChoiceField(
+        label="Preferred contact method",
+        choices=[("email", "Email"), ("phone", "Phone"), ("mail", "Mail")],
+        widget=forms.RadioSelect(attrs={"orientation": "horizontal"}),
+        initial="email",
+    )
     address = FormField(AddressForm, label="US mailing address", initial=SAMPLE_ADDRESS)
-    layout = Layout("username", Row("first_name", "last_name"), "address")
+    layout = Layout(
+        "username",
+        Row("first_name", "last_name"),
+        FieldSet(
+            "Contact details",
+            Row("email", "phone"),
+            "preferred_contact",
+            "address",
+            collapsed=True,
+        ),
+    )
 
 
 class EmailForm(Form):

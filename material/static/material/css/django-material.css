@@ -181,6 +181,7 @@ a.mf-skip:focus {
 .mf-user:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
 
 .mf-user:focus-visible,
+.mf-fieldset > summary:focus-visible,
 .mf-brand:focus-visible {
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: calc(-1 * var(--md-focus-ring-width));
@@ -508,12 +509,48 @@ a.mf-skip:focus {
   border: 0;
 }
 
-.mf-fieldset > legend {
-  padding: 0;
-  margin-block: 0.5rem;
+.mf-fieldset > :is(legend, summary) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: 0.5rem 0.75rem;
+  background: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
 }
 
+.mf-fieldset > legend { margin-block-end: 1rem; }
 .mf-fieldset > material-button { justify-self: start; }
+
+details.mf-fieldset { display: block; }
+.mf-fieldset > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-block-size: 3rem;
+  cursor: pointer;
+}
+.mf-fieldset > summary::-webkit-details-marker { display: none; }
+.mf-fieldset > summary:hover { background: color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent); }
+.mf-fieldset > summary::after {
+  content: "expand_more" / "";
+  font: 400 1.5rem/1 "Material Symbols Outlined";
+  transition: rotate var(--md-motion-spatial);
+}
+.mf-fieldset[open] > summary::after { rotate: 180deg; }
+.mf-fieldset > summary + .mf-column { min-block-size: 0; }
+.mf-fieldset > summary + .mf-column > :first-child { margin-block-start: 1rem; }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  details.mf-fieldset::details-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    overflow: clip;
+    transition: grid-template-rows var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-standard),
+                content-visibility var(--md-sys-motion-duration-medium2) allow-discrete;
+  }
+  details.mf-fieldset[open]::details-content { grid-template-rows: 1fr; }
+  details.mf-fieldset[data-reveal]::details-content,
+  .mf-fieldset[data-reveal] > summary::after { transition: none; }
+}
 
 .mf-forms > .mf-formset-row:has(> material-icon-button) {
   display: flex;
@@ -1082,6 +1119,10 @@ material-card > .mf-formset-row:has(> [data-order])::before { padding-inline-sta
   :is(.mf-content, .mf-form) > * { margin-block-end: 1rem; }
 
   .mf-list { overflow: visible; }
+
+  details.mf-fieldset::details-content { content-visibility: visible; }
+  .mf-fieldset > :is(legend, summary) { background: none; padding: 0; min-block-size: 0; }
+  .mf-fieldset > summary::after { display: none; }
 
   :is(.mf-form [name], .mf-value, tr) { break-inside: avoid; }
 }

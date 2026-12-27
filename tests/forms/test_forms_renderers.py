@@ -360,6 +360,34 @@ class NumberInputTests(SimpleTestCase):
         self.assertEqual(large.tag, "material-textfield")
 
 
+class FieldSetTests(SimpleTestCase):
+    def test_only_sections_containing_an_error_open(self):
+        class ContactForm(forms.Form):
+            name = forms.CharField()
+            city = forms.CharField()
+            notes = forms.CharField(required=False)
+
+        layout = Layout(
+            FieldSet("Person", "name"),
+            FieldSet(
+                "Contact", FieldSet("Address", "city", collapsed=True), collapsed=True
+            ),
+            FieldSet("Other", "notes", collapsed=True),
+        )
+        root = layout.render_form(ContactForm({"name": "Sam"}))
+        self.assertEqual(root.findtext("fieldset/legend"), "Person")
+        self.assertEqual(
+            [
+                section.findtext("summary")
+                for section in root.findall(".//details[@open]")
+            ],
+            ["Contact", "Address"],
+        )
+        root = layout.render_form(ContactForm())
+        self.assertEqual(len(root.findall(".//details")), 3)
+        self.assertIsNone(root.find(".//details[@open]"))
+
+
 class HiddenFieldTests(SimpleTestCase):
     def test_explicit_hidden_field_and_error_appear_once(self):
         form = TestForm({"promo-promocode": "invalid"}, prefix="promo")
