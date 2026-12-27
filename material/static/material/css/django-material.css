@@ -635,6 +635,26 @@ details.mf-fieldset { display: block; }
   .mf-fieldset[data-reveal] > summary::after { transition: none; }
 }
 
+/* Reveal exactly as much of the new row as the moving controls have cleared. */
+:active-view-transition-type(mf-formset) { view-transition-name: none; }
+:active-view-transition-type(mf-formset)::view-transition { pointer-events: none; }
+
+:active-view-transition-type(mf-formset) :is(.mf-forms > *, [data-formset] > material-button, [data-formset] ~ *, .mf-actions) {
+  view-transition-name: match-element;
+  view-transition-class: mf-row;
+}
+
+::view-transition-group(*.mf-row) {
+  animation-duration: var(--md-sys-motion-duration-medium1);
+  animation-timing-function: var(--md-sys-motion-easing-standard);
+}
+
+::view-transition-new(*.mf-row):only-child { animation-name: mf-row-enter; clip-path: inset(0); }
+::view-transition-old(*.mf-row):only-child { animation-name: mf-row-exit; clip-path: inset(0); }
+
+@keyframes mf-row-enter { from { opacity: 0; clip-path: inset(0 0 100%); } }
+@keyframes mf-row-exit { to { opacity: 0; clip-path: inset(0 0 100%); } }
+
 .mf-forms > .mf-formset-row:has(> material-icon-button) {
   display: flex;
   gap: 0.5rem;

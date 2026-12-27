@@ -285,6 +285,40 @@ class ProfileFormTests(BrowserTestCase):
 
 
 class QuestionnaireTests(BrowserTestCase):
+    def test_contact_motion_only_runs_on_add_and_remove(self):
+        self.page.emulate_media(reduced_motion="no-preference")
+        self.page.add_init_script("""
+            window.rowAnimations = [];
+            addEventListener("animationstart", event => {
+                if (event.animationName.startsWith("mf-row-")) rowAnimations.push(event.animationName);
+            });
+        """)
+        self.page.goto(self.live_server_url + "/forms/questionnaire/")
+        add = self.page.get_by_role("button", name="Add Emergency contacts")
+        total = self.page.locator('[name="formset-contacts-TOTAL_FORMS"]')
+        expect(total).to_have_value("1")
+        self.assertEqual(self.page.evaluate("rowAnimations"), [])
+        if self.page.evaluate(
+            "!!document.startViewTransition && CSS.supports('view-transition-name: match-element')"
+        ):
+            add.click()
+            self.page.wait_for_function("rowAnimations.includes('mf-row-enter')")
+            expect(total).to_have_value("2")
+            self.page.get_by_role("button", name="Remove Emergency contacts 2").click()
+            self.page.wait_for_function("rowAnimations.includes('mf-row-exit')")
+            expect(total).to_have_value("1")
+            self.assertEqual(
+                self.page.evaluate("rowAnimations.splice(0)"),
+                ["mf-row-enter", "mf-row-exit"],
+            )
+
+        self.page.emulate_media(reduced_motion="reduce")
+        add.click()
+        expect(total).to_have_value("2")
+        self.page.get_by_role("button", name="Remove Emergency contacts 2").click()
+        expect(total).to_have_value("1")
+        self.assertEqual(self.page.evaluate("rowAnimations"), [])
+
     def test_empty_contacts_can_be_removed_without_submitting(self):
         self.page.goto(self.live_server_url + "/forms/questionnaire/")
         self.page.get_by_role("textbox", name="Full name").fill("Alex")

@@ -522,15 +522,29 @@
 
   addEventListener('click', ({target, detail}) => {
     const remove = target.closest?.('material-icon-button[data-remove]');
-    if (remove) toggleRemoval(remove);
+    if (remove) changeFormset(remove, toggleRemoval);
     const handle = target.closest?.('material-icon-button[data-order]');
     // A pointer release can fire a click even after Escape cancelled a drag.
     if (handle && (!detail || !handle.mfDragged)) orderMenu(handle);
     const button = target.closest?.('material-button');
     if (!button) return;
     if ('novalidate' in button.dataset) button.closest('form').noValidate = true;
-    if (button.parentElement.matches('[data-formset]')) addForm(button.parentElement);
+    if (button.parentElement.matches('[data-formset]')) changeFormset(button, addForm);
   });
+
+  // Animate the old and new layouts without leaving a discarded row in the form.
+  const changeFormset = (button, change) => {
+    const formset = button.closest('[data-formset]');
+    const scope = formset.form?.startViewTransition ? formset.form : document;
+    const update = () => {
+      // A preceding click may have removed the row or reached the row limit.
+      if (button.isConnected && !button.disabled) change(formset, button);
+    };
+    if (!scope.startViewTransition || !CSS.supports('view-transition-name: match-element')
+        || matchMedia('(prefers-reduced-motion: reduce)').matches) return update();
+    // A second transition can skip the first animation. Both updates still run.
+    scope.startViewTransition({types: ['mf-formset'], update}).ready.catch(() => {});
+  };
 
   const managementField = (formset, name) => formset.elements.namedItem(`${formset.dataset.formset}-${name}`);
 
@@ -628,8 +642,7 @@
   const isEmptyForm = (row) => [...rowValues(row).values()].flat().every(
     (value) => value instanceof File ? !value.name : !value);
 
-  const toggleRemoval = (button) => {
-    const formset = button.closest('[data-formset]');
+  const toggleRemoval = (formset, button) => {
     const row = button.closest('.mf-formset-row');
     const rows = formRows(formset);
     const index = rows.indexOf(row);
