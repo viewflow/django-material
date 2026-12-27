@@ -15,5 +15,5 @@
 
 {% block form-actions-list %}
   <material-button icon="delete" name="_confirm" value="1">{% trans 'Delete' %}</material-button>
-  <material-button variant="text" href="{% current_viewset_reverse viewset 'list' %}">{% trans 'Cancel' %}</material-button>
+  <material-button variant="text" href="{% reverse viewset 'list' %}">{% trans 'Cancel' %}</material-button>
 {% endblock %}

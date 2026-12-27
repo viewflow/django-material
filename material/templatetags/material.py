@@ -21,7 +21,7 @@ from django.utils.html import conditional_escape, format_html, format_html_join
 from material.contrib import auth
 from material.forms import FormLayout
 from material.forms.renderers import ValueLayout
-from material.urls import Site, Viewset, current_viewset_reverse
+from material.urls import Site, Viewset
 from material.utils import camel_case_to_title
 from material.views.list import orderby_prefix
 
@@ -60,23 +60,21 @@ def _resolve_args(context, args, kwargs):
     return args, kwargs
 
 
-class BaseViewsetURLNode(template.Node):
-    """
-    Base class for reversing a url to a view within a viewset
-    """
+@register.tag("reverse")
+class ViewsetURLNode(template.Node):
+    """Build a viewset URL, e.g. {% reverse viewset 'change' obj.pk %}."""
 
     def __init__(self, parser, token):
         bits = token.split_contents()
-        if len(bits) < 2:
+        if len(bits) < 3:
             raise template.TemplateSyntaxError(
-                "get_url takes at least two arguments, an "
-                "viewset and the name of a url."
+                "reverse requires a viewset and a URL name."
             )
 
         self.viewset = parser.compile_filter(bits[1])
         self.view_name = parser.compile_filter(bits[2])
         self.variable_name, self.args, self.kwargs = _parse_var_and_args(
-            "get_url", parser, bits[3:]
+            "reverse", parser, bits[3:]
         )
 
     def render(self, context):
@@ -90,18 +88,24 @@ class BaseViewsetURLNode(template.Node):
                 f"reverse '{view_name}' first argument must be a viewset instance, got '{viewset}'"
             )
 
-        try:
-            current_app = context.request.current_app
-        except AttributeError:
-            try:
-                current_app = context.request.resolver_match.namespace
-            except AttributeError:
-                current_app = None
+        request = getattr(context, "request", None)
+        match = getattr(request, "resolver_match", None)
+        current_app = getattr(request, "current_app", None)
+        if current_app is None and match is not None:
+            current_app = match.namespace
 
         url = ""
         try:
-            url = self._reverse_url(
-                viewset, view_name, args, kwargs, current_app, context
+            if args:
+                prefix = viewset.get_route_kwargs(match)
+                args = [*prefix.values(), *args]
+            else:
+                kwargs = viewset.get_route_kwargs(match, **kwargs)
+            url = viewset.reverse(
+                view_name,
+                args=args or None,
+                kwargs=kwargs or None,
+                current_app=current_app,
             )
         except NoReverseMatch:
             if self.variable_name is None:
@@ -114,36 +118,6 @@ class BaseViewsetURLNode(template.Node):
             if context.autoescape:
                 url = conditional_escape(url)
             return url
-
-
-@register.tag("reverse")
-class ViewsetURLNode(BaseViewsetURLNode):
-    """
-    Reverse a url to a view within viewset
-
-    Example::
-        {% reverse viewset viewname args kwargs %}
-    """
-
-    def _reverse_url(self, viewset, view_name, args, kwargs, current_app, context):
-        return viewset.reverse(
-            view_name, args=args, kwargs=kwargs, current_app=current_app
-        )
-
-
-@register.tag("current_viewset_reverse")
-class CurrentViewsetURLNode(BaseViewsetURLNode):
-    """
-    Reverse a url to a view within viewset
-
-    Example::
-        {% current_viewset_reverse viewset viewname args kwargs %}
-    """
-
-    def _reverse_url(self, viewset, view_name, args, kwargs, current_app, context):
-        return current_viewset_reverse(
-            context.request, viewset, view_name, args=args, kwargs=kwargs
-        )
 
 
 @register.tag("render")

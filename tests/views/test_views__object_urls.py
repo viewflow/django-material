@@ -3,6 +3,7 @@ import uuid
 from django.contrib.auth.models import Group, User
 from django.contrib.messages import get_messages
 from django.db import models
+from django.template import RequestContext, Template
 from django.test import TestCase, override_settings
 from django.urls import path, reverse
 
@@ -34,7 +35,26 @@ class ProductViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
     list_ordering_fields = ["code"]
 
 
+class PersonalViewset(ProductViewset):
+    def reverse(self, viewname, args=None, kwargs=None, current_app=None):
+        url = super().reverse(
+            viewname, args=args, kwargs=kwargs, current_app=current_app
+        )
+        if viewname == "detail" and kwargs == {"shelf": 7, "pk": "ABC"}:
+            return f"{url}?source=catalog"
+        return url
+
+
+class StockViewset(ProductViewset):
+    def get_route_kwargs(self, match, /, **kwargs):
+        if "pk" in kwargs:
+            kwargs.setdefault("shop", "main")
+        return super().get_route_kwargs(match, **kwargs)
+
+
 class Catalog(Site):
+    stock_path = route("stock/<str:shop>/", StockViewset(app_name="stock"))
+    personal_path = route("personal/<int:shelf>/", PersonalViewset(app_name="personal"))
     shelf_path = route(
         "shops/<str:shop>/<int:shelf>/", ProductViewset(app_name="shelf")
     )
@@ -48,7 +68,8 @@ class Catalog(Site):
     ]
 
 
-urlpatterns = [path("", Catalog().urls)]
+catalog = Catalog()
+urlpatterns = [path("", catalog.urls)]
 
 
 @override_settings(ROOT_URLCONF=__name__)
@@ -169,3 +190,56 @@ class ObjectURLTests(TestCase):
         product.refresh_from_db()
         self.assertEqual(product.name, "Second")
         self.assertRedirects(self.client.post(delete), root)
+
+    def test_reverse_override_applies_to_list_form_and_redirect(self):
+        Product.objects.create(code="ABC", name="First")
+        detail = "/personal/7/ABC/detail/?source=catalog"
+        change = "/personal/7/ABC/change/"
+        self.assertContains(self.client.get("/personal/7/"), f'href="{detail}"')
+        self.assertContains(self.client.get(change), f'href="{detail}"')
+        response = self.client.post(change, {"code": "ABC", "name": "Second"})
+        self.assertRedirects(response, detail)
+
+    def test_reverse_nested_routes_without_request(self):
+        viewset = catalog.shelf_path.viewset
+        params = {"shop": "one", "shelf": 8, "pk": "ABC"}
+        self.assertEqual(
+            viewset.reverse("detail", kwargs=params),
+            "/shops/one/8/ABC/detail/",
+        )
+        self.assertEqual(
+            viewset.reverse("detail", args=["two", 9, "ABC"]),
+            "/shops/two/9/ABC/detail/",
+        )
+
+    def test_route_kwargs_override_for_object_links(self):
+        Product.objects.create(code="ABC", name="First")
+        detail = "/stock/main/ABC/detail/"
+        change = "/stock/local/ABC/change/"
+        listing = self.client.get("/stock/local/")
+        self.assertContains(listing, 'href="/stock/local/add/"')
+        self.assertContains(listing, f'href="{detail}"')
+        self.assertContains(self.client.get(change), f'href="{detail}"')
+        response = self.client.post(change, {"code": "ABC", "name": "Second"})
+        self.assertRedirects(response, detail)
+
+    def test_nested_viewset_inherits_route_defaults(self):
+        child = ProductViewset()
+        child.parent = catalog.stock_path.viewset
+        self.assertEqual(
+            child.get_route_kwargs(None, match=3, pk="ABC"),
+            {"shop": "main", "match": 3, "pk": "ABC"},
+        )
+
+    def test_template_fills_only_missing_route_parameters(self):
+        request = self.client.get("/shops/one/7/").wsgi_request
+        context = RequestContext(request, {"viewset": catalog.shelf_path.viewset})
+        template = Template(
+            "{% load material %}"
+            "{% reverse viewset 'detail' shelf=8 pk='ABC' %} "
+            "{% reverse viewset 'detail' 'ABC' %}"
+        )
+        self.assertEqual(
+            template.render(context),
+            "/shops/one/8/ABC/detail/ /shops/one/7/ABC/detail/",
+        )

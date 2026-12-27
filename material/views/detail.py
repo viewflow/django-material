@@ -45,8 +45,6 @@ class DetailModelView(FormLayoutMixin, generic.DetailView):
         field, url and count. A list has to have a filter by the field. The name
         of the field is only for a model that refers to the object twice.
         """
-        from material.urls import current_viewset_reverse
-
         site = getattr(self.request.resolver_match, "site", None)
         relations = self.object._meta.related_objects if site else ()
         models = [relation.related_model for relation in relations]
@@ -61,7 +59,10 @@ class DetailModelView(FormLayoutMixin, generic.DetailView):
             value = getattr(self.object, field.target_field.attname)
             query = urlencode({field.name: value})
             try:
-                url = current_viewset_reverse(self.request, viewset, "index")
+                url = viewset.reverse(
+                    "index",
+                    kwargs=viewset.get_route_kwargs(self.request.resolver_match),
+                )
             except NoReverseMatch:  # the address of the list has a parameter
                 continue
             view = viewset.list_view_class(
@@ -97,13 +98,12 @@ class DetailModelView(FormLayoutMixin, generic.DetailView):
         return actions
 
     def get_object_change_link(self):
-        from material.urls import current_viewset_reverse
-
         if self.viewset and hasattr(self.viewset, "has_change_permission"):
             if self.viewset.has_change_permission(self.request.user, self.object):
-                return current_viewset_reverse(
-                    self.request, self.viewset, "change", kwargs={"pk": self.object.pk}
+                kwargs = self.viewset.get_route_kwargs(
+                    self.request.resolver_match, pk=self.object.pk
                 )
+                return self.viewset.reverse("change", kwargs=kwargs)
 
     def get_object(self):
         pk = self.kwargs.get(self.pk_url_kwarg)

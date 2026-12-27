@@ -15,7 +15,9 @@ class ExportViewsetMixin(BaseExportMixin, metaclass=ViewsetMeta):
         if self.has_view_permission(request.user):
             export_selected_action = Action(
                 name=_("Export"),
-                url=self.reverse("export"),
+                url=self.reverse(
+                    "export", kwargs=self.get_route_kwargs(request.resolver_match)
+                ),
                 icon=Icon("download"),
             )
             actions = (export_selected_action, *actions)
@@ -58,7 +60,9 @@ class ImportViewsetMixin(BaseImportMixin, metaclass=ViewsetMeta):
         if self.has_import_permission(request.user):
             import_action = Action(
                 name=_("Import"),
-                url=self.reverse("import"),
+                url=self.reverse(
+                    "import", kwargs=self.get_route_kwargs(request.resolver_match)
+                ),
                 icon=Icon("upload"),
             )
             actions = (import_action, *actions)

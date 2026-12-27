@@ -21,8 +21,6 @@ from material.views import (
     UpdateModelView,
 )
 
-from .base import current_viewset_reverse
-
 
 class _ModelPKConverter:
     """Keep the primary key in one path segment, even when it contains a slash."""
@@ -170,7 +168,9 @@ class CreateViewMixin(metaclass=ViewsetMeta):
         if self.has_add_permission(request.user):
             add_action = Action(
                 name=_("Add new"),
-                url=current_viewset_reverse(request, self, "add"),
+                url=self.reverse(
+                    "add", kwargs=self.get_route_kwargs(request.resolver_match)
+                ),
                 icon=Icon("add"),
                 fab=True,
             )
@@ -246,10 +246,13 @@ class ModelViewset(
 
     def get_object_url(self, request, obj):
         if self.has_change_permission(request.user, obj):
-            return current_viewset_reverse(request, self, "change", args=[obj.pk])
+            kwargs = self.get_route_kwargs(request.resolver_match, pk=obj.pk)
+            return self.reverse("change", kwargs=kwargs)
 
     def get_success_url(self, request, obj=None):
-        return current_viewset_reverse(request, self, "index")
+        return self.reverse(
+            "index", kwargs=self.get_route_kwargs(request.resolver_match)
+        )
 
 
 class DeleteViewMixin(metaclass=ViewsetMeta):
@@ -289,7 +292,9 @@ class DeleteViewMixin(metaclass=ViewsetMeta):
         if self.has_delete_permission(request.user):
             bulk_delete_action = Action(
                 name=_("Delete"),
-                url=current_viewset_reverse(request, self, "bulk_delete"),
+                url=self.reverse(
+                    "bulk_delete", kwargs=self.get_route_kwargs(request.resolver_match)
+                ),
                 icon=Icon("delete"),
             )
             actions = (bulk_delete_action, *actions)
@@ -320,7 +325,10 @@ class DeleteViewMixin(metaclass=ViewsetMeta):
             actions = (
                 Action(
                     name=_("Delete"),
-                    url=current_viewset_reverse(request, self, "delete", args=[obj.pk]),
+                    url=self.reverse(
+                        "delete",
+                        kwargs=self.get_route_kwargs(request.resolver_match, pk=obj.pk),
+                    ),
                     icon=Icon("delete"),
                 ),
                 *actions,
@@ -331,12 +339,16 @@ class DeleteViewMixin(metaclass=ViewsetMeta):
 class DetailViewMixin(metaclass=ViewsetMeta):
     def get_object_url(self, request, obj):
         if self.has_view_permission(request.user, obj):
-            return current_viewset_reverse(request, self, "detail", args=[obj.pk])
+            kwargs = self.get_route_kwargs(request.resolver_match, pk=obj.pk)
+            return self.reverse("detail", kwargs=kwargs)
 
     def get_success_url(self, request, obj=None):
         if obj is not None and obj.pk is not None:
-            return current_viewset_reverse(request, self, "detail", args=[obj.pk])
-        return current_viewset_reverse(request, self, "index")
+            kwargs = self.get_route_kwargs(request.resolver_match, pk=obj.pk)
+            return self.reverse("detail", kwargs=kwargs)
+        return self.reverse(
+            "index", kwargs=self.get_route_kwargs(request.resolver_match)
+        )
 
     """
     Detail
@@ -382,7 +394,10 @@ class DetailViewMixin(metaclass=ViewsetMeta):
             actions = (
                 Action(
                     name=_("Delete"),
-                    url=current_viewset_reverse(request, self, "delete", args=[obj.pk]),
+                    url=self.reverse(
+                        "delete",
+                        kwargs=self.get_route_kwargs(request.resolver_match, pk=obj.pk),
+                    ),
                     icon=Icon("delete"),
                 ),
                 *actions,

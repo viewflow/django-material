@@ -65,27 +65,6 @@ def route(prefix, viewset: "BaseViewset") -> Route:
     return Route(prefix, viewset)
 
 
-def current_viewset_reverse(request, viewset, view_name, args=None, kwargs=None):
-    """Reverse a viewset URL with the parameters of its enclosing routes."""
-    match = getattr(request, "resolver_match", None)
-    current_app = getattr(request, "current_app", None)
-    if current_app is None:
-        current_app = getattr(match, "namespace", None)
-
-    params = getattr(match, "kwargs", {})
-    current = viewset
-    while current is not None:
-        if current.extra_kwargs:
-            prefix = {key: params[key] for key in current.extra_kwargs if key in params}
-            if args:
-                args = [*prefix.values(), *args]
-            else:
-                kwargs = {**prefix, **(kwargs or {})}
-        current = current.parent
-
-    return viewset.reverse(view_name, args=args, kwargs=kwargs, current_app=current_app)
-
-
 class BaseViewset:
     """
     Base class for defining a class-based Django routing configuration.
@@ -94,13 +73,13 @@ class BaseViewset:
         app_name (Optional[str]): The name of the application associated with this viewset.
         namespace (Optional[str]): The namespace for the URLs of this viewset.
         parent_namespace (Optional[str]): The namespace of the parent viewset.
-        extra_kwargs (Optional[Dict[str, Any]]): Additional keyword arguments for URL configuration.
+        extra_kwargs: Parameter names in the route prefix, in path order.
     """
 
     app_name: Optional[str] = None
     namespace: Optional[str] = None
     parent_namespace: Optional[str] = None
-    extra_kwargs: Optional[Dict[str, Any]] = None
+    extra_kwargs: list[str] | None = None
 
     def __init__(self) -> None:
         super().__init__()
@@ -144,6 +123,25 @@ class BaseViewset:
     def urls(self) -> List[Any]:
         raise NotImplementedError("Subclass should override this")
 
+    def get_route_kwargs(
+        self, match: ResolverMatch | None, /, **kwargs
+    ) -> dict[str, Any]:
+        """Fill missing route parameters from the current URL match.
+
+        Views and the reverse template tag pass explicit values such as pk
+        in kwargs. Override this method to supply other route defaults.
+        """
+        if match is not None and self.extra_kwargs:
+            prefix = {
+                key: match.kwargs[key]
+                for key in self.extra_kwargs
+                if key in match.kwargs
+            }
+            kwargs = {**prefix, **kwargs}
+        if self.parent is not None:
+            return self.parent.get_route_kwargs(match, **kwargs)
+        return kwargs
+
     def reverse(
         self,
         viewname: str,
@@ -151,35 +149,20 @@ class BaseViewset:
         kwargs: Optional[Dict[str, Any]] = None,
         current_app: Optional[str] = None,
     ) -> str:
-        """
-        Get the URL for a given viewname, including the namespace.
-
-        Args:
-            viewname (str): The name of the view.
-            args (Optional[List[Any]], optional): Positional arguments for the view.
-            kwargs (Optional[Dict[str, Any]], optional): Keyword arguments for the view.
-            current_app (Optional[str], optional): The current application namespace.
-
-        Returns:
-            str: The URL for the view with the appropriate namespace
-        """
-        view_namespace = ""
-
-        current_viewset = self
-        while current_viewset:
-            namespace = current_viewset.namespace or current_viewset.app_name
+        """Build a URL with explicit arguments for the view and its enclosing routes."""
+        names = [viewname]
+        current = self
+        while current is not None:
+            namespace = current.namespace or current.app_name
             if namespace:
-                view_namespace = "{}:{}".format(namespace, view_namespace)
-            if current_viewset.parent is None and current_viewset.parent_namespace:
-                view_namespace = "{}:{}".format(
-                    current_viewset.parent_namespace, view_namespace
-                )
-            current_viewset = current_viewset.parent
+                names.append(namespace)
+            if current.parent is None and current.parent_namespace:
+                names.append(current.parent_namespace)
+            current = current.parent
 
-        if view_namespace:
-            viewname = view_namespace + viewname
-
-        return reverse(viewname, args=args, kwargs=kwargs, current_app=current_app)
+        return reverse(
+            ":".join(reversed(names)), args=args, kwargs=kwargs, current_app=current_app
+        )
 
     def has_view_permission(self, user: Any, obj: Optional[Any] = None):
         """
