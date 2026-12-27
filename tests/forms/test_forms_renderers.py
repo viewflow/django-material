@@ -6,7 +6,7 @@ from django.db import models
 from django.test import SimpleTestCase, TestCase
 from django.utils import translation
 
-from material.forms import Form, FormField, FormSetField
+from material.forms import FieldSet, Form, FormField, FormSetField, Layout, Row, Span
 from material.forms.renderers import AUTO, FormLayout, WidgetRenderer, _children_sizes
 
 USERNAME_ERROR = (
@@ -97,6 +97,99 @@ class NumberInputTests(SimpleTestCase):
         self.assertEqual(unsafe.tag, "material-textfield")
         self.assertEqual(small.tag, "material-number-field")
         self.assertEqual(large.tag, "material-textfield")
+
+
+class HiddenFieldTests(SimpleTestCase):
+    def test_explicit_hidden_field_and_error_appear_once(self):
+        form = TestForm({"promo-promocode": "invalid"}, prefix="promo")
+        layout = Layout("username", FieldSet("Discount", Row(Span("promocode"))))
+        self.assertHTMLEqual(layout.render(form), FormLayout().render(form))
+
+    def test_visibility_changes_between_instances_of_the_same_layout(self):
+        class ContactForm(forms.Form):
+            name = forms.CharField()
+            code = forms.CharField()
+            layout = Layout(Row("name", "code"))
+
+            def __init__(self, hide=False):
+                super().__init__(initial={"code": "ABC"})
+                if hide:
+                    self.fields["code"].widget = forms.HiddenInput()
+
+        form = ContactForm(hide=True)
+        root = form.layout.render_form(form)
+        self.assertEqual(len(root.findall(".//*[@name='code']")), 1)
+        self.assertEqual(root.find("./div[@hidden]/input").get("value"), "ABC")
+        self.assertEqual(len(root.find("./div[@class='mf-row']")), 1)
+
+        form = ContactForm()
+        root = form.layout.render_form(form)
+        self.assertEqual(len(root.find("./div[@class='mf-row']")), 2)
+        self.assertIsNotNone(root.find(".//material-textfield[@name='code']"))
+
+    def test_hidden_field_preserves_other_column_widths(self):
+        form = forms.Form()
+        for name in "abcdef":
+            form.fields[name] = forms.CharField()
+        form.fields["c"].widget = forms.HiddenInput()
+        root = Layout(Row(*form.fields)).render_form(form)
+        row = root.find("./div[@class='mf-row']")
+        self.assertEqual(len(row), 5)
+        self.assertTrue(all("mf-desktop-2" in cell.get("class") for cell in row))
+
+    def test_input_type_hidden_at_construction_or_later(self):
+        class ContactForm(forms.Form):
+            code = forms.CharField(widget=forms.TextInput(attrs={"type": "hidden"}))
+            token = forms.CharField()
+
+        form = ContactForm(data={"code": "ABC", "token": ""})
+        form.fields["token"].widget.attrs["type"] = "hidden"
+        for layout in (FormLayout(), Layout("code", "token"), Layout("code")):
+            with self.subTest(layout=layout):
+                root = layout.render_form(form)
+                fields = root.findall("./div[@hidden]/input")
+                self.assertEqual(
+                    [field.get("name") for field in fields], ["code", "token"]
+                )
+                self.assertTrue(all(field.get("type") == "hidden" for field in fields))
+                self.assertTrue(all("required" not in field.attrib for field in fields))
+                self.assertIsNone(root.find(".//material-textfield"))
+                self.assertEqual(
+                    root.find("./div[@role='alert']/p").text, "This field is required."
+                )
+
+    def test_formset_renders_one_hidden_field_per_row_and_template(self):
+        class Line(forms.Form):
+            name = forms.CharField()
+            token = forms.CharField(widget=forms.HiddenInput)
+            layout = Layout(Row("name", "token"))
+
+        class Order(Form):
+            items = FormSetField(formset_class=forms.formset_factory(Line, extra=2))
+
+        root = FormLayout().render_form(Order())
+        self.assertEqual(
+            [
+                el.get("name")
+                for el in root.iter("input")
+                if el.get("name").endswith("-token")
+            ],
+            [
+                "formset-items-0-token",
+                "formset-items-1-token",
+                "formset-items-__prefix__-token",
+            ],
+        )
+
+    def test_multiple_hidden_values_keep_their_individual_inputs(self):
+        class Selection(forms.Form):
+            items = forms.MultipleChoiceField(widget=forms.MultipleHiddenInput)
+
+        root = Layout("items").render_form(Selection(initial={"items": ["a", "b"]}))
+        self.assertEqual(
+            [(el.get("id"), el.get("value")) for el in root.iter("input")],
+            [("id_items_0", "a"), ("id_items_1", "b")],
+        )
 
 
 class Test(TestCase):

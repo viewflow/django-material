@@ -52,6 +52,14 @@ def _attributes(attrs):
     }
 
 
+def _is_hidden(bound_field):
+    # Django reads type from attrs only when constructing the input.
+    widget = bound_field.field.widget
+    return bound_field.is_hidden or (
+        isinstance(widget, forms.widgets.Input) and widget.attrs.get("type") == "hidden"
+    )
+
+
 def _plain_text(value, is_html=False):
     """A label or a help text for an attribute, where markup has no meaning."""
     value = str(value)
@@ -230,6 +238,7 @@ class HiddenInputRenderer(WidgetRenderer):
     def create_root(self, context):
         widget = context["widget"]
         attrs = {**_attributes(widget["attrs"]), "type": "hidden"}
+        attrs.pop("required", None)
         attrs["name"] = widget["name"]
         if widget["value"] is not None:
             attrs["value"] = self.format_value(widget["value"])
@@ -573,7 +582,7 @@ class FormSetWidgetRenderer(WidgetRenderer):
                 layout.children = [*layout.children, Span("DELETE")]
             return layout
 
-        names = [field.name for field in form.visible_fields()]
+        names = [field.name for field in form if not _is_hidden(field)]
         has_delete = "DELETE" in names
         if has_delete:
             names.remove("DELETE")
@@ -742,26 +751,37 @@ class FormLayout:
         to the XML structure.
         """
         errors = list(form.non_field_errors())
-        for bound_field in form.hidden_fields():
-            errors.extend(bound_field.errors)
+        for bound_field in form:
+            if _is_hidden(bound_field):
+                errors.extend(bound_field.errors)
         self.append_errors(errors, root)
 
     def append_hidden_fields(self, form: forms.Form, root: ElementTree.Element):
         """
         Find and append hidden fields from the form to the XML structure.
         """
-        hidden_fields = form.hidden_fields()
+        hidden_fields = [field for field in form if _is_hidden(field)]
         if hidden_fields:
             wrapper = ElementTree.SubElement(root, "div", {"hidden": "hidden"})
             for bound_field in hidden_fields:
-                self.append_field(wrapper, bound_field)
+                widget = bound_field.field.widget
+                if isinstance(widget, forms.widgets.Input) and not isinstance(
+                    widget, forms.HiddenInput
+                ):
+                    # An ordinary input with type="hidden" still formats its own value.
+                    self.append_field(
+                        wrapper, bound_field, renderer_class=HiddenInputRenderer
+                    )
+                else:
+                    self.append_field(wrapper, bound_field)
 
     def append_visible_fields(self, form: forms.Form, root: ElementTree.Element):
         """
         Find and append visible fields from the form to the XML structure.
         """
-        for bound_field in form.visible_fields():
-            self.append_field(root, bound_field)
+        for bound_field in form:
+            if not _is_hidden(bound_field):
+                self.append_field(root, bound_field)
 
     def append_field(
         self,
@@ -841,7 +861,8 @@ class Layout(FormLayout):
 
     def append_visible_fields(self, form: forms.Form, root: ElementTree.Element):
         for child in self.children:
-            child.append(self, form, root)
+            if _is_visible(child, form):
+                child.append(self, form, root)
 
 
 class LayoutNode(object):
@@ -902,7 +923,8 @@ class Column(LayoutNode):
             if self.id_:
                 wrapper.attrib["id"] = self.id_
             for child in self.children:
-                child.append(layout, form, wrapper)
+                if _is_visible(child, form):
+                    child.append(layout, form, wrapper)
 
 
 class Row(LayoutNode):
@@ -957,7 +979,10 @@ class Row(LayoutNode):
         wrapper = ElementTree.SubElement(root, "div", {"class": "mf-row"})
         if self.id_:
             wrapper.attrib["id"] = self.id_
+        # Keep the declared widths even when a field is hidden on this form.
         for child, *sizes in zip(self.children, desktop, tablet, mobile):
+            if not _is_visible(child, form):
+                continue
             attrs = {"class": _span_class(*sizes)}
             child.append(layout, form, ElementTree.SubElement(wrapper, "div", attrs))
 
@@ -1197,6 +1222,15 @@ class ValueLayout(FormLayout):
         html = ElementTree.tostring(root, encoding="unicode", method="html")
         html = html.replace("{", "{{").replace("}", "}}").replace(self.slot, "{}")
         return format_html(html, *self.texts)
+
+
+def _is_visible(node, form):
+    """Skip hidden fields and groups containing only hidden fields."""
+    if isinstance(node, Span) and node.field_name in getattr(form, "fields", {}):
+        return not _is_hidden(form[node.field_name])
+    if isinstance(node, (Column, Row)) and node.children:
+        return any(_is_visible(child, form) for child in node.children)
+    return True
 
 
 def _convert_to_children(elements: List[Union[LayoutNode, str]]):
