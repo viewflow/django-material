@@ -19,6 +19,7 @@ from material.forms import (
     ModelForm,
     RichTextWidget,
     Row,
+    SlugInput,
     Span,
     TabularFormSet,
     TotalCounterWidget,
@@ -38,6 +39,13 @@ class WidgetsForm(Form):
     """Every widget of Django and of the package."""
 
     char = forms.CharField(label="Text", max_length=50, help_text="Up to 50 characters")
+    slug = forms.SlugField(
+        widget=SlugInput("char"),
+        max_length=50,
+        allow_unicode=True,
+        required=False,
+        help_text="Suggested from Text until you edit it",
+    )
     email = forms.EmailField()
     password = forms.CharField(widget=forms.PasswordInput)
     integer = forms.IntegerField(min_value=0, max_value=10, initial=3)
@@ -80,7 +88,8 @@ class WidgetsForm(Form):
     layout = Layout(
         FieldSet(
             "Text and numbers",
-            Row("char", "email", "password"),
+            Row("char", "slug"),
+            Row("email", "password"),
             Row("integer", "decimal", "float"),
             "volume",
             "text",

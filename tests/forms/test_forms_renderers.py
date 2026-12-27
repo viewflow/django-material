@@ -10,6 +10,7 @@ from django.http import QueryDict
 from django.test import SimpleTestCase, TestCase
 from django.utils import translation
 
+from demo.crud.atlas.models import Ocean
 from material.forms import (
     FieldSet,
     Form,
@@ -18,6 +19,7 @@ from material.forms import (
     Layout,
     RichTextWidget,
     Row,
+    SlugInput,
     Span,
     TabularFormSet,
 )
@@ -260,6 +262,31 @@ class SelectDateWidgetTests(SimpleTestCase):
         )
         for part in parts:
             self.assertIn("disabled", part.attrib)
+
+
+class SlugInputTests(TestCase):
+    OceanForm = forms.modelform_factory(
+        Ocean, fields=["name", "slug"], widgets={"slug": SlugInput("name")}
+    )
+
+    def test_only_new_blank_slugs_follow_the_source(self):
+        form = self.OceanForm(prefix="atlas")
+        _, slug = FormLayout().render_form(form)
+        self.assertEqual(slug.get("data-slug-from"), "atlas-name")
+        self.assertEqual(slug.get("max-length"), "50")
+        self.assertNotIn("data-slug-unicode", slug.attrib)
+
+        ocean = Ocean.objects.create(name="Pacific", area=165250000, slug="pac")
+        for form, value in (
+            (self.OceanForm(instance=ocean), "pac"),
+            (self.OceanForm(instance=ocean, initial={"slug": ""}), ""),
+            (self.OceanForm(initial={"slug": "custom"}), "custom"),
+            (self.OceanForm({"name": "Indian", "slug": ""}), ""),
+        ):
+            with self.subTest(value=value):
+                _, slug = FormLayout().render_form(form)
+                self.assertNotIn("data-slug-from", slug.attrib)
+                self.assertEqual(slug.get("value", ""), value)
 
 
 class RichTextWidgetTests(SimpleTestCase):

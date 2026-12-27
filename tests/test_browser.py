@@ -33,6 +33,7 @@ from material.forms import (
     FormSetField,
     InlineFormSetField,
     Layout,
+    SlugInput,
     TabularFormSet,
     TotalCounterWidget,
 )
@@ -93,6 +94,26 @@ class WidgetsFormTests(BrowserTestCase):
         self.page.get_by_role("textbox", name="Email").fill("alex@example.org")
         self.page.locator("input[type=password]").fill("test")
         self.page.get_by_role("checkbox", name="Boolean", exact=True).click()
+
+    def test_slug_stops_at_manual_edits_and_survives_validation(self):
+        self.page.goto(self.live_server_url + "/forms/")
+        text = self.page.locator("input[name=char]")
+        slug = self.page.get_by_role("textbox", name="Slug")
+        text.fill("  Алматы, Café — 東京 2026!  ")
+        expect(slug).to_have_value("алматы-café-東京-2026")
+        slug.fill("")
+        self.fill_required_fields()
+        expect(slug).to_have_value("")
+        slug.fill("custom slug")
+        self.page.get_by_role("button", name="Save", exact=True).click()
+        expect(slug).to_have_attribute("aria-invalid", "true")
+        text.fill("Changed title")
+        expect(slug).to_have_value("custom slug")
+        slug.fill("custom-slug")
+        self.page.locator("input[type=password]").fill("test")
+        self.page.get_by_role("button", name="Save", exact=True).click()
+        result = json.loads(self.page.locator("main pre").text_content())
+        self.assertEqual(result["slug"], "custom-slug")
 
     def test_slider_can_be_corrected_after_validation(self):
         volume = WidgetsForm.base_fields["volume"]
@@ -603,6 +624,29 @@ class AutocompleteTests(BrowserTestCase):
 
 class SignupFormTests(BrowserTestCase):
     fixtures = ["atlas.json", "users.json"]
+
+    def test_slug_sources_stay_with_added_and_renumbered_rows(self):
+        class Contact(EmailForm):
+            slug = forms.SlugField(
+                widget=SlugInput("description", "email"), max_length=10
+            )
+
+        emails = SignupForm.base_composite_fields["emails"].formset_class
+        self.enterContext(patch.object(emails, "form", Contact))
+        self.page.goto(self.live_server_url + "/forms/")
+        self.page.locator('material-navigation-item[href="/forms/signup/"]').click()
+        self.page.get_by_role("button", name="Add Emails").click()
+        self.page.get_by_role("textbox", name="Description 3").fill("Café 北")
+        self.page.get_by_role("textbox", name="Email 3").fill("alex@example.org")
+        expect(self.page.get_by_role("textbox", name="Slug 3")).to_have_value(
+            "cafe-alexe"
+        )
+        self.page.get_by_role("button", name="Remove Emails 2").click()
+        self.page.get_by_role("textbox", name="Description 2").fill("Team work")
+        expect(self.page.get_by_role("textbox", name="Slug 2")).to_have_value(
+            "team-work"
+        )
+        expect(self.page.get_by_role("textbox", name="Slug 1")).to_have_value("")
 
     def test_country_change_ignores_late_options_and_only_resets_its_city(self):
         self.page.goto(self.live_server_url + "/forms/signup/")

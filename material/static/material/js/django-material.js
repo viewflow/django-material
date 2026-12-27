@@ -627,7 +627,8 @@
   // Keep the live controls (including files) and change only references to
   // the row prefix, including those in a nested formset's empty template.
   const rowReferences = new Set([
-    'name', 'id', 'for', 'aria-describedby', 'aria-labelledby', 'data-formset', 'data-depends-on', 'data-order', 'src',
+    'name', 'id', 'for', 'aria-describedby', 'aria-labelledby', 'data-formset', 'data-depends-on',
+    'data-slug-from', 'data-order', 'src',
   ]);
 
   const renameForm = (row, from, to) => {
@@ -829,6 +830,28 @@
       if (event.key === 'Escape') finish(false);
     }, options);
   });
+
+  // Follow django.utils.text.slugify, then limit the suggestion in Unicode code points.
+  const slugify = (text, unicode, maxLength) => {
+    const normalized = unicode ? text.normalize('NFKC') : text.normalize('NFKD').replace(/[^\x00-\x7f]/g, '');
+    const slug = normalized.toLowerCase().replace(/[^\p{L}\p{N}_\s-]/gu, '').replace(/[-\s]+/g, '-').replace(/^[-_]+/, '');
+    return [...slug].slice(0, maxLength).join('').replace(/[-_]+$/, '');
+  };
+
+  const suggestSlug = ({target}) => {
+    const name = target.getAttribute('name');
+    if (!name) return;
+    // A manual edit, even clearing the field, ends suggestions for this row.
+    target.removeAttribute('data-slug-from');
+    const form = target.closest('form');
+    form?.querySelectorAll(`[data-slug-from~="${CSS.escape(name)}"]`).forEach((field) => {
+      if (field.disabled || field.readOnly) return;
+      const values = field.dataset.slugFrom.split(' ').map((key) => form.elements.namedItem(key)?.value);
+      field.value = slugify(values.join(' '), field.hasAttribute('data-slug-unicode'), field.maxLength);
+    });
+  };
+  addEventListener('input', suggestSlug);
+  addEventListener('change', suggestSlug);
 
   // The options of a dependent select come from the page itself.
   const loadOptions = async (field, value) => {

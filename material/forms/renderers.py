@@ -181,6 +181,28 @@ class InputRenderer(WidgetRenderer):
         return root
 
 
+class SlugInputRenderer(InputRenderer):
+    """Connect a blank slug to fields in the same new form or formset row."""
+
+    def create_root(self, context):
+        root = super().create_root(context)
+        if "maxlength" in root.attrib:
+            root.set("max-length", root.attrib.pop("maxlength"))
+        form = self.bound_field.form
+        instance = getattr(form, "instance", None)
+        if form.is_bound or root.get("value") or self.field.disabled:
+            return root
+        if isinstance(instance, Model) and not instance._state.adding:
+            return root
+        root.set(
+            "data-slug-from",
+            " ".join(form.add_prefix(name) for name in self.widget.sources),
+        )
+        if getattr(self.field, "allow_unicode", False):
+            root.set("data-slug-unicode", "")
+        return root
+
+
 class NumberInputRenderer(WidgetRenderer):
     """Use the stepper only when it can round-trip the field's values."""
 
@@ -1699,6 +1721,7 @@ WIDGET_RENDERERS = {
     widgets.AjaxMultipleModelSelect: AjaxMultipleModelSelectRenderer,
     widgets.DependentModelSelect: DependentSelectRenderer,
     widgets.RichTextWidget: RichTextRenderer,
+    widgets.SlugInput: SlugInputRenderer,
     widgets.TotalCounterWidget: TotalCounterRenderer,
 }
 

@@ -37,6 +37,7 @@ from .views import (
 from .widgets import (
     AjaxModelSelect,
     RichTextWidget,
+    SlugInput,
     DependentModelSelect,
     InlineCalendar,
     AjaxMultipleModelSelect,
@@ -86,6 +87,7 @@ __all__ = (
     "ModelFormField",
     "ModelFormSetField",
     "Row",
+    "SlugInput",
     "Span",
     "Value",
     "Tag",

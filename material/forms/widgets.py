@@ -152,6 +152,18 @@ class AjaxMultipleModelSelect(AjaxModelSelect):
         return getter(name)
 
 
+class SlugInput(forms.TextInput):
+    """Suggest a slug from sibling fields until the user edits it.
+
+    For example, `forms.SlugField(widget=SlugInput("title", "subtitle"))`.
+    The field supplies `allow_unicode` and `max_length`.
+    """
+
+    def __init__(self, source, *sources, attrs=None):
+        super().__init__(attrs)
+        self.sources = (source, *sources)
+
+
 class RichTextWidget(forms.TextInput):
     """
     Edit HTML with material-rich-text.
