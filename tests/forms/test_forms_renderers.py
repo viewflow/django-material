@@ -9,6 +9,7 @@ from django.db import models
 from django.http import QueryDict
 from django.test import SimpleTestCase, TestCase
 from django.utils import translation
+from django.utils.safestring import mark_safe
 
 from demo.crud.atlas.models import Ocean
 from material.forms import (
@@ -30,6 +31,90 @@ USERNAME_ERROR = (
     ' label="Username" type="text" error="error"'
     ' error-text="This field is required."></material-textfield>'
 )
+
+
+class HelpLinkTests(SimpleTestCase):
+    class Agreement(forms.Form):
+        agree = forms.BooleanField(
+            help_text='Read <a href="/old/">the terms</a>.',
+            widget=forms.CheckboxInput(
+                attrs={"help-link": "/terms/?a=1&b=2#fees", "help-link-label": "Terms"}
+            ),
+        )
+
+    def test_only_the_configured_link_is_markup(self):
+        form = self.Agreement()
+        label = mark_safe('<img src=x onerror="alert(1)"> & fees')
+        form.fields["agree"].widget.attrs["help-link-label"] = label
+        tree = html5lib.parseFragment(
+            FormLayout().render(form), namespaceHTMLElements=False
+        )
+        checkbox = tree.find(".//material-checkbox")
+        self.assertEqual(checkbox.get("help-text"), "Read the terms.")
+        self.assertNotIn("help-link", checkbox.attrib)
+        self.assertNotIn("help-link-label", checkbox.attrib)
+        (link,) = tree.findall(".//a")
+        self.assertEqual(link.get("slot"), "help-link")
+        self.assertEqual(link.get("href"), "/terms/?a=1&b=2#fees")
+        self.assertEqual(link.get("target"), "_blank")
+        self.assertIn("noopener", link.get("rel").split())
+        self.assertEqual(link.text, label)
+        self.assertEqual(len(link), 0)
+
+    def test_missing_or_invalid_settings_leave_the_plain_hint(self):
+        for url in (
+            None,
+            "",
+            "terms/",
+            "//example.org",
+            "///example.org",
+            "/\\example.org",
+            "/terms\nnext",
+            "/a b",
+            "/%zz",
+            '/" onclick="alert(1)',
+            "javascript:alert(1)",
+            "data:text/html,test",
+            "http://example.org",
+            "https:///terms",
+            "https://user@example.org/",
+            "https://example.org:99999/",
+            "https://[invalid",
+            "https://example.org\\@evil.org/",
+        ):
+            with self.subTest(url=url):
+                form = self.Agreement()
+                form.fields["agree"].widget.attrs["help-link"] = url
+                (checkbox,) = FormLayout().render_form(form)
+                self.assertEqual(checkbox.get("help-text"), "Read the terms.")
+                self.assertIsNone(checkbox.find("a"))
+        form = self.Agreement()
+        form.fields["agree"].widget.attrs["help-link-label"] = "  "
+        self.assertNotIn("help-link", FormLayout().render(form))
+
+    def test_translated_link_once_per_date_even_with_errors(self):
+        class Trip(forms.Form):
+            start = forms.DateField(widget=forms.SelectDateWidget, help_text="Date")
+            end = forms.SplitDateTimeField(help_text="Date and time")
+
+        form = Trip(data={}, prefix="trip")
+        label = translation.gettext_lazy("January")
+        url = "https://example.org/calendar#january"
+        for field in form.fields.values():
+            field.widget.attrs.update({"help-link": url, "help-link-label": label})
+        with translation.override("fr"):
+            group, split = FormLayout().render_form(form)
+            for field in (group, split):
+                (link,) = field.findall(".//a")
+                self.assertEqual(link.get("href"), url)
+                self.assertEqual(link.text, translation.gettext("January"))
+        error, hint = group.findall("p")
+        self.assertEqual(
+            group.get("aria-describedby").split(), [error.get("id"), hint.get("id")]
+        )
+        self.assertEqual(error.get("role"), "alert")
+        self.assertIsNotNone(hint.find("a"))
+        self.assertIsNotNone(split.find(".//material-date-field/a"))
 
 
 class CheckboxSelectMultipleTests(SimpleTestCase):

@@ -26,6 +26,7 @@ from demo.forms.forms import (
     ItemForm,
     OrderForm,
     ProfileForm,
+    SignupAddressForm,
     SignupForm,
     WidgetsForm,
 )
@@ -96,6 +97,58 @@ class WidgetsFormTests(BrowserTestCase):
         self.page.get_by_role("textbox", name="Email").fill("alex@example.org")
         self.page.locator("input[type=password]").fill("test")
         self.page.get_by_role("checkbox", name="Boolean", exact=True).click()
+
+    @override_settings(SECURE_CSP=demo_settings.SECURE_CSP)
+    def test_help_link_opens_without_checking_the_box(self):
+        self.page.context.route(
+            "https://docs.djangoproject.com/**",
+            lambda route: route.fulfill(body="Docs"),
+        )
+        self.page.goto(self.live_server_url + "/forms/")
+        checkbox = self.page.get_by_role("checkbox", name="Boolean", exact=True)
+        link = self.page.get_by_role("link", name="BooleanField reference")
+        expect(checkbox).to_have_accessible_description(
+            "Required checkbox. BooleanField reference"
+        )
+        checkbox.focus()
+        self.page.keyboard.press("Tab")
+        expect(link).to_be_focused()
+        with self.page.expect_popup() as opened:
+            self.page.keyboard.press("Enter")
+        self.assertEqual(opened.value.url, link.get_attribute("href"))
+        opened.value.close()
+        expect(checkbox).not_to_be_checked()
+
+    @override_settings(SECURE_CSP=demo_settings.SECURE_CSP)
+    def test_group_keeps_its_link_when_the_error_clears(self):
+        field = WidgetsForm.base_fields["checkboxes"]
+        limit = MaxLengthValidator(1, "Choose one country.")
+        self.enterContext(patch.object(field, "validators", [limit]))
+        self.enterContext(patch.object(field, "help_text", "See the list."))
+        self.enterContext(
+            patch.dict(
+                field.widget.attrs,
+                {
+                    "help-link": "/atlas/country/",
+                    "help-link-label": "Countries <em>&</em> regions",
+                },
+            )
+        )
+        self.page.goto(self.live_server_url + "/forms/")
+        self.fill_required_fields()
+        group = self.page.get_by_role("group", name="Checkboxes", exact=True)
+        link = group.get_by_role("link", name="Countries <em>&</em> regions")
+        france = group.get_by_role("checkbox", name="France")
+        france.click()
+        self.page.get_by_role("button", name="Save", exact=True).click()
+        expect(group.get_by_role("alert")).to_have_text("Choose one country.")
+        expect(link).to_be_visible()
+        france.click()
+        expect(group.get_by_role("alert")).to_have_count(0)
+        expect(group).to_have_accessible_description(
+            "See the list. Countries <em>&</em> regions"
+        )
+        expect(link).to_be_visible()
 
     def test_rich_text_survives_validation_and_posts_the_updated_block(self):
         self.page.goto(self.live_server_url + "/forms/")
@@ -715,6 +768,17 @@ class SignupFormTests(BrowserTestCase):
         expect(self.page.get_by_role("textbox", name="Slug 1")).to_have_value("")
 
     def test_country_change_ignores_late_options_and_only_resets_its_city(self):
+        field = SignupAddressForm.base_fields["city"]
+        self.enterContext(patch.object(field, "help_text", "See also"))
+        self.enterContext(
+            patch.dict(
+                field.widget.attrs,
+                {
+                    "help-link": "/atlas/city/",
+                    "help-link-label": "All cities",
+                },
+            )
+        )
         self.page.goto(self.live_server_url + "/forms/signup/")
         first = self.page.get_by_role("group", name="Addresses 1")
         country = first.get_by_role("combobox", name="Country 1")
@@ -738,6 +802,7 @@ class SignupFormTests(BrowserTestCase):
         paris = self.page.get_by_role("option", name="Paris", exact=True)
         paris.click()
         expect(city).to_have_text("Paris")
+        expect(first.get_by_role("link", name="All cities")).to_be_visible()
         route = pending.pop()
         with self.page.expect_request_finished(lambda req: req == route.request):
             route.fulfill(response=route.fetch())
@@ -750,6 +815,7 @@ class SignupFormTests(BrowserTestCase):
         ).click()
         expect(city).to_have_text("")
         expect(first.locator("material-select material-option")).to_have_count(0)
+        expect(first.get_by_role("link", name="All cities")).to_be_visible()
         expect(other).to_have_text("Toronto")
 
     def test_file_and_nested_formset_move_with_their_row(self):

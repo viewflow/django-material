@@ -26,12 +26,12 @@ from contextlib import contextmanager
 from datetime import datetime
 from functools import lru_cache
 from typing import List, Optional, Type, Union
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from xml.etree import ElementTree
 
 from django import forms
 from django.core.exceptions import ValidationError
-from django.core.validators import EMPTY_VALUES
+from django.core.validators import EMPTY_VALUES, URLValidator
 from django.db.models import EmailField, Model, QuerySet, URLField
 from django.db.models import fields as model_fields
 from django.db.models.fields.files import FieldFile
@@ -49,6 +49,33 @@ from material.utils import MARKER, _field_data
 from . import widgets
 
 AUTO = MARKER("AUTO")
+_validate_https = URLValidator(schemes=["https"])
+
+
+def _help_link(bound_field):
+    """A separate link next to plain help text. Only root paths and HTTPS URLs."""
+    attrs = bound_field.field.widget.attrs
+    url, label = attrs.get("help-link"), attrs.get("help-link-label")
+    if not url or not label or not bound_field.help_text:
+        return None
+    url, label = str(url), str(label).strip()
+    if not label or re.search(r'[\s\x00-\x1f\x7f\\<>"\x60]|%(?![0-9a-fA-F]{2})', url):
+        return None
+    if not url.startswith("/"):
+        try:
+            _validate_https(url)
+            parts = urlsplit(url)
+            if parts.username is not None or parts.port == 0:
+                return None
+        except (ValidationError, ValueError):
+            return None
+    elif url.startswith("//"):
+        return None
+    link = ElementTree.Element(
+        "a", {"href": url, "target": "_blank", "rel": "noopener noreferrer"}
+    )
+    link.text = label
+    return link
 
 
 def _attributes(attrs):
@@ -56,7 +83,9 @@ def _attributes(attrs):
     return {
         key: key if value is True else str(value)
         for key, value in attrs.items()
-        if value is not False and value is not None
+        if value is not False
+        and value is not None
+        and key not in ("help-link", "help-link-label")
     }
 
 
@@ -80,6 +109,10 @@ def _plain_text(value, is_html=False):
 class WidgetRenderer:
     """
     Base class for rendering form widgets.
+
+    To put a link beside a field's plain help text, use widget attributes,
+    e.g. `forms.CheckboxInput(attrs={"help-link": "/terms/", "help-link-label": _("Terms")})`.
+    Only root-relative paths and absolute HTTPS URLs open in a new tab.
 
     Attributes:
         tag (str): Default HTML tag used for rendering the widget.
@@ -140,7 +173,17 @@ class WidgetRenderer:
         return ElementTree.SubElement(self.root, tag, attrs)
 
     def render(self, template_name, context, request=None):
-        return self.create_root(context)
+        root = self.create_root(context)
+        self.append_help_link(root)
+        return root
+
+    def append_help_link(self, root):
+        if root is None or not root.get("help-text"):
+            return
+        link = _help_link(self.bound_field)
+        if link is not None:
+            link.set("slot", "help-link")
+            root.append(link)
 
     @staticmethod
     def get_renderer(widget: forms.Widget) -> "Type[WidgetRenderer]":
@@ -907,7 +950,9 @@ class MultiValueRender(WidgetRenderer):
             renderer.field, renderer.widget = fields[index], parts[index]
             renderer.label = fields[index].label or labels[index] or self.label
             element = renderer.create_root({"widget": subcontext})
-            if index > 0:  # one help text is enough
+            if index == 0:
+                self.append_help_link(element)
+            else:  # one help text is enough
                 element.attrib.pop("help-text", None)
                 element.attrib.pop("error-text", None)
         return root
@@ -979,16 +1024,33 @@ def _group(renderer, context):
 
     yield group
 
-    text = " ".join(field.errors) or _plain_text(field.help_text, is_html=True)
-    attrs = {"class": "mf-support"}
+    link = _help_link(field)
+    group_id = context["widget"]["attrs"].get("id")
+    if group_id:
+        group.set("id", group_id)
+    descriptions = []
+
+    def describe(paragraph, suffix):
+        if group_id or link is not None:
+            name = f"{group_id or field.html_name}_{suffix}"
+            paragraph.set("id", name)
+            descriptions.append(name)
+
     if field.errors:
-        attrs = {"class": "mf-support mf-error", "role": "alert"}
-    if group_id := context["widget"]["attrs"].get("id"):
-        group.attrib["id"] = group_id
-        if text:
-            attrs["id"] = group.attrib["aria-describedby"] = f"{group_id}_text"
-    if text:
-        ElementTree.SubElement(group, "p", attrs).text = text
+        error = ElementTree.SubElement(
+            group, "p", {"class": "mf-support mf-error", "role": "alert"}
+        )
+        error.text = " ".join(field.errors)
+        describe(error, "error" if link is not None else "text")
+    if field.help_text and (not field.errors or link is not None):
+        hint = ElementTree.SubElement(group, "p", {"class": "mf-support"})
+        hint.text = _plain_text(field.help_text, is_html=True)
+        describe(hint, "text")
+        if link is not None:
+            hint.text += " "
+            hint.append(link)
+    if descriptions:
+        group.set("aria-describedby", " ".join(descriptions))
 
 
 class FormLayout:

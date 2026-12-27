@@ -78,7 +78,15 @@ class WidgetsForm(Form):
         required=False,
         initial=["kz"],
     )
-    boolean = forms.BooleanField(help_text="You have to agree")
+    boolean = forms.BooleanField(
+        help_text="Required checkbox.",
+        widget=forms.CheckboxInput(
+            attrs={
+                "help-link": "https://docs.djangoproject.com/en/stable/ref/forms/fields/#booleanfield",
+                "help-link-label": "BooleanField reference",
+            }
+        ),
+    )
     null_boolean = forms.NullBooleanField(required=False)
 
     file = forms.FileField(required=False)

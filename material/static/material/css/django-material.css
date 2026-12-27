@@ -829,6 +829,8 @@ material-card > .mf-formset-row:has(> [data-order])::before { padding-inline-sta
   color: var(--md-sys-color-on-surface-variant);
 }
 
+a[slot="help-link"] { margin-inline-start: 0.3em; }
+
 .mf-group[aria-invalid="true"] > legend,
 .mf-support.mf-error { color: var(--md-sys-color-error); }
 

@@ -857,14 +857,14 @@
   const loadOptions = async (field, value) => {
     // Clear the old selection immediately, even while new options are in flight.
     field.mfRequest = null;
-    field.replaceChildren();
+    field.querySelectorAll(':scope > material-option, :scope > material-optgroup').forEach((option) => option.remove());
     field.value = '';
     field.dispatchEvent(new Event('change', {bubbles: true}));
     if (value === '') return;
     const request = field.mfRequest = fetch(formUrl(field.closest('form'), {_options: field.getAttribute('name'), value}));
     const response = await request.catch(() => null);
     const options = response?.ok ? await response.text() : '';
-    if (field.mfRequest === request) field.innerHTML = options;
+    if (field.mfRequest === request) field.insertAdjacentHTML('beforeend', options);
   };
 
   addEventListener('change', ({target}) => {
@@ -873,8 +873,10 @@
     const group = target.closest('.mf-group[aria-invalid="true"]');
     if (group) {
       group.removeAttribute('aria-invalid');
-      group.removeAttribute('aria-describedby');
       group.querySelector(':scope > .mf-error')?.remove();
+      const hint = group.querySelector(':scope > .mf-support');
+      if (hint?.id) group.setAttribute('aria-describedby', hint.id);
+      else group.removeAttribute('aria-describedby');
     }
 
     const name = target.getAttribute('name');
