@@ -471,15 +471,19 @@ class DependentSelectRenderer(SelectRenderer):
 
 
 class CheckboxSelectMultipleRenderer(WidgetRenderer):
-    """
-    Renderer for multiple checkbox select widgets.
-    """
+    """Give each named group of checkboxes its own legend inside the field."""
 
     tag = "material-checkbox"
 
     def create_root(self, context):
         with _group(self, context) as root:
-            for _, options, _ in context["widget"]["optgroups"]:
+            for name, options, _ in context["widget"]["optgroups"]:
+                parent = root
+                if name is not None and (label := _plain_text(name)):
+                    parent = ElementTree.SubElement(
+                        root, "fieldset", {"class": "mf-group"}
+                    )
+                    _append_title(parent, label, "legend", "label-large")
                 for option in options:
                     attrs = _attributes(option["attrs"])
                     attrs["name"] = option["name"]
@@ -487,7 +491,7 @@ class CheckboxSelectMultipleRenderer(WidgetRenderer):
                     attrs["label"] = _plain_text(option["label"])
                     if self.bound_field.errors:
                         attrs["error"] = "error"
-                    ElementTree.SubElement(root, attrs.pop("tag", self.tag), attrs)
+                    ElementTree.SubElement(parent, attrs.pop("tag", self.tag), attrs)
         return root
 
 

@@ -520,6 +520,11 @@ a.mf-skip:focus {
   color: var(--md-sys-color-on-surface-variant);
 }
 
+.mf-group > .mf-group {
+  margin-block-start: 0.5rem;
+  margin-inline-start: 1rem;
+}
+
 .mf-group > material-checkbox { display: flex; }
 
 .mf-support {

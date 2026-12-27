@@ -42,6 +42,20 @@ class BrowserTestCase(StaticLiveServerTestCase):
         )
 
 
+class WidgetsFormTests(BrowserTestCase):
+    def test_checkbox_groups_submit_together(self):
+        self.page.goto(self.live_server_url + "/forms/")
+        field = self.page.get_by_role("group", name="Checkboxes", exact=True)
+        asia = field.get_by_role("group", name="Asia")
+        europe = field.get_by_role("group", name="Europe")
+        expect(asia.get_by_role("checkbox", name="Kazakhstan")).to_be_checked()
+        europe.get_by_role("checkbox", name="France").click()
+        values = field.evaluate(
+            "field => new FormData(field.form).getAll('checkboxes')"
+        )
+        self.assertEqual(values, ["kz", "fr"])
+
+
 class OrderFormTests(BrowserTestCase):
     def test_counter_follows_rows_removed_and_reinserted_without_add(self):
         self.page.goto(self.live_server_url + "/forms/")

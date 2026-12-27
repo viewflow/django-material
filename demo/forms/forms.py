@@ -2,6 +2,7 @@ from django import forms
 from django.core.validators import MinValueValidator
 
 from material.forms import (
+    Column,
     FieldSet,
     Form,
     FormSetField,
@@ -45,7 +46,10 @@ class WidgetsForm(Form):
     )
     radio = forms.ChoiceField(choices=SIZES, widget=forms.RadioSelect, initial="M")
     checkboxes = forms.MultipleChoiceField(
-        choices=SIZES, widget=forms.CheckboxSelectMultiple, required=False
+        choices=COUNTRIES,
+        widget=forms.CheckboxSelectMultiple,
+        required=False,
+        initial=["kz"],
     )
     boolean = forms.BooleanField(help_text="You have to agree")
     null_boolean = forms.NullBooleanField(required=False)
@@ -69,8 +73,7 @@ class WidgetsForm(Form):
         FieldSet(
             "Choices",
             Row("select", "select_multiple"),
-            Row("radio", "checkboxes"),
-            Row("boolean", "null_boolean"),
+            Row(Column("radio", "boolean", "null_boolean"), "checkboxes"),
         ),
         FieldSet("Files and rich text", "file", "html", "json"),
     )

@@ -26,6 +26,58 @@ USERNAME_ERROR = (
 )
 
 
+class CheckboxSelectMultipleTests(SimpleTestCase):
+    class Palette(forms.Form):
+        colors = forms.MultipleChoiceField(
+            choices=[
+                ("white", "White"),
+                ("Warm", [("red", "Red"), ("orange", "Orange")]),
+                ("gray", "Gray"),
+                ("Cool", [("blue", "Blue")]),
+            ],
+            initial=["red", "gray"],
+            widget=forms.CheckboxSelectMultiple,
+            help_text="Choose a color",
+        )
+
+    def test_mixed_choices_keep_their_groups_and_order(self):
+        (field,) = FormLayout().render_form(self.Palette())
+        self.assertEqual(field.findtext("legend"), "Colors *")
+        self.assertEqual(
+            [group.findtext("legend") for group in field.findall("fieldset")],
+            ["Warm", "Cool"],
+        )
+        self.assertEqual(
+            [box.get("value") for box in field.findall("material-checkbox")],
+            ["white", "gray"],
+        )
+        boxes = field.findall(".//material-checkbox")
+        self.assertEqual(
+            [box.get("value") for box in boxes],
+            ["white", "red", "orange", "gray", "blue"],
+        )
+        self.assertEqual({box.get("name") for box in boxes}, {"colors"})
+        self.assertEqual(
+            [box.get("value") for box in boxes if box.get("checked")], ["red", "gray"]
+        )
+        self.assertEqual(field.findtext("p"), "Choose a color")
+
+    def test_bound_choices_and_error_stay_on_one_field(self):
+        form = self.Palette({"colors": ["orange", "blue", "unknown"]})
+        (field,) = FormLayout().render_form(form)
+        self.assertEqual(
+            [
+                box.get("value")
+                for box in field.findall(".//material-checkbox[@checked]")
+            ],
+            ["orange", "blue"],
+        )
+        (error,) = field.findall(".//p")
+        self.assertEqual(error.get("role"), "alert")
+        self.assertEqual(field.get("aria-describedby"), error.get("id"))
+        self.assertEqual(error.text, form.errors["colors"][0])
+
+
 class RichTextWidgetTests(SimpleTestCase):
     class Article(forms.Form):
         body = forms.CharField(widget=RichTextWidget(attrs={"placeholder": "Write"}))
