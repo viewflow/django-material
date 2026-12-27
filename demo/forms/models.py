@@ -1,5 +1,15 @@
+from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
+
+
+class Address(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    street = models.CharField("street address", max_length=150)
+    unit = models.CharField("apt. or suite", max_length=50, blank=True)
+    city = models.ForeignKey("atlas.City", on_delete=models.PROTECT)
+    state = models.CharField("state or province", max_length=100, blank=True)
+    zip_code = models.CharField("postal code", max_length=20)
 
 
 class Agenda(models.Model):

@@ -378,6 +378,46 @@ class OrderFormTests(BrowserTestCase):
 
 
 class SignupFormTests(BrowserTestCase):
+    fixtures = ["atlas.json", "users.json"]
+
+    def test_country_change_ignores_late_options_and_only_resets_its_city(self):
+        self.page.goto(self.live_server_url + "/forms/signup/")
+        first = self.page.get_by_role("group", name="Addresses 1")
+        country = first.get_by_role("combobox", name="Country 1")
+        city = first.get_by_role("combobox", name="City 1")
+        other = self.page.get_by_role("combobox", name="City 2")
+        expect(city).to_have_text("Chicago")
+        expect(other).to_have_text("Toronto")
+
+        # Hold the first response until after a city in France is selected.
+        pending = []
+        options = "**/?_options=formset-addresses-0-city&value=*"
+        self.page.route(options, pending.append, times=1)
+        country.fill("Ger")
+        with self.page.expect_request(options):
+            self.page.get_by_role("option", name="Germany").click()
+        expect(city).to_have_text("")
+        country.fill("Fran")
+        with self.page.expect_response(options):
+            self.page.get_by_role("option", name="France", exact=True).click()
+        city.click()
+        paris = self.page.get_by_role("option", name="Paris", exact=True)
+        paris.click()
+        expect(city).to_have_text("Paris")
+        route = pending.pop()
+        with self.page.expect_request_finished(lambda req: req == route.request):
+            route.fulfill(response=route.fetch())
+        city.click()
+        expect(paris).to_be_visible()
+        expect(self.page.get_by_role("option", name="Berlin")).to_have_count(0)
+        self.page.keyboard.press("Escape")
+        first.locator("material-autocomplete").get_by_role(
+            "button", name="Clear selection"
+        ).click()
+        expect(city).to_have_text("")
+        expect(first.locator("material-select material-option")).to_have_count(0)
+        expect(other).to_have_text("Toronto")
+
     def test_file_and_nested_formset_move_with_their_row(self):
         class Note(forms.Form):
             text = forms.CharField()
@@ -406,34 +446,47 @@ class SignupFormTests(BrowserTestCase):
         self.assertEqual(first["notes"], [{"text": "Second"}, {"text": "First"}])
 
     def test_drag_across_card_rows_and_retry_after_a_validation_error(self):
-        self.page.set_viewport_size({"width": 950, "height": 1820})
+        self.page.set_viewport_size({"width": 1360, "height": 1820})
         self.page.goto(self.live_server_url + "/forms/signup/")
+        self.page.get_by_role("button", name="Add Addresses").click()
         first = self.page.get_by_role("button", name="Drag handle Addresses 1")
         last = self.page.get_by_role("button", name="Drag handle Addresses 3")
-        self.page.get_by_role("textbox", name="Street address 3").fill("8 Main St")
-        self.page.get_by_role("textbox", name="City 3").fill("Boston")
-        self.page.get_by_role("textbox", name="State 3").fill("MA")
-        self.page.get_by_role("textbox", name="ZIP code 3").fill("021")
+        country = self.page.get_by_role("combobox", name="Country 3")
+        with self.page.expect_request(
+            "**/?_autocomplete=formset-addresses-2-country&q=US"
+        ):
+            country.fill("US")
+        with self.page.expect_response("**/?_options=formset-addresses-2-city&value=*"):
+            self.page.get_by_role("option", name="United States of America").click()
+        self.page.get_by_role("combobox", name="City 3").click()
+        self.page.get_by_role("option", name="New York", exact=True).click()
+        self.page.get_by_role("textbox", name="Street address 3").fill("8 Broad St")
+        self.page.get_by_role("textbox", name="State or province 3").fill("NY")
+        self.page.get_by_role("textbox", name="Postal code 3").fill("100")
 
         last.drag_to(first)
         expect(first).to_be_focused()
-        city = self.page.get_by_role("textbox", name="City 1")
-        expect(city).to_have_value("Boston")
+        city = self.page.get_by_role("combobox", name="City 1")
+        expect(city).to_have_text("New York")
         save = self.page.get_by_role("button", name="Save", exact=True)
         save.click()
-        zip_code = self.page.get_by_role("textbox", name="ZIP code 1")
+        zip_code = self.page.get_by_role("textbox", name="Postal code 1")
         expect(zip_code).to_have_accessible_description(
             "Enter a ZIP code like 02139 or 02139-1234."
         )
-        expect(city).to_have_value("Boston")
+        expect(city).to_have_text("New York")
+        expect(self.page.get_by_role("combobox", name="Country 1")).to_have_value(
+            "United States of America"
+        )
         expect(self.page.get_by_role("textbox", name="Email 1")).to_have_value(
             "sam@example.org"
         )
-        zip_code.fill("02108")
+        zip_code.fill("10005")
         save.click()
         result = json.loads(self.page.locator("main pre").text_content())
         self.assertEqual(
-            [row["city"] for row in result["addresses"]], ["Boston", "Cambridge"]
+            [row["city"] for row in result["addresses"]],
+            ["New York", "Chicago", "Toronto"],
         )
         self.assertNotIn("ORDER", result["addresses"][0])
 
@@ -489,18 +542,19 @@ class SignupFormTests(BrowserTestCase):
         addresses = self.page.get_by_role("group", name="Addresses", exact=True)
         email_count = emails.locator('[name="formset-emails-TOTAL_FORMS"]')
         address_count = addresses.locator('[name="formset-addresses-TOTAL_FORMS"]')
-        city = addresses.get_by_role("textbox", name="City 1")
-        city.fill("Boston")
+        city = addresses.get_by_role("combobox", name="City 1")
+        city.click()
+        self.page.get_by_role("option", name="New York", exact=True).click()
         emails.get_by_role("button", name="Add Emails").click()
         emails.get_by_role("textbox", name="Email 3").fill("SAM@example.org")
         emails.get_by_role("button", name="Remove Emails 2").click()
-        expect(city).to_have_value("Boston")
-        expect(address_count).to_have_value("3")
+        expect(city).to_have_text("New York")
+        expect(address_count).to_have_value("2")
 
         addresses.get_by_role("button", name="Add Addresses").click()
-        expect(address_count).to_have_value("4")
-        addresses.get_by_role("button", name="Remove Addresses 2").click()
         expect(address_count).to_have_value("3")
+        addresses.get_by_role("button", name="Remove Addresses 3").click()
+        expect(address_count).to_have_value("2")
         expect(email_count).to_have_value("2")
         duplicate = emails.get_by_role("textbox", name="Email 2")
         expect(duplicate).to_have_value("SAM@example.org")
@@ -510,7 +564,7 @@ class SignupFormTests(BrowserTestCase):
         expect(emails.get_by_role("alert")).to_have_text(
             "Enter each email address only once."
         )
-        expect(city).to_have_value("Boston")
+        expect(city).to_have_text("New York")
         expect(duplicate).to_have_value("SAM@example.org")
         emails.get_by_role("button", name="Remove Emails 2").click()
         save.click()
@@ -518,15 +572,17 @@ class SignupFormTests(BrowserTestCase):
         self.assertEqual(
             result["emails"], [{"email": "sam@example.org", "description": "Personal"}]
         )
-        self.assertEqual([row["city"] for row in result["addresses"]], ["Boston"])
+        self.assertEqual(
+            [row["city"] for row in result["addresses"]], ["New York", "Toronto"]
+        )
 
     def test_address_cards_fit_the_form_width(self):
         cards = self.page.locator("main material-card")
-        for width, rows in ((1360, 1), (950, 2), (390, 3)):
+        for width, rows in ((1360, 1), (950, 2), (390, 2)):
             with self.subTest(width=width):
                 self.page.set_viewport_size({"width": width, "height": 900})
                 self.page.goto(self.live_server_url + "/forms/signup/")
-                expect(cards).to_have_count(3)
+                expect(cards).to_have_count(2)
                 expect(cards.last).to_be_visible()
                 tops = cards.evaluate_all("cards => cards.map(card => card.offsetTop)")
                 self.assertEqual(len(set(tops)), rows)

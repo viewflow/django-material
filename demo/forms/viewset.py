@@ -2,13 +2,15 @@ import json
 
 from django.core.files.uploadedfile import UploadedFile
 from django.core.serializers.json import DjangoJSONEncoder
+from django.db.models import Model
 from django.forms import PasswordInput
 from django.forms.formsets import DELETION_FIELD_NAME, ORDERING_FIELD_NAME
 from django.shortcuts import render
 from django.views import generic
 from formtools.wizard.views import SessionWizardView
 
-from material.forms import FormAjaxCompleteMixin
+from demo.crud.atlas.models import City
+from material.forms import FormAjaxCompleteMixin, FormDependentSelectMixin
 from material.urls import Application, ModelViewset, menu_path
 
 from . import forms
@@ -17,12 +19,18 @@ from .models import Agenda
 
 def form_data(form):
     """Collect cleaned fields and show rows marked for deletion separately."""
-    data = {
-        name: value.name if isinstance(value, UploadedFile) else value
-        for name, value in form.cleaned_data.items()
-        if name not in (DELETION_FIELD_NAME, ORDERING_FIELD_NAME)
-        and not isinstance(form.fields[name].widget, PasswordInput)
-    }
+    data = {}
+    for name, value in form.cleaned_data.items():
+        field = form.fields[name]
+        if name in (DELETION_FIELD_NAME, ORDERING_FIELD_NAME) or field.widget.is_hidden:
+            continue
+        if isinstance(field.widget, PasswordInput):
+            continue
+        if isinstance(value, UploadedFile):
+            value = value.name
+        elif isinstance(value, Model):
+            value = field.label_from_instance(value)
+        data[name] = value
     for name, child in getattr(form, "forms", {}).items():
         data[name] = form_data(child)
     for name, formset in getattr(form, "formsets", {}).items():
@@ -42,13 +50,41 @@ def form_result(request, title, data):
     return render(request, "forms/result.html", {"title": title, "result": result})
 
 
-class FormView(FormAjaxCompleteMixin, generic.FormView):
+class FormView(FormAjaxCompleteMixin, FormDependentSelectMixin, generic.FormView):
     template_name = "forms/form.html"
     title = None
     layout = None
 
     def form_valid(self, form):
         return form_result(self.request, self.title, form_data(form))
+
+
+class SignupView(FormView):
+    form_class = forms.SignupForm
+    title = "Sample signup"
+
+    def get_initial(self):
+        # Seed new addresses only on the first visit. Unchanged extra rows on
+        # a bound model formset would otherwise be omitted from the result.
+        if self.request.method != "GET" or self.request.GET:
+            return {}
+        addresses = []
+        for country, name, street, state, code in [
+            ("US", "Chicago", "17 W Lake St", "Illinois", "60601"),
+            ("CA", "Toronto", "250 Front St W", "Ontario", "M5V 3G5"),
+        ]:
+            city = City.objects.filter(country__code=country, name=name).first()
+            if city:
+                addresses.append(
+                    dict(
+                        country=city.country_id,
+                        city=city.pk,
+                        street=street,
+                        state=state,
+                        zip_code=code,
+                    )
+                )
+        return {"addresses": addresses}
 
 
 class SignupWizard(SessionWizardView):
@@ -110,7 +146,13 @@ class FormsApp(Application):
         ),
         form_path("order/", forms.OrderForm, "Formset", "list_alt"),
         form_path("order-table/", forms.TabularOrderForm, "Order table", "table_rows"),
-        form_path("signup/", forms.SignupForm, "Sample signup", "person_add"),
+        menu_path(
+            "signup/",
+            SignupView.as_view(),
+            name="signup",
+            title=SignupView.title,
+            icon="person_add",
+        ),
         menu_path(
             "wizard/",
             SignupWizard.as_view(),

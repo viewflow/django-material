@@ -802,13 +802,16 @@
 
   // The options of a dependent select come from the page itself.
   const loadOptions = async (field, value) => {
+    // Clear the old selection immediately, even while new options are in flight.
+    field.mfRequest = null;
+    field.replaceChildren();
+    field.value = '';
+    field.dispatchEvent(new Event('change', {bubbles: true}));
+    if (value === '') return;
     const request = field.mfRequest = fetch(formUrl(field.closest('form'), {_options: field.getAttribute('name'), value}));
     const response = await request.catch(() => null);
     const options = response?.ok ? await response.text() : '';
-    if (field.mfRequest !== request) return;
-    field.innerHTML = options;
-    field.value = '';
-    field.dispatchEvent(new Event('change', {bubbles: true}));
+    if (field.mfRequest === request) field.innerHTML = options;
   };
 
   addEventListener('change', ({target}) => {

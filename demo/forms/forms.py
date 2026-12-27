@@ -1,8 +1,12 @@
 from django import forms
-from django.core.validators import MinValueValidator
+from django.contrib.auth import get_user_model
+from django.core.validators import MinValueValidator, RegexValidator
 
+from demo.crud.atlas.models import City, Country
 from material.forms import (
+    AjaxModelSelect,
     Column,
+    DependentModelSelect,
     FieldSet,
     Form,
     FormField,
@@ -20,7 +24,7 @@ from material.forms import (
     TotalCounterWidget,
 )
 
-from .models import Agenda, Topic
+from .models import Address, Agenda, Topic
 
 SIZES = [("S", "Small"), ("M", "Medium"), ("L", "Large")]
 
@@ -128,16 +132,18 @@ class CheckoutForm(Form):
     )
 
 
+validate_us_zip = RegexValidator(
+    r"^[0-9]{5}(?:-[0-9]{4})?\Z", "Enter a ZIP code like 02139 or 02139-1234."
+)
+
+
 class AddressForm(Form):
     street = forms.CharField(label="Street address")
     unit = forms.CharField(label="Apt. or suite", required=False)
     city = forms.CharField()
     state = forms.CharField()
-    zip_code = forms.RegexField(
-        r"^[0-9]{5}(?:-[0-9]{4})?\Z",
-        label="ZIP code",
-        help_text="Five digits or ZIP+4",
-        error_messages={"invalid": "Enter a ZIP code like 02139 or 02139-1234."},
+    zip_code = forms.CharField(
+        label="ZIP code", help_text="Five digits or ZIP+4", validators=[validate_us_zip]
     )
 
     layout = Layout("street", "unit", Row("city", "state", "zip_code"))
@@ -151,13 +157,13 @@ SAMPLE_ADDRESS = {
 }
 
 
-class PersonForm(Form):
+class PersonForm(forms.Form):
     username = forms.CharField(initial="sam.rivera")
     first_name = forms.CharField(initial="Sam")
     last_name = forms.CharField(initial="Rivera")
 
 
-class ProfileForm(PersonForm):
+class ProfileForm(Form, PersonForm):
     """A sample profile with a single nested address."""
 
     address = FormField(AddressForm, label="US mailing address", initial=SAMPLE_ADDRESS)
@@ -185,7 +191,40 @@ class BaseEmailFormSet(forms.BaseFormSet):
             seen.add(email)
 
 
-class SignupForm(PersonForm):
+class CityChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, city):
+        return city.name
+
+
+class SignupAddressForm(ModelForm):
+    country = forms.ModelChoiceField(
+        queryset=Country.objects.filter(cities__isnull=False).distinct(),
+        widget=AjaxModelSelect(
+            lookups=["name__istartswith", "code__iexact"], attrs={"clearable": True}
+        ),
+    )
+    city = CityChoiceField(
+        queryset=City.objects.all(),
+        widget=DependentModelSelect(
+            depends_on="country",
+            queryset=lambda country: City.objects.filter(country=country),
+        ),
+    )
+    layout = Layout("country", "city", "street", "unit", "state", "zip_code")
+
+    class Meta:
+        model = Address
+        fields = ["country", "city", "street", "unit", "state", "zip_code"]
+
+    def clean_zip_code(self):
+        code = self.cleaned_data["zip_code"]
+        country = self.cleaned_data.get("country")
+        if country and country.code == "US":
+            validate_us_zip(code)
+        return code
+
+
+class SignupForm(ModelForm, PersonForm):
     """Email rows and address cards with independent formsets."""
 
     date_of_birth = forms.DateField(initial="1991-05-12")
@@ -199,16 +238,19 @@ class SignupForm(PersonForm):
         ),
         initial=[{"email": "sam@example.org", "description": "Personal"}],
     )
-    addresses = FormSetField(
-        forms.formset_factory(AddressForm, extra=2, can_delete=True, can_order=True),
-        initial=[SAMPLE_ADDRESS],
+    addresses = InlineFormSetField(
+        model=Address, form=SignupAddressForm, extra=2, can_order=True
     )
     layout = Layout(
         "username",
         Row("first_name", "last_name", "date_of_birth"),
         "emails",
-        FormSet("addresses", card_desktop=4, card_tablet=4),
+        FormSet("addresses", card_desktop=6),
     )
+
+    class Meta:
+        model = get_user_model()
+        fields = ["username", "first_name", "last_name"]
 
 
 class ContactForm(Form):

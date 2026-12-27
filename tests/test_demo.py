@@ -156,6 +156,8 @@ class Test(TestCase):
 
     def test_signup_validates_both_formsets_before_showing_the_result(self):
         url = "/forms/signup/"
+        chicago = City.objects.get(country__code="US", name="Chicago")
+        toronto = City.objects.get(country__code="CA", name="Toronto")
         data = {
             "username": "jo.lee",
             "first_name": "Jo",
@@ -166,11 +168,12 @@ class Test(TestCase):
             "formset-emails-0-email": "jo@example.org",
             "formset-emails-1-email": "jo@example.org",
             "formset-addresses-TOTAL_FORMS": "1",
-            "formset-addresses-INITIAL_FORMS": "1",
-            "formset-addresses-0-street": "12 Example Street",
-            "formset-addresses-0-city": "Boston",
-            "formset-addresses-0-state": "Massachusetts",
-            "formset-addresses-0-zip_code": "021",
+            "formset-addresses-INITIAL_FORMS": "0",
+            "formset-addresses-0-street": "17 W Lake St",
+            "formset-addresses-0-country": chicago.country_id,
+            "formset-addresses-0-city": toronto.pk,
+            "formset-addresses-0-state": "Illinois",
+            "formset-addresses-0-zip_code": "606",
         }
         response = self.client.post(url, data)
         formsets = response.context["form"].formsets
@@ -183,16 +186,26 @@ class Test(TestCase):
             "zip_code",
             "Enter a ZIP code like 02139 or 02139-1234.",
         )
+        self.assertFormSetError(
+            formsets["addresses"],
+            0,
+            "city",
+            "Select a valid choice. That choice is not one of the available choices.",
+        )
 
         data["formset-emails-1-email"] = "work@example.org"
-        data["formset-addresses-0-zip_code"] = "02108"
+        data["formset-addresses-0-city"] = chicago.pk
+        data["formset-addresses-0-zip_code"] = "60601"
         response = self.client.post(url, data)
         result = json.loads(response.context["result"])
         self.assertEqual(
             [row["email"] for row in result["emails"]],
             ["jo@example.org", "work@example.org"],
         )
-        self.assertEqual(result["addresses"][0]["zip_code"], "02108")
+        self.assertEqual(result["addresses"][0]["zip_code"], "60601")
+        self.assertEqual(result["addresses"][0]["city"], "Chicago")
+        self.assertEqual(result["addresses"][0]["country"], "United States of America")
+        self.assertNotIn("user", result["addresses"][0])
         self.assertFalse(User.objects.filter(username="jo.lee").exists())
 
     def test_widgets_result_shows_cleaned_values_as_text(self):

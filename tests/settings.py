@@ -54,8 +54,7 @@ DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memor
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# The tables for the models of `tests` and `atlas` come without migrations
-MIGRATION_MODULES = {"tests": None, "atlas": None}
+MIGRATION_MODULES = {"tests": None}
 
 LANGUAGE_CODE = "en-us"
 
