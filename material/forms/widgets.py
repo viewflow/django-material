@@ -148,24 +148,22 @@ class AjaxMultipleModelSelect(forms.TextInput):
         return getter(name)
 
 
-class TrixEditorWidget(forms.TextInput):
+class RichTextWidget(forms.TextInput):
     """
-    WYSIWYG editor widget. The value is HTML: clean it on the server before you
-    show it to other people.
+    Edit HTML with material-rich-text.
+
+    Sanitize submitted HTML on the server before displaying it as markup.
 
     Usage:
         .. code-block:: python
 
-            from material.forms import TrixEditorWidget
+            from material.forms import RichTextWidget
             from material.views import CreateModelView
 
             class AddReviewView(CreateModelView):
                 fields = ["title", "text"]
-                form_widgets = {"text": TrixEditorWidget}
+                form_widgets = {"text": RichTextWidget}
     """
-
-    def __init__(self, options=None, *args, **kwargs):
-        super().__init__(*args, **kwargs)
 
 
 class DependentModelSelect(forms.Select):

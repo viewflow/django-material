@@ -137,7 +137,7 @@ inherit from `material.forms.Form` or `ModelForm`, and print the form with
 | `DependentModelSelect` | Options that depend on another field, such as a city on a country |
 | `InlineFormSetField`, `ModelFormSetField`, `FormSetField` | Rows that the user can add and remove |
 | `FormField`, `ForeignKeyFormField` | A form inside a form |
-| `InlineCalendar`, `TotalCounterWidget`, `JSONEditorWiget`, `TrixEditorWidget` | A calendar on the page, a running total, a JSON editor and a rich text editor |
+| `InlineCalendar`, `TotalCounterWidget`, `JSONEditorWiget`, `RichTextWidget` | A calendar on the page, a running total, a JSON editor and a rich text editor |
 
 ## Branding
 

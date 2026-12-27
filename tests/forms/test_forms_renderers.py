@@ -1,12 +1,22 @@
 import re
 from decimal import Decimal
 
+import html5lib
 from django import forms
 from django.db import models
 from django.test import SimpleTestCase, TestCase
 from django.utils import translation
 
-from material.forms import FieldSet, Form, FormField, FormSetField, Layout, Row, Span
+from material.forms import (
+    FieldSet,
+    Form,
+    FormField,
+    FormSetField,
+    Layout,
+    RichTextWidget,
+    Row,
+    Span,
+)
 from material.forms.renderers import AUTO, FormLayout, WidgetRenderer, _children_sizes
 
 USERNAME_ERROR = (
@@ -14,6 +24,46 @@ USERNAME_ERROR = (
     ' label="Username" type="text" error="error"'
     ' error-text="This field is required."></material-textfield>'
 )
+
+
+class RichTextWidgetTests(SimpleTestCase):
+    class Article(forms.Form):
+        body = forms.CharField(widget=RichTextWidget(attrs={"placeholder": "Write"}))
+        title = forms.CharField()
+
+    def test_initial_html_is_a_value(self):
+        html = '<p title="Note">A &amp; B</p>'
+        form = self.Article(initial={"body": html})
+        fragment = html5lib.parseFragment(
+            FormLayout().render(form), namespaceHTMLElements=False
+        )
+        editor = fragment.find(".//material-rich-text")
+        self.assertEqual(editor.get("name"), "body")
+        self.assertEqual(editor.get("placeholder"), "Write")
+        self.assertEqual(editor.get("value"), html)
+        self.assertIsNone(fragment.find(".//p"))
+
+    def test_edited_html_survives_validation(self):
+        html = "<p>New <strong>text</strong></p>"
+        form = self.Article({"body": html}, initial={"body": "<p>Old</p>"})
+        self.assertIn("title", form.errors)
+        editor, _ = FormLayout().render_form(form)
+        self.assertEqual(editor.get("value"), html)
+        posted = self.Article({"title": "Note", "body": editor.get("value")})
+        self.assertTrue(posted.is_valid(), posted.errors)
+        self.assertEqual(posted.cleaned_data["body"], html)
+
+    def test_disabled_editor_keeps_the_initial_html(self):
+        html = "<p>Original</p>"
+        form = self.Article(
+            {"title": "Note", "body": "Changed"}, initial={"body": html}
+        )
+        form.fields["body"].disabled = True
+        self.assertTrue(form.is_valid(), form.errors)
+        editor, _ = FormLayout().render_form(form)
+        self.assertIn("disabled", editor.attrib)
+        self.assertEqual(editor.get("value"), html)
+        self.assertEqual(form.cleaned_data["body"], html)
 
 
 class NumberInputTests(SimpleTestCase):

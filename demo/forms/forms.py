@@ -8,10 +8,10 @@ from material.forms import (
     InlineCalendar,
     JSONEditorWiget,
     Layout,
+    RichTextWidget,
     Row,
     Span,
     TotalCounterWidget,
-    TrixEditorWidget,
 )
 
 SIZES = [("S", "Small"), ("M", "Medium"), ("L", "Large")]
@@ -51,7 +51,7 @@ class WidgetsForm(Form):
     null_boolean = forms.NullBooleanField(required=False)
 
     file = forms.FileField(required=False)
-    html = forms.CharField(widget=TrixEditorWidget, required=False)
+    html = forms.CharField(widget=RichTextWidget, required=False)
     json = forms.JSONField(widget=JSONEditorWiget, required=False)
 
     layout = Layout(

@@ -34,7 +34,7 @@ from .views import (
 )
 from .widgets import (
     AjaxModelSelect,
-    TrixEditorWidget,
+    RichTextWidget,
     DependentModelSelect,
     InlineCalendar,
     AjaxMultipleModelSelect,
@@ -86,7 +86,7 @@ __all__ = (
     "Span",
     "Tag",
     "InlineCalendar",
-    "TrixEditorWidget",
+    "RichTextWidget",
     "TotalCounterWidget",
     "JSONEditorWiget",
     *_embedded,

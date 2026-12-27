@@ -287,10 +287,8 @@ class TextareaRenderer(WidgetRenderer):
         return super().create_root(context)
 
 
-class TrixEditorRenderer(WidgetRenderer):
-    """
-    Renderer for rich text widgets.
-    """
+class RichTextRenderer(WidgetRenderer):
+    """Render HTML as the value of the built-in editor."""
 
     tag = "material-rich-text"
 
@@ -1334,7 +1332,7 @@ WIDGET_RENDERERS = {
     widgets.AjaxModelSelect: AjaxModelSelectRenderer,
     widgets.AjaxMultipleModelSelect: AjaxMultipleModelSelectRenderer,
     widgets.DependentModelSelect: DependentSelectRenderer,
-    widgets.TrixEditorWidget: TrixEditorRenderer,
+    widgets.RichTextWidget: RichTextRenderer,
     widgets.TotalCounterWidget: TotalCounterRenderer,
 }
 
