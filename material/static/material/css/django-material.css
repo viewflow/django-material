@@ -550,7 +550,7 @@ details.mf-fieldset { display: block; }
   block-size: 1rem;
   border-radius: 0 0 1rem 1rem;
   background: inherit;
-  color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-outline);
   font: 400 1.5rem/0.75rem "Material Symbols Outlined";
   text-align: center;
   transform-origin: top;
