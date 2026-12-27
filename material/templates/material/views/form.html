@@ -10,7 +10,7 @@
   {% if detail_url %}<a href="{{ detail_url }}">{{ view.object }}</a>{% else %}{{ view.object }}{% endif %}
 {% else %}{% trans 'New' %}{% endif %}{% endblock %}{% endblock %}
 
-{% block page-subtitle %}{% block form-header-subtitle %}{% block breadcrumbs_items %}<a href="{% reverse viewset 'list' %}">{{ view.model|verbose_name_plural|capfirst }}</a>{% endblock %}{% endblock %}{% endblock %}
+{% block page-subtitle %}{% block form-header-subtitle %}{% block breadcrumbs_items %}<a data-list-link href="{% reverse viewset 'list' %}">{{ view.model|verbose_name_plural|capfirst }}</a>{% endblock %}{% endblock %}{% endblock %}
 
 {% block page-toolbar-actions %}{% block form-header-menu %}{% include 'material/includes/view_action_menu.html' %}{% endblock %}{{ block.super }}{% endblock %}
 

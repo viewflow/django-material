@@ -170,7 +170,9 @@ class Test(TestCase):
         html = self.get("detailauthor", self.author)
         self.assertRegex(html, r'<span class="mf-icon"><span [^>]+>person</span>')
         self.assertIn('<h1 id="title">Tom &amp; &lt;b&gt;Jerry&lt;/b&gt;</h1>', html)
-        self.assertIn('<a href="/books/detailauthor/">Detail authors</a>', html)
+        self.assertIn(
+            '<a data-list-link href="/books/detailauthor/">Detail authors</a>', html
+        )
 
     def test_form_has_the_same_header(self):
         detail = self.get("detailauthor", self.author).split("</div>")[0]

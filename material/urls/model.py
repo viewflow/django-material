@@ -5,7 +5,10 @@
 # LICENSE_EXCEPTION and the Commercial license defined in file 'COMM_LICENSE',
 # which is part of this source code package.
 
+from urllib.parse import urlsplit
+
 from django.contrib.admin.utils import quote, unquote
+from django.http import QueryDict
 from django.urls import path, register_converter
 from django.utils.translation import gettext_lazy as _
 
@@ -102,6 +105,18 @@ class BaseModelViewset(Viewset):
 
     def get_list_page_actions(self, request, *actions):
         return (*self.list_page_actions, *actions)
+
+    def get_success_url(self, request, obj=None):
+        url = self.reverse(
+            "index", kwargs=self.get_route_kwargs(request.resolver_match)
+        )
+        # The browser supplies the list parameters, never the destination.
+        if query := request.POST.get("_list_query"):
+            parts = urlsplit(url)
+            params = QueryDict(query, mutable=True)
+            params.update(QueryDict(parts.query))
+            return parts._replace(query=params.urlencode()).geturl()
+        return url
 
     def get_list_view_kwargs(self, **kwargs):
         view_kwargs = {
@@ -251,11 +266,6 @@ class ModelViewset(
             kwargs = self.get_route_kwargs(request.resolver_match, pk=obj.pk)
             return self.reverse("change", kwargs=kwargs)
 
-    def get_success_url(self, request, obj=None):
-        return self.reverse(
-            "index", kwargs=self.get_route_kwargs(request.resolver_match)
-        )
-
 
 class DeleteViewMixin(metaclass=ViewsetMeta):
     delete_view_class = DeleteModelView
@@ -349,9 +359,7 @@ class DetailViewMixin(metaclass=ViewsetMeta):
         if obj is not None and obj.pk is not None:
             kwargs = self.get_route_kwargs(request.resolver_match, pk=obj.pk)
             return self.reverse("detail", kwargs=kwargs)
-        return self.reverse(
-            "index", kwargs=self.get_route_kwargs(request.resolver_match)
-        )
+        return super().get_success_url(request, obj)
 
     """
     Detail

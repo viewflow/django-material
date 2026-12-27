@@ -10,6 +10,7 @@ import decimal
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import FieldDoesNotExist, PermissionDenied
+from django.core.paginator import Paginator
 from django.db import models
 from django.forms.utils import pretty_name
 from django.utils import formats, timezone
@@ -357,11 +358,20 @@ class BulkActionsMixin(object):
         return actions
 
 
+class _ListPaginator(Paginator):
+    def page(self, number):
+        # A save or deletion can remove the last page while its form is open.
+        if isinstance(number, int):
+            number = min(number, self.num_pages)
+        return super().page(number)
+
+
 class BaseListModelView(generic.ListView):
     viewset = None
     columns = None
     object_link_columns = None
     paginate_by = 25
+    paginator_class = _ListPaginator
 
     page_actions = None
 

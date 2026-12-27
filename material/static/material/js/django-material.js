@@ -119,6 +119,7 @@
     }
 
     const list = body.querySelector('.mf-list');
+    prepareListLinks(body, url, list);
     if (!list || session.get('selection')?.key !== listKey(list, url)) session.set('selection', null);
     if (list) restoreSelection(list, body);
   };
@@ -335,6 +336,35 @@
   });
 
   /* ---------- Lists ---------- */
+
+  // A list and its forms share a query in this tab. Only the list URL shows it.
+  const prepareListLinks = (body, url, list) => {
+    if (list) {
+      session.set('list', url.search ? {path: url.pathname, query: url.search.slice(1)} : null);
+      return;
+    }
+    const saved = session.get('list');
+    if (!saved) return;
+    // A bookmark or an address typed in the same tab starts a new visit.
+    const direct = body === document.body && !document.referrer.startsWith(location.origin + '/')
+      && performance.getEntriesByType('navigation')[0]?.type === 'navigate';
+    let restored = false;
+    for (const link of body.querySelectorAll('[data-list-link]')) {
+      const target = new URL(link.getAttribute('href'), url.href);
+      if (direct || target.origin !== location.origin || target.pathname !== saved.path) continue;
+      target.search = saved.query;
+      link.setAttribute('href', target.href);
+      restored = true;
+    }
+    if (!restored) {
+      session.set('list', null);
+      return;
+    }
+    // Let the server redirect straight to the right page after a save.
+    body.querySelector('.mf-pane form[method=post]')?.addEventListener('formdata', ({formData}) => {
+      formData.set('_list_query', saved.query);
+    });
+  };
 
   /** The same key means the same rows, on any page and in any order. */
   const listKey = (list, {href} = location) => {

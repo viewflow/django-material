@@ -1,4 +1,5 @@
 import uuid
+from urllib.parse import urlencode
 
 from django.contrib.auth.models import Group, User
 from django.contrib.messages import get_messages
@@ -199,6 +200,18 @@ class ObjectURLTests(TestCase):
         self.assertContains(self.client.get(change), f'href="{detail}"')
         response = self.client.post(change, {"code": "ABC", "name": "Second"})
         self.assertRedirects(response, detail)
+
+    def test_return_query_cannot_change_the_nested_list_route(self):
+        query = urlencode(
+            {"tag": ["A & B", "新品"], "next": "//example.com"}, doseq=True
+        )
+        product = Product.objects.create(code="ABC", name="First")
+        root = "/shops/one/7/"
+        data = {"code": product.code, "name": "Updated", "_list_query": query}
+        saved = self.client.post(f"{root}ABC/change/", data)
+        self.assertRedirects(saved, f"{root}ABC/detail/")
+        deleted = self.client.post(f"{root}ABC/delete/", {"_list_query": query})
+        self.assertRedirects(deleted, f"{root}?{query}")
 
     def test_reverse_nested_routes_without_request(self):
         viewset = catalog.shelf_path.viewset

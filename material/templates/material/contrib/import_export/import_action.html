@@ -8,5 +8,5 @@
 
 {% block form-actions-list %}
   <material-button icon="upload">{% trans 'Import' %}</material-button>
-  <material-button variant="text" href="{% reverse viewset 'list' %}">{% trans 'Cancel' %}</material-button>
+  <material-button variant="text" data-list-link href="{% reverse viewset 'list' %}">{% trans 'Cancel' %}</material-button>
 {% endblock %}

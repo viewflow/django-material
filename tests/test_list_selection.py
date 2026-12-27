@@ -31,7 +31,7 @@ class ListSelectionTests(StaticLiveServerTestCase):
         self.addCleanup(playwright.stop)
         browser = playwright.chromium.launch(channel="chrome")
         self.addCleanup(browser.close)
-        self.page = browser.new_page(locale="en-US")
+        self.page = browser.new_context(locale="en-US").new_page()
         self.page.set_default_timeout(5000)
         cookie = self.client.cookies[settings.SESSION_COOKIE_NAME]
         self.page.context.add_cookies(
@@ -63,6 +63,74 @@ class ListSelectionTests(StaticLiveServerTestCase):
 
     def go_to_page_two(self):
         self.page.get_by_role("link", name="Page 2", exact=True).click()
+        expect(self.page.locator("material-pagination")).to_have_attribute("page", "2")
+
+    def test_return_to_the_same_results_after_editing(self):
+        self.go_to_page_two()
+        listing = self.page.url
+        with self.page.expect_request("**/detail/**") as visit:
+            self.page.locator("tbody a").first.click()
+        self.assertIn("hx-boosted", visit.value.headers)
+        self.assertFalse(urlsplit(visit.value.url).query)
+        self.page.locator('material-fab[icon="edit"]').click()
+        with self.page.expect_request("**/change/") as save:
+            self.page.get_by_role("button", name="Save", exact=True).click()
+        self.assertEqual(
+            parse_qs(save.value.post_data)["_list_query"], [urlsplit(listing).query]
+        )
+        self.page.wait_for_url("**/detail/**")
+        self.page.reload()
+        self.assertFalse(urlsplit(self.page.url).query)
+        self.page.locator(".mf-header a").click()
+        expect(self.page).to_have_url(listing)
+        expect(self.page.locator("material-pagination")).to_have_attribute("page", "2")
+
+    def test_full_page_navigation_and_direct_visit(self):
+        self.page.route("**/htmx.min.js", lambda route: route.abort())
+        listing = self.cities + "?is_capital=true&_search=a&_orderby=population&page=2"
+        self.page.goto(listing)
+        self.page.locator("tbody a").first.click()
+        self.page.wait_for_url("**/detail/")
+        detail = self.page.url
+        self.page.locator(".mf-header a").click()
+        expect(self.page).to_have_url(listing)
+        self.page.goto(detail)
+        self.page.locator(".mf-header a").click()
+        expect(self.page).to_have_url(self.cities)
+
+    def test_invalid_create_form_keeps_the_list_in_its_own_tab(self):
+        self.go_to_page_two()
+        listing = self.page.url
+        self.page.locator('material-fab[icon="add"]').click()
+        expect(self.page).to_have_url(self.cities + "add/")
+        self.page.locator(".mf-pane form").evaluate(
+            "form => { form.noValidate = true; form.requestSubmit(); }"
+        )
+        expect(self.page.locator(".mf-pane [error]").first).to_be_visible()
+        other = self.page.context.new_page()
+        other.goto(self.cities + "?is_capital=false")
+        self.page.reload()
+        self.page.locator(".mf-header a").click()
+        expect(self.page).to_have_url(listing)
+
+    def test_return_to_results_after_bulk_delete(self):
+        self.go_to_page_two()
+        listing = self.page.url
+        self.rows.first.click()
+        self.page.locator('.mf-bulk [data-action*="action/delete/"]').click()
+        self.page.locator('[name="_confirm"]').click()
+        expect(self.page.locator(".mf-list")).to_have_attribute(
+            "data-total", str(self.total - 1)
+        )
+        expect(self.page).to_have_url(listing)
+
+    def test_cancel_filtered_bulk_action(self):
+        self.go_to_page_two()
+        listing = self.page.url
+        self.select_all_results()
+        self.page.locator('.mf-bulk [data-action*="action/delete/"]').click()
+        self.page.get_by_role("link", name="Cancel", exact=True).click()
+        expect(self.page).to_have_url(listing)
         expect(self.page.locator("material-pagination")).to_have_attribute("page", "2")
 
     def test_all_results(self):

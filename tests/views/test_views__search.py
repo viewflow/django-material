@@ -156,6 +156,28 @@ class SearchTests(TestCase):
         self.assertEqual(list(ordered.context["object_list"]), [self.split])
         self.assertContains(ordered, 'aria-sort="descending"')
 
+    def test_return_to_results_after_add_or_edit(self):
+        query = "_search=blue&active=true&_orderby=-size&page=2"
+        listing = f"/ranked/?{query}"
+        response = self.client.get(listing)
+        for url in ("/ranked/add/", f"/ranked/{self.split.pk}/change/"):
+            with self.subTest(url=url):
+                self.assertContains(response, f'href="{url}"')
+                data = {"name": "Updated", "size": 12, "active": "on"}
+                saved = self.client.post(url, {**data, "_list_query": query})
+                self.assertRedirects(saved, listing)
+                direct = self.client.post(f"{url}?_list_query=page%3D2", data)
+                self.assertRedirects(direct, "/ranked/")
+
+    def test_return_after_last_row_on_page_is_deleted(self):
+        query = "_search=blue&active=true&_orderby=-size&page=2"
+        result = self.client.post(
+            f"/ranked/{self.split.pk}/delete/", {"_list_query": query}, follow=True
+        )
+        self.assertRedirects(result, f"/ranked/?{query}")
+        self.assertEqual(result.context["page_obj"].number, 1)
+        self.assertEqual(list(result.context["object_list"]), [self.match])
+
     def test_search_scope_is_preserved_even_for_external_results(self):
         with patch.object(
             RankedOrders, "get_search_results", return_value=SearchOrder.objects.all()
