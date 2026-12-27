@@ -842,13 +842,13 @@ a.mf-skip:focus {
 [data-brand~="menu"] .mf-body::before,
 [data-brand~="bar"]:not([data-brand~="menu"]) .mf-page::after {
   content: "";
+  position: sticky;
   z-index: 3;
   box-shadow: 0 -50dvh var(--mf-brand), 0 50dvh var(--mf-brand-deep);
   pointer-events: none;
 }
 
 [data-brand~="menu"] .mf-body::before {
-  position: sticky;
   inset-block-start: var(--mf-top);
   block-size: calc(100dvh - var(--mf-top) - var(--mf-edge));
   margin-block-end: calc(var(--mf-top) + var(--mf-edge) - 100dvh);
@@ -859,10 +859,12 @@ a.mf-skip:focus {
 
 [data-brand~="menu"][data-brand~="bar"] .mf-body::before { border-radius: 1.75rem 1.75rem 0 0; }
 
-/* Without the menu the bar goes on over it */
+/* Span the rail and the page, scrolling with the toolbar during overscroll. */
 [data-brand~="bar"]:not([data-brand~="menu"]) .mf-page::after {
-  position: fixed;
-  inset: 4rem 0 0;
+  flex: 0 0 100%;
+  margin-inline-start: -100%;
+  inset-block-start: 4rem;
+  block-size: calc(100dvh - 4rem);
   border-radius: 1.75rem 1.75rem 0 0;
   clip-path: inset(0);
 }
