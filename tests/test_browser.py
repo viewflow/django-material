@@ -10,13 +10,20 @@ from django import forms
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxLengthValidator, MinValueValidator
 from django.test import override_settings
 from django.urls import path
 from django.views.generic import UpdateView
 
 from demo.crud.atlas.models import City
-from demo.forms.forms import EmailForm, ItemForm, OrderForm, SignupForm, WidgetsForm
+from demo.forms.forms import (
+    EmailForm,
+    ItemForm,
+    OrderForm,
+    ProfileForm,
+    SignupForm,
+    WidgetsForm,
+)
 from material.forms import (
     FormSet,
     FormSetField,
@@ -123,6 +130,54 @@ class WidgetsFormTests(BrowserTestCase):
 
 
 class ProfileFormTests(BrowserTestCase):
+    def test_team_choices_survive_validation_and_can_be_moved_from_the_keyboard(self):
+        teams = ProfileForm.base_fields["teams"]
+        limit = MaxLengthValidator(2, "Choose up to two teams.")
+        self.enterContext(patch.object(teams, "validators", [limit]))
+        self.page.goto(self.live_server_url + "/forms/profile/")
+        field = self.page.get_by_role("group", name="Festival teams")
+        expect(field).to_have_accessible_description(teams.help_text)
+        available = field.get_by_role("listbox", name="Available")
+        chosen = field.get_by_role("listbox", name="Chosen")
+        save = self.page.get_by_role("button", name="Save", exact=True)
+        field.get_by_role("searchbox", name="Filter Available").fill("Stage")
+        available.press("ArrowDown")
+        available.press("Enter")
+        expect(chosen.get_by_role("option", name="Stage crew")).to_be_visible()
+        save.click()
+        expect(field).to_have_attribute("aria-invalid", "true")
+        expect(field).to_have_accessible_description("Choose up to two teams.")
+        expect(chosen.get_by_role("option")).to_have_count(3)
+        field.get_by_role("searchbox", name="Filter Chosen").fill("desk")
+        chosen.press("ArrowDown")
+        chosen.press("Enter")
+        expect(field).to_have_accessible_description(teams.help_text)
+        save.click()
+        result = json.loads(self.page.locator("main pre").text_content())
+        self.assertEqual(result["teams"], ["artists", "stage"])
+
+    def test_translated_team_lists_stack_and_allow_clearing_on_a_phone(self):
+        self.page.set_viewport_size({"width": 360, "height": 760})
+        self.page.context.add_cookies(
+            [
+                {
+                    "name": settings.LANGUAGE_COOKIE_NAME,
+                    "value": "ru",
+                    "url": self.live_server_url,
+                }
+            ]
+        )
+        self.page.goto(self.live_server_url + "/forms/profile/")
+        field = self.page.get_by_role("group", name="Festival teams")
+        available = field.get_by_role("listbox", name="Доступные").bounding_box()
+        chosen = field.get_by_role("listbox", name="Выбранные").bounding_box()
+        self.assertGreater(chosen["y"], available["y"] + available["height"])
+        self.assertLessEqual(chosen["x"] + chosen["width"], 360)
+        field.get_by_role("button", name="Убрать все").click()
+        self.page.get_by_role("button", name="Сохранить", exact=True).click()
+        result = json.loads(self.page.locator("main pre").text_content())
+        self.assertEqual(result["teams"], [])
+
     def test_closed_section_reveals_first_invalid_field_and_submits_edits(self):
         self.page.goto(self.live_server_url + "/forms/profile/")
         heading = self.page.locator("summary", has_text="Contact details")

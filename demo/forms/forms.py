@@ -164,7 +164,7 @@ class PersonForm(forms.Form):
 
 
 class ProfileForm(Form, PersonForm):
-    """A sample profile with contact preferences and a nested mailing address."""
+    """A festival volunteer's profile with contact details and team memberships."""
 
     email = forms.EmailField(initial="sam.rivera@example.org")
     phone = forms.CharField(initial="+1 617 555 0142")
@@ -175,6 +175,25 @@ class ProfileForm(Form, PersonForm):
         initial="email",
     )
     address = FormField(AddressForm, label="US mailing address", initial=SAMPLE_ADDRESS)
+    teams = forms.MultipleChoiceField(
+        label="Festival teams",
+        choices=[
+            ("artists", "Artist hospitality"),
+            ("tickets", "Box office"),
+            ("camping", "Campground"),
+            ("kids", "Children’s workshops"),
+            ("food", "Food stalls"),
+            ("photos", "Photography"),
+            ("production", "Sound and lighting"),
+            ("stage", "Stage crew"),
+            ("transport", "Transport"),
+            ("welcome", "Welcome desk"),
+        ],
+        initial=["artists", "welcome"],
+        widget=forms.SelectMultiple(attrs={"tag": "material-transfer", "size": 5}),
+        help_text="Use the arrow keys to highlight a team and Enter to move it between lists.",
+        required=False,
+    )
     layout = Layout(
         "username",
         Row("first_name", "last_name"),
@@ -185,6 +204,7 @@ class ProfileForm(Form, PersonForm):
             "address",
             collapsed=True,
         ),
+        "teams",
     )
 
 

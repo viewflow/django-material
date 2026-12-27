@@ -4,7 +4,9 @@ from decimal import Decimal
 
 import html5lib
 from django import forms
+from django.contrib.auth.models import Group
 from django.db import models
+from django.http import QueryDict
 from django.test import SimpleTestCase, TestCase
 from django.utils import translation
 
@@ -121,6 +123,67 @@ class CheckboxSelectMultipleTests(SimpleTestCase):
         self.assertEqual(error.get("role"), "alert")
         self.assertEqual(field.get("aria-describedby"), error.get("id"))
         self.assertEqual(error.text, form.errors["colors"][0])
+
+
+class TransferTests(TestCase):
+    def test_only_choices_from_the_field_queryset_can_be_shown_and_saved(self):
+        crew = Group.objects.create(name="Stage crew")
+        desk = Group.objects.create(name="Welcome desk")
+        staff = Group.objects.create(name="Staff")
+
+        class Membership(forms.Form):
+            teams = forms.ModelMultipleChoiceField(
+                queryset=Group.objects.filter(pk__in=[crew.pk, desk.pk]).order_by("pk"),
+                widget=forms.SelectMultiple(attrs={"tag": "material-transfer"}),
+                help_text="Choose your teams",
+            )
+
+        data = QueryDict(f"rows-0-teams={crew.pk}&rows-0-teams={desk.pk}", mutable=True)
+        form = Membership(data, prefix="rows-0")
+        self.assertTrue(form.is_valid())
+        self.assertEqual(list(form.cleaned_data["teams"]), [crew, desk])
+        (control,) = FormLayout().render_form(form)
+        self.assertEqual(control.tag, "material-transfer")
+        self.assertEqual(control.get("name"), "rows-0-teams")
+        self.assertEqual(control.get("label"), "Teams")
+        self.assertEqual(control.get("help-text"), "Choose your teams")
+        self.assertIn("required", control.attrib)
+
+        data.appendlist("rows-0-teams", str(staff.pk))
+        form = Membership(data, prefix="rows-0")
+        self.assertTrue(form.has_error("teams", "invalid_choice"))
+        (control,) = FormLayout().render_form(form)
+        self.assertEqual(control.get("error-text"), form.errors["teams"][0])
+        self.assertEqual(
+            [item.text for item in control], ["Stage crew", "Welcome desk"]
+        )
+        self.assertTrue(all("selected" in item.attrib for item in control))
+
+    def test_disabled_selection_uses_initial_values_and_custom_panel_labels(self):
+        class Membership(forms.Form):
+            teams = forms.MultipleChoiceField(
+                choices=[("stage", "Stage crew"), ("desk", "Welcome desk")],
+                initial=["desk"],
+                disabled=True,
+                widget=forms.SelectMultiple(
+                    attrs={
+                        "tag": "material-transfer",
+                        "available-label": "Other teams",
+                        "chosen-label": "My teams",
+                    }
+                ),
+            )
+
+        form = Membership({"teams": ["stage"]})
+        self.assertTrue(form.is_valid())
+        self.assertEqual(form.cleaned_data["teams"], ["desk"])
+        (control,) = FormLayout().render_form(form)
+        self.assertIn("disabled", control.attrib)
+        self.assertEqual(control.get("available-label"), "Other teams")
+        self.assertEqual(control.get("chosen-label"), "My teams")
+        self.assertEqual(
+            control.find("material-option[@selected]").get("value"), "desk"
+        )
 
 
 class SelectDateWidgetTests(SimpleTestCase):

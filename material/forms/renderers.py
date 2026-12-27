@@ -455,8 +455,12 @@ class SelectRenderer(WidgetRenderer):
 
 
 class SelectMultipleRenderer(SelectRenderer):
-    """
-    Renderer for multiple select widgets.
+    """Use two searchable lists for a finite set of choices with
+    `forms.SelectMultiple(attrs={"tag": "material-transfer"})`.
+
+    Works with MultipleChoiceField and ModelMultipleChoiceField. The component
+    translates both panel titles. Override them with `available-label` and
+    `chosen-label` in attrs. For large querysets use AjaxMultipleModelSelect.
     """
 
 
