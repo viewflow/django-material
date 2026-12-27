@@ -1321,6 +1321,31 @@ class InlineFormSetTests(BrowserTestCase):
 class ObjectCardTests(BrowserTestCase):
     fixtures = ["atlas.json", "users.json"]
 
+    def test_public_ocean_opens_without_losing_edits(self):
+        page = self.page
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.goto(self.live_server_url + "/atlas/ocean/Atlantic/change/")
+        field = page.get_by_role("textbox", name="Map URL")
+        saved = field.input_value()
+        field.fill("https://bad")
+        page.get_by_role("textbox", name="Slug").fill("new-atlantic")
+        with page.expect_popup() as opened:
+            page.get_by_role("link", name="View on site").click()
+        expect(
+            opened.value.get_by_role("heading", name="Atlantic Ocean")
+        ).to_be_visible()
+        opened.value.close()
+        expect(field).to_have_value("https://bad")
+        page.get_by_role("button", name="Save", exact=True).click()
+        expect(field).to_have_attribute("aria-invalid", "true")
+        expect(field).to_have_value("https://bad")
+        expect(
+            page.get_by_role("link", name="Open saved map of the Atlantic Ocean")
+        ).to_have_attribute("href", saved)
+        expect(page.get_by_role("link", name="View on site")).to_have_attribute(
+            "href", "/oceans/atlantic/"
+        )
+
     def test_country_beside_the_city_form(self):
         page = self.page
         page.set_viewport_size({"width": 1440, "height": 900})

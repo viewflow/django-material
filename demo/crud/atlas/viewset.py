@@ -17,8 +17,10 @@ from material.urls import (
     DeleteViewMixin,
     ModelViewset,
     ReadonlyModelViewset,
+    UpdateViewMixin,
 )
-from material.views import NoCountPaginator
+from material.utils import Icon
+from material.views import Action, NoCountPaginator
 
 from . import models, filters, forms
 
@@ -181,15 +183,22 @@ class CountryViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
     became_independent_in_20_century.boolean = True
 
 
-ocean_viewset = ReadonlyModelViewset(
-    app_name="ocean",
-    icon="directions_boat",
-    model=models.Ocean,
-    list_columns=(
-        "name",
-        "area",
-    ),
-)
+class OceanViewset(UpdateViewMixin, ReadonlyModelViewset):
+    """Editors can update existing atlas entries."""
+
+    icon = "directions_boat"
+    model = models.Ocean
+    list_columns = ("name", "area")
+    update_form_class = forms.OceanForm
+    update_form_layout = Layout(Row("area", "slug"), "map_url", "description")
+
+    def get_detail_page_object_actions(self, request, obj, *actions):
+        if url := obj.get_absolute_url():
+            actions = (
+                *actions,
+                Action(_("View on site"), url=url, icon=Icon("public")),
+            )
+        return super().get_detail_page_object_actions(request, obj, *actions)
 
 
 class SeaViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
@@ -247,6 +256,6 @@ class AtlasApp(Application):
         CityViewset(),
         ContinentViewset(),
         CountryViewset(),
-        ocean_viewset,
+        OceanViewset(),
         SeaViewset(),
     ]

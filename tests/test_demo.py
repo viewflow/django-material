@@ -10,7 +10,7 @@ from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from demo.crud.atlas.models import City, Continent, Country, Sea
+from demo.crud.atlas.models import City, Continent, Country, Ocean, Sea
 from demo.forms.models import Agenda
 
 
@@ -80,6 +80,8 @@ class Test(TestCase):
             f"/atlas/country/{country}/change/",
             "/atlas/ocean/",
             "/atlas/ocean/Atlantic/detail/",
+            "/atlas/ocean/Atlantic/change/",
+            "/oceans/atlantic/",
             "/atlas/sea/",
             "/atlas/sea/add/",
             f"/atlas/sea/{sea}/detail/",
@@ -114,6 +116,111 @@ class Test(TestCase):
         for query in ("_search=par", "_orderby=-population&page=3", "is_capital=true"):
             with self.subTest(query=query):
                 self.check(self.client.get(f"/atlas/city/?{query}"))
+
+    def test_public_entry_and_material_record_have_different_addresses(self):
+        ocean = Ocean.objects.get(pk="Atlantic")
+        detail = "/atlas/ocean/Atlantic/detail/"
+        response = self.client.get(detail)
+        request = response.wsgi_request
+        site = request.resolver_match.site
+        self.assertEqual(site.get_absolute_url(request, ocean), detail)
+        self.assertEqual(ocean.get_absolute_url(), "/oceans/atlantic/")
+        self.assertContains(response, 'href="/oceans/atlantic/">View on site')
+        self.client.logout()
+        response = self.client.get(ocean.get_absolute_url())
+        self.assertContains(response, ocean.formatted_area)
+        self.assertNotContains(response, "/atlas/ocean/")
+        self.assertEqual(self.client.get("/oceans/missing/").status_code, 404)
+        self.client.force_login(User.objects.create_user(username="reader"))
+        self.assertEqual(
+            self.client.get("/atlas/ocean/Atlantic/change/").status_code, 403
+        )
+
+    def test_clearing_the_slug_unpublishes_the_ocean(self):
+        change = "/atlas/ocean/Atlantic/change/"
+        data = self.client.get(change).context["form"].initial.copy()
+        data["slug"] = "pacific"
+        response = self.client.post(change, data)
+        self.assertIn("slug", response.context["form"].errors)
+        self.assertContains(response, 'href="/oceans/atlantic/"')
+        data["slug"] = ""
+        self.assertRedirects(
+            self.client.post(change, data), "/atlas/ocean/Atlantic/detail/"
+        )
+        self.assertNotContains(
+            self.client.get("/atlas/ocean/Atlantic/detail/"), "View on site"
+        )
+        self.assertNotContains(self.client.get(change), "View on site")
+        self.assertEqual(self.client.get("/oceans/atlantic/").status_code, 404)
+
+    def test_ocean_without_a_usable_map(self):
+        oceans = Ocean.objects.filter(pk="Atlantic")
+        for url in (
+            "",
+            "/relative/",
+            "//example.org/",
+            "javascript:alert(1)",
+            "http://example.org/",
+            "https://bad host/",
+        ):
+            with self.subTest(url=url):
+                oceans.update(map_url=url)
+                response = self.client.get("/atlas/ocean/Atlantic/change/")
+                self.assertNotContains(response, 'slot="help-link"')
+
+    def test_only_the_saved_map_is_linked_until_the_entire_form_is_valid(self):
+        ocean = Ocean.objects.get(pk="Atlantic")
+        url = "/atlas/ocean/Atlantic/change/"
+        new_map = "https://example.org/map?a=1&b=2"
+        for area, submitted, error in (
+            (1, "not a URL", "map_url"),
+            (0, new_map, "area"),
+        ):
+            with self.subTest(error=error):
+                response = self.client.post(
+                    url,
+                    {
+                        "area": area,
+                        "slug": "new-atlantic",
+                        "map_url": submitted,
+                        "description": "Atlantic",
+                    },
+                )
+                self.assertIn(error, response.context["form"].errors)
+                self.assertContains(response, 'href="/oceans/atlantic/"')
+                field = html5lib.parse(
+                    response.content, namespaceHTMLElements=False
+                ).find(".//material-textfield[@name='map_url']")
+                self.assertEqual(field.get("value"), submitted)
+                self.assertEqual(field.find("a").get("href"), ocean.map_url)
+        response = self.client.post(
+            url,
+            {
+                "area": ocean.area,
+                "slug": "new-atlantic",
+                "map_url": new_map,
+                "description": "Atlantic",
+            },
+        )
+        self.assertRedirects(response, "/atlas/ocean/Atlantic/detail/")
+        response = self.client.get(url)
+        self.assertContains(response, 'href="/oceans/new-atlantic/"')
+        self.assertContains(response, 'href="https://example.org/map?a=1&amp;b=2"')
+
+    def test_ocean_name_and_public_description_are_escaped(self):
+        ocean = Ocean.objects.create(
+            name="<North>",
+            slug="north",
+            description="<script>example</script>",
+            area=100,
+            map_url="https://example.org/",
+        )
+        response = self.client.get(f"/atlas/ocean/{ocean.name}/change/")
+        self.assertContains(response, "Open saved map of the &lt;North&gt; Ocean")
+        self.assertContains(
+            self.client.get(ocean.get_absolute_url()),
+            "&lt;script&gt;example&lt;/script&gt;",
+        )
 
     def test_continent_name_is_editable_only_on_create(self):
         url = "/atlas/continent/"

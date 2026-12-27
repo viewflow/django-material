@@ -1,0 +1,9 @@
+{% extends "material/views/form.html" %}
+{% load i18n %}
+
+{% block form-header-menu %}
+  {% if form.public_url %}
+    <material-button variant="text" icon="open_in_new" href="{{ form.public_url }}" target="_blank">{% trans "View on site" %}</material-button>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "material/base_lockscreen.html" %}
+{% load i18n %}
+
+{% block title %}{{ ocean.name }} {% trans "Ocean" %} - {{ branding.title }}{% endblock %}
+{% block lockscreen-content %}<div class="mf-lock-icon" aria-hidden="true">water</div>{% endblock %}
+{% block lockscreen-sidebar-header-title %}{{ ocean.name }} {% trans "Ocean" %}{% endblock %}
+{% block lockscreen-sidebar-header-subtitle %}{{ ocean.formatted_area }}{% endblock %}
+{% block lockscreen-sidebar-content %}{{ ocean.description|linebreaks }}{% endblock %}

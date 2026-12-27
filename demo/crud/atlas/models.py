@@ -1,4 +1,5 @@
 from django.db import models
+from django.urls import NoReverseMatch, reverse
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 from django.core.validators import MinValueValidator
@@ -21,7 +22,10 @@ class Ocean(models.Model):
     )
     slug = models.SlugField(
         _("slug"),
-        help_text=_("URL-friendly identifier"),
+        unique=True,
+        blank=True,
+        null=True,
+        help_text=_("Leave blank to keep the atlas entry private."),
     )
     description = models.TextField(
         _("description"),
@@ -39,6 +43,15 @@ class Ocean(models.Model):
 
     def __str__(self):
         return self.name if self.name is not None else "Ocean"
+
+    def get_absolute_url(self):
+        """Only oceans with a slug have a public atlas entry."""
+        if not self.slug:
+            return None
+        try:
+            return reverse("public_ocean", kwargs={"slug": self.slug})
+        except NoReverseMatch:
+            return None
 
     @property
     def formatted_area(self):
