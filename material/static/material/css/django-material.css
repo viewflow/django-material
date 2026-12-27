@@ -238,10 +238,12 @@ a.mf-skip:focus {
   position: sticky;
   inset-block-start: 4.5rem;
   block-size: calc(100dvh - 4.5rem - var(--mf-bottom));
-  transition: inline-size var(--md-motion-panel), margin var(--md-motion-panel);
+  transition: inline-size var(--md-motion-panel), margin-inline-end var(--md-motion-panel);
 }
 
-.mf-panes > material-side-sheet[data-effective-variant="standard"][open] { margin-inline-end: 1.5rem; }
+/* The open sheet needs its margin before the component chooses its variant.
+   The modal host is display: contents. */
+.mf-panes > material-side-sheet[open] { margin-inline-end: 1.5rem; }
 
 .mf-panes > material-side-sheet[data-effective-variant="standard"]::part(sheet) {
   border: 0;
@@ -261,7 +263,6 @@ a.mf-skip:focus {
 
 /* The title is at the same height on all pages, the subtitle goes under it */
 .mf-header {
-  container: mf-header / inline-size;
   display: flex;
   align-items: center;
 }
@@ -314,19 +315,27 @@ a.mf-skip:focus {
   background: var(--mf-sheet);
 }
 
-.mf-dates {
+.mf-header > div:has(.mf-dates) {
+  container: mf-subtitle / inline-size;
   display: flex;
-  margin-inline-start: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1rem;
 }
 
-.mf-dates > span {
+.mf-header > div:has(.mf-dates) h1 { flex-basis: 100%; }
+
+.mf-header:has([data-toggle="filter"], .mf-dates) > :is([data-toggle], .mf-menu) {
+  align-self: flex-start;
+  margin-block-start: 0.25rem;
+}
+
+.mf-dates {
   display: flex;
   align-items: center;
   gap: 1rem;
-  max-inline-size: 26rem;
   overflow-wrap: anywhere;
-  font: 500 0.875rem/1.25rem var(--md-sys-typescale-plain-font);
-  color: var(--md-sys-color-on-surface-variant);
+  min-block-size: 2rem;
 }
 
 .mf-dates material-breadcrumbs {
@@ -335,22 +344,22 @@ a.mf-skip:focus {
 }
 
 .mf-dates a {
-  min-block-size: 3rem;
+  min-block-size: 2rem;
   min-inline-size: 1.5rem;
   color: var(--md-sys-color-primary);
 }
 
-.mf-dates > [popovertarget],
+.mf-dates > material-button,
 .mf-dates time { display: none; }
 
 .mf-dates .material-symbols-outlined { font-size: 1.25rem; }
 
-@container mf-header (width < 40rem) {
-  .mf-dates > span { display: none; }
-  .mf-dates > [popovertarget] { display: inline-flex; }
+@container mf-subtitle (width < 25rem) {
+  .mf-dates material-breadcrumbs:has(a) { display: none; }
+  .mf-dates > material-button { display: inline-flex; }
 }
 
-@container mf-header (width < 22rem) {
+@container mf-subtitle (width < 18rem) {
   .mf-dates > material-button span { display: none; }
   .mf-dates time { display: inline; }
 }

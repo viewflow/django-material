@@ -695,8 +695,16 @@ material-breadcrumbs > * {
   align-items: center;
 }
 
-/* Chevron separator between crumbs; mirrors with the reading direction. */
+/* Keep the chevron outside the link's underline and hit area. */
+material-breadcrumbs > * + * {
+  position: relative;
+  margin-inline-start: 1.875rem;
+}
+
 material-breadcrumbs > * + *::before {
+  position: absolute;
+  right: 100%;
+  pointer-events: none;
   content: 'chevron_right';
   content: 'chevron_right' / '';
   font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
@@ -709,6 +717,8 @@ material-breadcrumbs > * + *::before {
 }
 
 material-breadcrumbs:dir(rtl) > * + *::before {
+  right: auto;
+  left: 100%;
   content: 'chevron_left';
   content: 'chevron_left' / '';
 }

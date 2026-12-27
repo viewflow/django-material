@@ -1099,6 +1099,10 @@ class ListSelectionTests(BrowserTestCase):
         self.page.goto(listing + "&page=2")
         dates = self.page.locator(".mf-header .mf-dates")
         crumbs = dates.get_by_role("navigation", name="Independence day")
+        heading = self.page.locator("#title").bounding_box()
+        self.assertGreaterEqual(
+            dates.bounding_box()["y"], heading["y"] + heading["height"]
+        )
         for label, value in (
             ("1960", "1960"),
             ("August", "1960-08"),
@@ -1128,10 +1132,34 @@ class ListSelectionTests(BrowserTestCase):
         self.page.set_viewport_size({"width": 320, "height": 844})
         dates.get_by_role("button", name="1960-08").click()
         dates.get_by_role("menuitem", name="All", exact=True).click()
-        expect(dates.get_by_role("button", name="Independence day")).to_be_visible()
+        expect(dates.get_by_role("button", name="All")).to_be_visible()
         self.assertLessEqual(
             self.page.evaluate("document.documentElement.scrollWidth"), 320
         )
+
+    def test_open_filter_does_not_slide_in_again_on_list_navigation(self):
+        self.page.add_init_script("""
+            window.sheetTransitions = [];
+            addEventListener("transitionrun", event => {
+                if (event.target.id === "filter") sheetTransitions.push(event.propertyName);
+            });
+        """)
+        self.page.goto(
+            self.live_server_url + "/atlas/country/?continent=Europe&_date=1960-10"
+        )
+        sheet = self.page.locator("#filter")
+        toggle = self.page.locator("[data-toggle=filter]")
+        expect(sheet).to_be_visible()
+        position = toggle.bounding_box()
+        sheet.get_by_role("combobox", name="Continent").click()
+        sheet.get_by_role("option", name="Africa", exact=True).click()
+        sheet.get_by_role("button", name="Filter", exact=True).click()
+        expect(self.page.locator("tbody")).to_contain_text("Nigeria")
+        self.page.locator(".mf-dates").get_by_role("link", name="All").click()
+        expect(self.rows).to_have_count(25)
+        expect(sheet).to_be_visible()
+        self.assertEqual(toggle.bounding_box(), position)
+        self.assertEqual(self.page.evaluate("sheetTransitions"), [])
 
     def test_selection_across_pages_without_a_total(self):
         self.page.goto(self.live_server_url + "/atlas/country/?_search=a&_orderby=name")

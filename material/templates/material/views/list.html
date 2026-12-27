@@ -6,11 +6,12 @@
 {% block page-subtitle %}{% block list-header-subtitle %}{% if paginator and paginator.count is not None %}
   {% if view.full_result_count is not None %}{% blocktranslate with matched=paginator.count total=view.full_result_count %}{{ matched }} of {{ total }}{% endblocktranslate %}
   {% else %}{% blocktranslate count total=paginator.count %}{{ total }} item{% plural %}{{ total }} items{% endblocktranslate %}{% endif %}
-{% endif %}{% endblock %}{% endblock %}
+{% endif %}{% endblock %}
+  {% if view.period %}{% include 'material/includes/date_hierarchy.html' with period=view.period %}{% endif %}
+{% endblock %}
 
 {% block page-toolbar-actions %}
   {% block list-header-menu %}
-    {% if view.period %}{% include 'material/includes/date_hierarchy.html' with period=view.period %}{% endif %}
     {% if view.filterset %}<material-icon-button variant="standard" icon="filter_list" data-toggle="filter" aria-label="{% trans 'Filter' %}">{% if view.filterset.form.has_changed %}<material-badge slot="badge" color="primary" aria-label="{% trans 'On' %}"></material-badge>{% endif %}</material-icon-button>{% endif %}
     {% include 'material/includes/view_action_menu.html' %}
   {% endblock %}
