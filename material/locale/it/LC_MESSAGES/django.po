@@ -209,6 +209,16 @@ msgstr "Filtro"
 msgid "Reset"
 msgstr "Reimposta"
 
+msgid "Show pages"
+msgstr "Mostra per pagina"
+
+msgid "Show all"
+msgstr "Mostra tutto"
+
+#, python-format
+msgid "%(matched)s of %(total)s"
+msgstr "%(matched)s di %(total)s"
+
 msgid "Pagination"
 msgstr "Paginazione"
 

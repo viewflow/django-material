@@ -212,6 +212,16 @@ msgstr "Фильтр"
 msgid "Reset"
 msgstr "Сброс"
 
+msgid "Show pages"
+msgstr "По страницам"
+
+msgid "Show all"
+msgstr "Показать все"
+
+#, python-format
+msgid "%(matched)s of %(total)s"
+msgstr "%(matched)s из %(total)s"
+
 msgid "Pagination"
 msgstr "Страницы"
 

@@ -207,6 +207,16 @@ msgstr "Сүзгі"
 msgid "Reset"
 msgstr "Қалпына келтіру"
 
+msgid "Show pages"
+msgstr "Беттерге бөлу"
+
+msgid "Show all"
+msgstr "Барлығын көрсету"
+
+#, python-format
+msgid "%(matched)s of %(total)s"
+msgstr "%(total)s ішінен %(matched)s"
+
 msgid "Pagination"
 msgstr "Беттер навигациясы"
 

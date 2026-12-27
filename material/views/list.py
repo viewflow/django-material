@@ -8,6 +8,7 @@
 import datetime
 import decimal
 import sys
+from copy import copy
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import FieldDoesNotExist, PermissionDenied
@@ -541,6 +542,41 @@ class ListModelView(
     FilterableViewMixin,
     BaseListModelView,
 ):
+    """Render a list of objects.
+
+    Use max_show_all to let users see small results on one page, and
+    show_full_result_count to include the size of the unfiltered list.
+    Both require a paginator with a count and are off by default.
     """
-    Render some list of objects.
-    """
+
+    max_show_all = 0
+    show_full_result_count = False
+
+    def paginate_queryset(self, queryset, page_size):
+        result = super().paginate_queryset(queryset, page_size)
+        paginator, _, _, paginated = result
+        self.can_show_all = (
+            paginated
+            and self.max_show_all > 0
+            and paginator.count is not None
+            and paginator.count <= self.max_show_all
+        )
+        self.showing_all = self.can_show_all and self.request.GET.get("_all") == "1"
+        if self.showing_all:
+            # Keep the bound even if rows arrive between the count and the SELECT.
+            return paginator, None, paginator.object_list[: self.max_show_all], False
+        return result
+
+    @cached_property
+    def full_result_count(self):
+        if not self.show_full_result_count or not (
+            (self.search_enabled() and self.get_search_term())
+            or (self.filterset and self.filterset.form.has_changed())
+        ):
+            return None
+        # Reapply the same view and FilterSet restrictions without input.
+        view = copy(self)
+        view.filterset_data = {}
+        view.filterset_initial = None
+        view.get_search_term = lambda: None
+        return view.get_queryset().count()

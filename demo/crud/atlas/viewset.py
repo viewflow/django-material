@@ -44,6 +44,7 @@ class CityViewset(ExportViewsetMixin, DetailViewMixin, DeleteViewMixin, ModelVie
     list_columns = ("name", "country", "population")
     list_filter_fields = ("is_capital", "country")
     list_filter_counts = list_filter_fields
+    list_view_kwargs = {"max_show_all": 200, "show_full_result_count": True}
     list_search_fields = ["name"]
     queryset = model._default_manager.select_related("country")
     form_widgets = {"country": AjaxModelSelect(lookups=["name__istartswith"])}

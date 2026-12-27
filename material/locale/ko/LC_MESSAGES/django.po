@@ -205,6 +205,16 @@ msgstr "필터"
 msgid "Reset"
 msgstr "초기화"
 
+msgid "Show pages"
+msgstr "페이지별 보기"
+
+msgid "Show all"
+msgstr "모두 표시"
+
+#, python-format
+msgid "%(matched)s of %(total)s"
+msgstr "%(total)s개 중 %(matched)s개"
+
 msgid "Pagination"
 msgstr "페이지 이동"
 

@@ -3,7 +3,10 @@
 
 {% block page-title %}{% block list-header-title %}{% firstof view.title view.model|verbose_name_plural|capfirst %}{% endblock %}{% endblock %}
 
-{% block page-subtitle %}{% block list-header-subtitle %}{% if paginator and paginator.count is not None %}{% blocktranslate count total=paginator.count %}{{ total }} item{% plural %}{{ total }} items{% endblocktranslate %}{% endif %}{% endblock %}{% endblock %}
+{% block page-subtitle %}{% block list-header-subtitle %}{% if paginator and paginator.count is not None %}
+  {% if view.full_result_count is not None %}{% blocktranslate with matched=paginator.count total=view.full_result_count %}{{ matched }} of {{ total }}{% endblocktranslate %}
+  {% else %}{% blocktranslate count total=paginator.count %}{{ total }} item{% plural %}{{ total }} items{% endblocktranslate %}{% endif %}
+{% endif %}{% endblock %}{% endblock %}
 
 {% block page-toolbar-actions %}
   {% block list-header-menu %}

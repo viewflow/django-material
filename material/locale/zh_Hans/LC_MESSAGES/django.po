@@ -205,6 +205,16 @@ msgstr "筛选"
 msgid "Reset"
 msgstr "重置"
 
+msgid "Show pages"
+msgstr "分页显示"
+
+msgid "Show all"
+msgstr "显示全部"
+
+#, python-format
+msgid "%(matched)s of %(total)s"
+msgstr "共 %(total)s 项，匹配 %(matched)s 项"
+
 msgid "Pagination"
 msgstr "分页"
 

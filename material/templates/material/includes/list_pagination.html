@@ -1,6 +1,8 @@
-{% load i18n l10n material %}{% if page_obj %}
+{% load i18n l10n material %}{% if page_obj or view.showing_all %}
 <footer>
-  {% if paginator.count is None %}
+  {% if view.showing_all %}
+    <material-button variant="text" href="{% querystring _all=None %}">{% trans 'Show pages' %}</material-button>
+  {% elif paginator.count is None %}
     <span>{{ page_obj.start_index }}–{{ page_obj.end_index }}</span>
     {% if page_obj.has_other_pages %}{% get_current_language_bidi as bidi %}
       <nav aria-label="{% trans 'Pagination' %}">
@@ -9,6 +11,7 @@
       </nav>
     {% endif %}
   {% else %}
+    {% if view.can_show_all %}<material-button variant="text" href="{% querystring _all=1 %}">{% trans 'Show all' %}</material-button>{% endif %}
     <span>{% blocktranslate with start=page_obj.start_index end=page_obj.end_index total=paginator.count %}{{ start }}–{{ end }} of {{ total }}{% endblocktranslate %}</span>
     {% if page_obj.has_other_pages %}<material-pagination page="{{ page_obj.number|unlocalize }}" pages="{{ paginator.num_pages|unlocalize }}" href-template="{{ view|list_page_url }}"></material-pagination>{% endif %}
   {% endif %}

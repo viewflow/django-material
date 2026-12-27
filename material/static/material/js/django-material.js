@@ -384,6 +384,7 @@
     const url = new URL(href);
     url.searchParams.delete(list.dataset.page);
     url.searchParams.delete(list.dataset.order);
+    url.searchParams.delete('_all');
     return url.pathname + url.search;
   };
 

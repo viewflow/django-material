@@ -321,6 +321,10 @@ a.mf-skip:focus {
   background: none;
 }
 
+.mf-list > footer { flex-wrap: wrap; }
+
+.mf-list > footer material-pagination { justify-content: center; }
+
 /* What stays at the bottom of the window: the toolbar of the selected rows in
    the middle, the main action at the end. */
 .mf-float {
@@ -379,10 +383,7 @@ a.mf-skip:focus {
 
   material-search-app-bar .mf-brand:not(:has(img, svg)) { display: none; }
 
-  .mf-list > footer {
-    flex-wrap: wrap;
-    justify-content: center;
-  }
+  .mf-list > footer { justify-content: center; }
 }
 
 @media (width >= 600px) {

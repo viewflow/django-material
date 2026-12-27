@@ -207,6 +207,16 @@ msgstr "フィルター"
 msgid "Reset"
 msgstr "リセット"
 
+msgid "Show pages"
+msgstr "ページごとに表示"
+
+msgid "Show all"
+msgstr "すべて表示"
+
+#, python-format
+msgid "%(matched)s of %(total)s"
+msgstr "%(total)s 件中 %(matched)s 件"
+
 msgid "Pagination"
 msgstr "ページネーション"
 

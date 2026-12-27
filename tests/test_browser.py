@@ -1143,6 +1143,22 @@ class ListSelectionTests(BrowserTestCase):
         self.page.get_by_role("link", name="Page 2", exact=True).click()
         expect(self.page.locator("material-pagination")).to_have_attribute("page", "2")
 
+    def test_show_all_keeps_the_page_and_only_the_checked_rows(self):
+        self.page.goto(self.cities + "?is_capital=true&_search=a&_orderby=name&page=2")
+        listing = self.page.url
+        self.rows.first.click()
+        selected = self.rows.first.get_attribute("value")
+        self.page.get_by_role("link", name="Show all", exact=True).click()
+        expect(self.rows).to_have_count(self.total)
+        expect(self.counter).to_have_text(f"1 / {self.total}")
+        checked = self.page.locator("tbody material-checkbox[checked]")
+        expect(checked).to_have_count(1)
+        expect(checked).to_have_attribute("value", selected)
+        self.page.get_by_role("link", name="Show pages").click()
+        expect(self.page).to_have_url(listing)
+        expect(self.rows.first).to_have_attribute("checked", "")
+        self.assertEqual(self.bulk_payload(), {"pk": [selected]})
+
     def test_return_to_the_same_results_after_editing(self):
         self.go_to_page_two()
         listing = self.page.url

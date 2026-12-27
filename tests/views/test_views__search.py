@@ -1,13 +1,15 @@
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
-from django.db import models
-from django.test import TestCase, override_settings
+from django.db import connection, models
+from django.test import RequestFactory, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import path
+from django_filters import FilterSet
 
 from material.contrib.import_export import ExportViewsetMixin
 from material.urls import DeleteViewMixin, ModelViewset
-from material.views import ListModelView
+from material.views import ListModelView, NoCountPaginator
 from material.views.search import get_search_results
 
 
@@ -52,6 +54,14 @@ class StandaloneOrders(ListModelView):
 
 urlpatterns = [
     path("orders/", OrderViewset().urls),
+    path(
+        "overview/",
+        OrderViewset(
+            app_name="overview",
+            list_paginate_by=1,
+            list_view_kwargs={"max_show_all": 2, "show_full_result_count": True},
+        ).urls,
+    ),
     path("ranked/", RankedOrders(app_name="ranked").urls),
     path("standalone/", StandaloneOrders.as_view()),
     path(
@@ -93,6 +103,82 @@ class SearchTests(TestCase):
 
     def setUp(self):
         self.client.force_login(self.admin)
+
+    def test_show_all_at_the_limit_and_after_the_selection_grows(self):
+        url = "/overview/?active=true&_search=blue&_orderby=name&page=2"
+        second = self.client.get(url)
+        self.assertContains(second, "2 of 3")
+        self.assertContains(second, "Show all")
+        self.assertEqual(list(second.context["object_list"]), [self.match])
+
+        expanded = self.client.get(url + "&_all=1")
+        self.assertContains(expanded, "Show pages")
+        self.assertNotContains(expanded, "<material-pagination")
+        self.assertFalse(expanded.context["is_paginated"])
+        self.assertEqual(
+            list(expanded.context["object_list"]), [self.split, self.match]
+        )
+        self.assertContains(expanded, 'data-total="2"')
+
+        SearchOrder.objects.create(name="Blueberry")
+        stale = self.client.get(url + "&_all=1")
+        self.assertNotContains(stale, "Show all")
+        self.assertNotContains(stale, "Show pages")
+        self.assertTrue(stale.context["is_paginated"])
+        self.assertEqual(list(stale.context["object_list"]), [self.split])
+
+    def test_only_a_filtered_list_with_totals_enabled_counts_twice(self):
+        for url, expected, counts in (
+            ("/overview/?page=2&_orderby=name", "3 items", 1),
+            ("/overview/?active=unknown", "3 items", 1),
+            ("/overview/?active=false", "1 of 3", 2),
+            ("/overview/?_search=missing&_all=1", "0 of 3", 2),
+            ("/orders/?active=true&_all=1", "2 items", 1),
+        ):
+            with self.subTest(url=url):
+                with CaptureQueriesContext(connection) as queries:
+                    response = self.client.get(url)
+                self.assertContains(response, expected)
+                self.assertNotContains(response, "Show all")
+                self.assertNotContains(response, "Show pages")
+                self.assertEqual(
+                    sum("COUNT(" in q["sql"].upper() for q in queries), counts
+                )
+
+    def test_no_count_paginator_ignores_show_all_and_totals(self):
+        with patch.object(ListModelView, "paginator_class", NoCountPaginator):
+            with CaptureQueriesContext(connection) as queries:
+                result = self.client.get("/overview/?active=true&_all=1")
+        self.assertNotIn("COUNT(", " ".join(q["sql"] for q in queries).upper())
+        self.assertNotContains(result, "Show all")
+        self.assertNotContains(result, "Show pages")
+        self.assertEqual(len(result.context["object_list"]), 1)
+
+    def test_total_keeps_the_view_and_filterset_scopes(self):
+        class VisibleOrders(FilterSet):
+            class Meta:
+                model = SearchOrder
+                fields = ("active",)
+
+            @property
+            def qs(self):
+                return super().qs.exclude(name="Private")
+
+        class Listing(ListModelView):
+            model = SearchOrder
+            search_fields = ("name",)
+            filterset_class = VisibleOrders
+            filterset_initial = {"active": "true"}
+            show_full_result_count = True
+
+            def get_queryset(self):
+                return super().get_queryset().filter(size=42)
+
+        view = Listing()
+        view.setup(RequestFactory().get("/", {"_search": "Together"}))
+        view.object_list = view.get_queryset()
+        self.assertEqual(list(view.object_list), [self.match])
+        self.assertEqual(view.full_result_count, 2)
 
     def results(self, term, path="/orders/"):
         response = self.client.get(path, {"_search": term, "active": "true"})
