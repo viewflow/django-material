@@ -62,8 +62,33 @@ class CheckboxSelectMultipleTests(SimpleTestCase):
         )
         self.assertEqual(field.findtext("p"), "Choose a color")
 
+    def test_columns_keep_groups_and_disabled_options(self):
+        class PaletteWidget(forms.CheckboxSelectMultiple):
+            def create_option(self, *args, **kwargs):
+                option = super().create_option(*args, **kwargs)
+                if option["value"] == "orange":
+                    option["attrs"]["disabled"] = True
+                return option
+
+        form = self.Palette()
+        colors = form.fields["colors"]
+        colors.widget = PaletteWidget(attrs={"columns": 2}, choices=colors.choices)
+        (field,) = FormLayout().render_form(form)
+        warm, cool = field.findall("div/fieldset")
+        self.assertEqual(
+            [warm.findtext("legend"), cool.findtext("legend")], ["Warm", "Cool"]
+        )
+        red, orange = warm.findall("div/material-checkbox")
+        self.assertEqual(red.get("value"), "red")
+        self.assertIn("checked", red.attrib)
+        self.assertNotIn("disabled", red.attrib)
+        self.assertIn("disabled", orange.attrib)
+        self.assertIsNone(field.find(".//*[@columns]"))
+        self.assertEqual(field.findtext("p"), "Choose a color")
+
     def test_bound_choices_and_error_stay_on_one_field(self):
         form = self.Palette({"colors": ["orange", "blue", "unknown"]})
+        form.fields["colors"].widget.attrs["columns"] = 3
         (field,) = FormLayout().render_form(form)
         self.assertEqual(
             [

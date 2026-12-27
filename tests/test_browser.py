@@ -56,6 +56,53 @@ class WidgetsFormTests(BrowserTestCase):
         self.assertEqual(values, ["kz", "fr"])
 
 
+class QuestionnaireTests(BrowserTestCase):
+    def test_checkbox_order_and_submission(self):
+        self.page.goto(self.live_server_url + "/forms/questionnaire/")
+        roles = self.page.get_by_role("group", name="Volunteer roles")
+        boxes = roles.get_by_role("checkbox")
+        boxes.first.focus()
+        self.page.keyboard.press("Space")
+        for index in range(1, 7):
+            self.page.keyboard.press("Tab")
+            expect(boxes.nth(index)).to_be_focused()
+        self.page.keyboard.press("Space")
+        values = roles.evaluate("field => new FormData(field.form).getAll('roles')")
+        self.assertEqual(values, ["welcome", "cleanup"])
+        self.page.get_by_role("button", name="Add", exact=True).click()
+        expect(
+            self.page.get_by_role("group", name="Emergency contacts 2")
+        ).to_be_visible()
+
+    def test_checkbox_columns_follow_field_width_and_zoom(self):
+        def check_rows(group, columns):
+            positions = group.locator("material-checkbox").evaluate_all(
+                "boxes => boxes.map(box => [box.offsetTop, box.offsetLeft])"
+            )
+            self.assertEqual(positions, sorted(positions))
+            self.assertEqual(len({left for top, left in positions}), columns)
+
+        self.page.goto(self.live_server_url + "/forms/questionnaire/")
+        roles = self.page.get_by_role("group", name="Volunteer roles")
+        equipment = self.page.get_by_role("group", name="Equipment you can bring")
+        expect(roles.get_by_role("checkbox")).to_have_count(7)
+        check_rows(roles, 3)
+        check_rows(equipment, 2)
+
+        roles.evaluate("field => field.style.maxWidth = '500px'")
+        check_rows(roles, 2)
+        self.page.evaluate("document.documentElement.style.fontSize = '110%'")
+        check_rows(roles, 1)
+
+        self.page.set_viewport_size({"width": 390, "height": 800})
+        self.page.reload()
+        expect(equipment.get_by_role("checkbox")).to_have_count(5)
+        check_rows(equipment, 1)
+        self.assertLessEqual(
+            self.page.evaluate("document.documentElement.scrollWidth"), 390
+        )
+
+
 class OrderFormTests(BrowserTestCase):
     def test_counter_follows_rows_removed_and_reinserted_without_add(self):
         self.page.goto(self.live_server_url + "/forms/")

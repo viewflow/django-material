@@ -76,6 +76,7 @@ class Test(TestCase):
             f"/atlas/sea/{sea}/change/",
             "/forms/",
             "/forms/checkout/",
+            "/forms/questionnaire/",
             "/forms/order/",
             "/forms/wizard/",
             "/accounts/login/",
@@ -145,7 +146,13 @@ class Test(TestCase):
                 self.assertContains(response, "<title>Cities - Atlas</title>")
 
     def test_forms_with_errors(self):
-        for url in ("/atlas/sea/add/", "/forms/", "/forms/checkout/", "/forms/order/"):
+        for url in (
+            "/atlas/sea/add/",
+            "/forms/",
+            "/forms/checkout/",
+            "/forms/questionnaire/",
+            "/forms/order/",
+        ):
             with self.subTest(url=url):
                 response = self.client.post(url, {})
                 self.assertContains(response, "This field is required.")

@@ -471,21 +471,34 @@ class DependentSelectRenderer(SelectRenderer):
 
 
 class CheckboxSelectMultipleRenderer(WidgetRenderer):
-    """Give each named group of checkboxes its own legend inside the field."""
+    """Give each named group a legend. Set the widget's columns to 2 or 3 for a grid."""
 
     tag = "material-checkbox"
 
     def create_root(self, context):
+        columns = str(context["widget"]["attrs"].get("columns", 1))
+
+        def choice_grid(group):
+            if columns not in ("2", "3"):
+                return group
+            spans = _span_class(desktop=12 // int(columns), tablet=4, mobile=4)
+            return ElementTree.SubElement(
+                group, "div", {"class": f"mf-row mf-choices {spans}"}
+            )
+
         with _group(self, context) as root:
+            items = choice_grid(root)
             for name, options, _ in context["widget"]["optgroups"]:
-                parent = root
+                parent = items
                 if name is not None and (label := _plain_text(name)):
-                    parent = ElementTree.SubElement(
-                        root, "fieldset", {"class": "mf-group"}
+                    group = ElementTree.SubElement(
+                        items, "fieldset", {"class": "mf-group"}
                     )
-                    _append_title(parent, label, "legend", "label-large")
+                    _append_title(group, label, "legend", "label-large")
+                    parent = choice_grid(group)
                 for option in options:
                     attrs = _attributes(option["attrs"])
+                    attrs.pop("columns", None)
                     attrs["name"] = option["name"]
                     attrs["value"] = str(option["value"])
                     attrs["label"] = _plain_text(option["label"])

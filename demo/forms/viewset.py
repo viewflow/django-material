@@ -41,6 +41,9 @@ class FormsApp(Application):
     urlpatterns = [
         form_path("", forms.WidgetsForm, "Widgets", "widgets"),
         form_path("checkout/", forms.CheckoutForm, "Layout", "view_quilt"),
+        form_path(
+            "questionnaire/", forms.QuestionnaireForm, "Questionnaire", "checklist"
+        ),
         form_path("order/", forms.OrderForm, "Formset", "list_alt"),
         menu_path(
             "wizard/",

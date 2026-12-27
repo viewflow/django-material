@@ -520,12 +520,21 @@ a.mf-skip:focus {
   color: var(--md-sys-color-on-surface-variant);
 }
 
-.mf-group > .mf-group {
+:is(.mf-group, .mf-choices) > .mf-group {
+  grid-column: 1 / -1;
   margin-block-start: 0.5rem;
   margin-inline-start: 1rem;
 }
 
 .mf-group > material-checkbox { display: flex; }
+
+/* A checkbox list may occupy only part of a form row. */
+.mf-group:has(> .mf-choices) { container: mf-form / inline-size; }
+
+.mf-choices {
+  row-gap: 0;
+  overflow-wrap: anywhere;
+}
 
 .mf-support {
   margin-block-start: 0.25rem;

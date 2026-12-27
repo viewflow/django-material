@@ -111,6 +111,64 @@ class CheckoutForm(Form):
     )
 
 
+class ContactForm(Form):
+    name = forms.CharField()
+    phone = forms.CharField()
+
+
+class QuestionnaireForm(Form):
+    """Volunteer registration for a fictional music festival."""
+
+    name = forms.CharField(label="Full name")
+    email = forms.EmailField()
+    phone = forms.CharField(required=False)
+    days = forms.MultipleChoiceField(
+        label="Available days",
+        choices=[("sat", "Saturday"), ("sun", "Sunday")],
+        initial=["sat"],
+        widget=forms.CheckboxSelectMultiple,
+    )
+    roles = forms.MultipleChoiceField(
+        label="Volunteer roles",
+        choices=[
+            ("welcome", "Welcome desk"),
+            ("stage", "Stage crew"),
+            ("artists", "Artist support"),
+            ("food", "Food stalls"),
+            ("kids", "Children’s workshops"),
+            ("photos", "Photography"),
+            ("cleanup", "Cleanup crew"),
+        ],
+        widget=forms.CheckboxSelectMultiple(attrs={"columns": 3}),
+    )
+    equipment = forms.MultipleChoiceField(
+        label="Equipment you can bring",
+        choices=[
+            ("tent", "A canopy for the outdoor welcome desk"),
+            ("table", "A folding table"),
+            ("cart", "A cart for moving instruments between stages"),
+            ("chairs", "Folding chairs"),
+            ("lights", "Battery-powered lights for the evening shows"),
+        ],
+        required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={"columns": 2}),
+    )
+    contacts = FormSetField(
+        forms.formset_factory(ContactForm, extra=1, can_delete=True),
+        label="Emergency contacts",
+    )
+
+    layout = Layout(
+        FieldSet(
+            "Willow Creek Music Festival",
+            Row(Column("name", Row("email", "phone"), desktop=8), "days"),
+        ),
+        "roles",
+        "equipment",
+        "contacts",
+    )
+
+
 class ItemForm(Form):
     product = forms.CharField()
     price = forms.DecimalField(decimal_places=2, max_digits=8, initial=10)
