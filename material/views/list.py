@@ -11,9 +11,14 @@ import sys
 from copy import copy
 
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import FieldDoesNotExist, PermissionDenied
+from django.core.exceptions import (
+    FieldDoesNotExist,
+    ObjectDoesNotExist,
+    PermissionDenied,
+)
 from django.core.paginator import BasePaginator, EmptyPage, Page, Paginator
 from django.db import models
+from django.db.models.constants import LOOKUP_SEP
 from django.forms.utils import pretty_name
 from django.utils import formats, timezone
 from django.utils.decorators import method_decorator
@@ -134,6 +139,55 @@ class ModelFieldColumn(BaseColumn):
                 return Icon("close", label=_("No"))
         else:
             return super().format_value(obj, value)
+
+
+class _RelatedFieldColumn(ModelFieldColumn):
+    """Use the last field for formatting and the whole path for links and ordering."""
+
+    def __init__(self, model, name):
+        self.accessors = []
+        parts = name.split(LOOKUP_SEP)
+        for index, part in enumerate(parts):
+            if model is None or not part:
+                raise FieldDoesNotExist(name)
+            field = model._meta.pk if part == "pk" else model._meta.get_field(part)
+            model = field.related_model
+            if (
+                field.hidden
+                or field.many_to_many
+                or field.one_to_many
+                or (field.is_relation and model is None)
+            ):
+                raise FieldDoesNotExist(name)
+            # Reverse one-to-one relations can have different query and Python names.
+            if isinstance(field, models.OneToOneRel):
+                self.accessors.append(field.get_accessor_name())
+            else:
+                self.accessors.append(field.name if index < len(parts) - 1 else part)
+
+        super().__init__(field)
+        self.attr_name = name
+        # A final foreign key needs its object, but its raw ID does not.
+        target = field.is_relation and part == field.name
+        self.prefetch = LOOKUP_SEP.join(
+            self.accessors if target else self.accessors[:-1]
+        )
+
+    def get_value(self, obj):
+        for accessor in self.accessors:
+            if obj is None:
+                return None
+            try:
+                obj = getattr(obj, accessor)
+            except ObjectDoesNotExist:
+                return None
+        return obj
+
+
+def _model_column(model, name):
+    if LOOKUP_SEP in name:
+        return _RelatedFieldColumn(model, name)
+    return ModelFieldColumn(model._meta.get_field(name))
 
 
 class DataSourceColumn(BaseColumn):
@@ -445,17 +499,15 @@ class BaseListModelView(generic.ListView):
 
         # an object field
         try:
-            model_field = opts.get_field(attr_name)
+            return _model_column(self.model, attr_name)
         except FieldDoesNotExist:
             pass
-        else:
-            return ModelFieldColumn(model_field)
 
         # a method from object
         if hasattr(self.model, attr_name):
             return ObjectAttrColumn(self.model, attr_name)
 
-        raise ValueError("Can't found datasource for {} column".format(attr_name))
+        raise ValueError(f"Unknown column {attr_name!r} on {opts.label}")
 
     def get_object_url(self, obj):
         if self.viewset is not None and hasattr(self.viewset, "get_object_url"):
@@ -487,6 +539,16 @@ class BaseListModelView(generic.ListView):
         Returned data is a list of list of cell values zipped with column definitions.
         [[(column, value), (column, value), ...], ...]
         """
+        # Batch missing relations on this page only. Django skips objects already
+        # loaded by the application's select_related() or prefetch_related().
+        paths = [
+            column.prefetch
+            for column in self.list_columns.values()
+            if isinstance(column, _RelatedFieldColumn)
+        ]
+        if paths:
+            page = list(page)
+            models.prefetch_related_objects(page, *paths)
         for obj in page:
             yield obj, [
                 (
@@ -543,6 +605,9 @@ class ListModelView(
     BaseListModelView,
 ):
     """Render a list of objects.
+
+    In columns, follow foreign keys and one-to-one fields with __, for
+    example ("name", "country__code"). Use a method for a collection.
 
     Use max_show_all to let users see small results on one page, and
     show_full_result_count to include the size of the unfiltered list.

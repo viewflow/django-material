@@ -28,6 +28,7 @@ from .forms.renderers import _layout_nodes
 from .urls import BaseModelViewset
 from .utils import DEFAULT
 from .views import CreateModelView, ListModelView, UpdateModelView
+from .views.list import _model_column
 
 _HINTS = {
     "material.E001": "Use a model field or an attribute of the model, view or viewset.",
@@ -199,8 +200,13 @@ class _ViewChecks:
                     getattr_static(s, name, DEFAULT) is not DEFAULT for s in sources
                 ):
                     continue
-                if _field(self.model, name) is None:
-                    self.error("material.E001", "list_columns", name)
+                try:
+                    _model_column(self.model, name)
+                except FieldDoesNotExist:
+                    hint = None
+                    if "__" in name:
+                        hint = "Follow foreign keys or one-to-one relations to a field. Use a method for a collection."
+                    self.error("material.E001", "list_columns", name, hint)
         links = self.option("object_link_columns")
         if (
             isinstance(links, (list, tuple))

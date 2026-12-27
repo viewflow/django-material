@@ -9,6 +9,8 @@ from django.db.models.functions import Lower
 from django.http import Http404
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import path
+
+from demo.crud.atlas.models import City, Continent, Country
 from material.urls import ReadonlyModelViewset
 from material.views import ListModelView, NoCountPaginator
 from material.views.list import BaseListModelView
@@ -178,6 +180,98 @@ class Test(TestCase):  # noqa: D101
         gc.collect()
         alive = sum(1 for r in refs if r() is not None)
         self.assertEqual(alive, 0)
+
+
+class RelatedColumnTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        continent = Continent.objects.create(
+            name="Europe",
+            area=1,
+            population=2,
+            population_density=2,
+            hemisphere="NORTH",
+        )
+        france = Country.objects.create(
+            name="France", code="FR", continent=continent, democratic_status=True
+        )
+        other = Country.objects.create(name="Other", code="AA")
+        paris = City.objects.create(name="Paris", population=3, country=france)
+        City.objects.create(name="Lyon", population=2, country=france)
+        City.objects.create(name="Port", population=1, country=other)
+        continent.biggest_city = paris
+        continent.save()
+
+    def test_related_fields_keep_their_type_and_share_queries(self):
+        view = ListModelView(
+            model=City,
+            columns=(
+                "country__democratic_status",
+                "country__continent__area",
+                "country__continent__hemisphere",
+            ),
+        )
+        columns = list(view.list_columns.values())
+        self.assertEqual(
+            [c.column_type() for c in columns], ["boolean", "numeric", "text"]
+        )
+        self.assertEqual(columns[1].header(), "Area")
+        rows = City.objects.order_by("name")
+        with self.assertNumQueries(3):
+            lyon, paris, port = list(view.get_page_data(rows))
+        self.assertEqual(lyon[1][0][1].icon_name, "check")
+        self.assertEqual([v for c, v in paris[1][1:]], ["1", "North"])
+        self.assertEqual([v for c, v in port[1]], ["", "", ""])
+        with self.assertNumQueries(1):
+            list(view.get_page_data(rows.select_related("country__continent")))
+
+    def test_ordering_and_links_use_the_full_name(self):
+        view = ListModelView(
+            model=City,
+            columns=("name", "country__name", "country__code"),
+            object_link_columns=("country__name",),
+            sortable_by=("country__code",),
+        )
+        view.setup(RequestFactory().get("/", {"_orderby": "country__code"}))
+        view.get_object_url = lambda obj: f"/city/{obj.pk}/"
+        self.assertEqual(list(view.sortable_columns), ["country__code"])
+        self.assertEqual(view.get_ordering(), ["country__code"])
+        rows = list(view.get_page_data(view.get_queryset()))
+        obj, row = rows[0]
+        self.assertEqual(obj.name, "Port")
+        self.assertEqual(row[0][1], "Port")
+        self.assertEqual(row[1][1], f'<a href="/city/{obj.pk}/">Other</a>')
+
+    def test_missing_reverse_one_to_one_is_empty(self):
+        view = ListModelView(model=City, columns=("continent__name",))
+        with self.assertNumQueries(2):
+            rows = list(view.get_page_data(City.objects.order_by("name")))
+        self.assertEqual([row[0][1] for obj, row in rows], ["", "Europe", ""])
+
+    def test_related_id_does_not_load_the_target_object(self):
+        view = ListModelView(
+            model=City, columns=("country__continent_id", "country__pk")
+        )
+        with self.assertNumQueries(2):
+            rows = list(view.get_page_data(City.objects.order_by("name")))
+        self.assertEqual([row[0][1] for obj, row in rows], ["Europe", "Europe", ""])
+        self.assertEqual(rows[0][1][1][1], str(rows[0][0].country_id))
+        view = ListModelView(model=City, columns=("country__continent",))
+        with self.assertNumQueries(3):
+            rows = list(view.get_page_data(City.objects.order_by("name")))
+        self.assertEqual([row[0][1] for obj, row in rows], ["Europe", "Europe", ""])
+
+    def test_collections_and_non_fields_are_not_columns(self):
+        view = ListModelView(model=City)
+        for name in (
+            "country__cities__name",
+            "country__continent__oceans",
+            "name__bad",
+            "country__missing",
+            "country__+__name",
+        ):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                view.get_column_def(name)
 
 
 class PaginationTests(TestCase):

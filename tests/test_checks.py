@@ -118,6 +118,19 @@ class ViewsetChecksTests(SimpleTestCase):
                 errors,
             )
 
+    def test_related_columns_require_a_single_value_per_row(self):
+        valid = ("country__code", "country__continent__area", "continent__name")
+        invalid = ("country__bad", "name__length", "country__cities__name")
+        errors = self.errors(
+            ModelViewset(
+                model=City, list_columns=valid + invalid, list_object_link_columns=valid
+            )
+        )
+        self.assertEqual(errors.count("material.E001"), len(invalid))
+        self.assertNotIn("material.E002", errors)
+        for name in invalid:
+            self.assertIn(f"list_columns refers to {name!r}", errors)
+
     def test_invalid_inline_and_related_widget(self):
         class OceanForm(ModelForm):
             seas = InlineFormSetField(model=Sea, fk_name="wrong", fields=["name"])

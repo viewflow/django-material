@@ -43,7 +43,7 @@ class CityViewset(ExportViewsetMixin, DetailViewMixin, DeleteViewMixin, ModelVie
 
     icon = "location_city"
     model = models.City
-    list_columns = ("name", "country", "population")
+    list_columns = ("name", "country", "population", "country__code")
     list_filter_fields = ("is_capital", "country")
     list_filter_counts = list_filter_fields
     list_view_kwargs = {"max_show_all": 200, "show_full_result_count": True}
