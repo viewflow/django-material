@@ -70,6 +70,23 @@ class BrowserTestCase(StaticLiveServerTestCase):
         )
 
 
+class ToolbarTests(BrowserTestCase):
+    def test_logo_stays_in_place_with_and_without_search(self):
+        self.page.context.add_cookies(
+            [{"url": self.live_server_url, "name": "mf_rail", "value": "collapsed"}]
+        )
+        logo = self.page.locator(".mf-toolbar .mf-brand svg")
+        for width in (1280, 390):
+            with self.subTest(width=width):
+                self.page.set_viewport_size({"width": width, "height": 844})
+                self.page.goto(self.live_server_url + "/atlas/city/")
+                expect(logo).to_be_visible()
+                position = logo.bounding_box()
+                self.page.goto(self.live_server_url + "/atlas/continent/")
+                expect(logo).to_be_visible()
+                self.assertEqual(logo.bounding_box(), position)
+
+
 class WidgetsFormTests(BrowserTestCase):
     def fill_required_fields(self):
         self.page.locator("input[name=char]").fill("Sample")

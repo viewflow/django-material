@@ -23,7 +23,7 @@
       {% if view.search_enabled %}<material-search-app-bar class="mf-toolbar" name="_search" value="{{ view.get_search_term|default:'' }}" placeholder="{% trans 'Search' %}">{% else %}<material-app-bar class="mf-toolbar">{% endif %}
         {% if not site %}<material-icon-button slot="leading" variant="standard" icon="arrow_back" href="/" aria-label="{% trans 'View site' %}"></material-icon-button>
         {% elif user.is_authenticated %}<material-icon-button slot="leading" class="mf-rail-trigger" variant="standard" icon="menu" aria-label="{% trans 'Toggle navigation' %}"></material-icon-button>{% endif %}
-        <div slot="{{ view.search_enabled|yesno:'leading,headline' }}" class="mf-toolbar-brand">{% block page-toolbar-brand %}{% if branding %}{% include 'material/includes/site_brand.html' %}{% endif %}{% endblock %}</div>
+        <div slot="leading" class="mf-toolbar-brand">{% block page-toolbar-brand %}{% if branding %}{% include 'material/includes/site_brand.html' %}{% endif %}{% endblock %}</div>
         {% if view.search_enabled and view.get_search_term %}<material-icon-button slot="inside-trailing" variant="standard" icon="close" href="{{ request.path }}{% querystring _search=None page=None %}" aria-label="{% trans 'Clear' %}"></material-icon-button>{% endif %}
         <div slot="trailing">
           {% block page-menu-user %}{% if user.is_authenticated %}
