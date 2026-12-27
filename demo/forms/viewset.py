@@ -1,5 +1,10 @@
-from django.contrib import messages
-from django.http import HttpResponseRedirect
+import json
+
+from django.core.files.uploadedfile import UploadedFile
+from django.core.serializers.json import DjangoJSONEncoder
+from django.forms import PasswordInput
+from django.forms.formsets import DELETION_FIELD_NAME
+from django.shortcuts import render
 from django.views import generic
 from formtools.wizard.views import SessionWizardView
 
@@ -9,22 +14,45 @@ from material.urls import Application, menu_path
 from . import forms
 
 
+def form_data(form):
+    """Collect the cleaned fields, including nested forms and retained rows."""
+    data = {
+        name: value.name if isinstance(value, UploadedFile) else value
+        for name, value in form.cleaned_data.items()
+        if name != DELETION_FIELD_NAME
+        and not isinstance(form.fields[name].widget, PasswordInput)
+    }
+    for name, child in form.forms.items():
+        data[name] = form_data(child)
+    for name, formset in form.formsets.items():
+        data[name] = [
+            form_data(row)
+            for row in formset
+            if row.cleaned_data and not row.cleaned_data.get(DELETION_FIELD_NAME)
+        ]
+    return data
+
+
+def form_result(request, title, data):
+    result = json.dumps(data, cls=DjangoJSONEncoder, indent=2, ensure_ascii=False)
+    return render(request, "forms/result.html", {"title": title, "result": result})
+
+
 class FormView(FormAjaxCompleteMixin, generic.FormView):
     template_name = "forms/form.html"
     title = None
     layout = None
 
     def form_valid(self, form):
-        messages.success(self.request, "The form is correct.")
-        return HttpResponseRedirect(self.request.path)
+        return form_result(self.request, self.title, form_data(form))
 
 
 class SignupWizard(SessionWizardView):
     form_list = [("customer", forms.CheckoutForm), ("order", forms.OrderForm)]
 
-    def done(self, form_list, **kwargs):
-        messages.success(self.request, "Both steps are done.")
-        return HttpResponseRedirect("../")
+    def done(self, form_list, form_dict, **kwargs):
+        data = {step: form_data(form) for step, form in form_dict.items()}
+        return form_result(self.request, "Wizard", data)
 
 
 def form_path(route, form_class, title, icon):

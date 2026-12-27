@@ -1,6 +1,9 @@
+import json
+
 import html5lib
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 
 from demo.crud.atlas.models import City, Country, Sea
@@ -121,11 +124,82 @@ class Test(TestCase):
         )
 
         data["form-address-zip_code"] = "02108"
-        response = self.client.post(url, data, follow=True)
-        self.assertRedirects(response, url)
-        self.assertContains(response, "The form is correct.")
+        response = self.client.post(url, data)
+        result = json.loads(response.context["result"])
+        self.assertEqual(result["username"], "jo.lee")
+        self.assertEqual(result["address"]["zip_code"], "02108")
         self.assertEqual(response.wsgi_request.user.username, "admin")
         self.assertEqual(response.wsgi_request.user.get_full_name(), "John Doe")
+
+    def test_widgets_result_shows_cleaned_values_as_text(self):
+        response = self.client.post(
+            "/forms/",
+            {
+                "char": "Текст",
+                "email": "jo@example.org",
+                "password": "private-passphrase",
+                "integer": "2",
+                "volume": "0",
+                "boolean": "on",
+                "radio": "M",
+                "date": "2024-02-29",
+                "json": '{"list": [1, true]}',
+                "html": "<strong>Example</strong>",
+                "file": SimpleUploadedFile("example.txt", b"private contents"),
+            },
+        )
+        self.check(response)
+        self.assertNotContains(response, "private-passphrase")
+        self.assertNotContains(response, "private contents")
+        self.assertContains(response, "&lt;strong&gt;Example&lt;/strong&gt;")
+        self.assertContains(response, "Текст")
+        data = json.loads(response.context["result"])
+        self.assertEqual(data["volume"], 0)
+        self.assertEqual(data["date"], "2024-02-29")
+        self.assertEqual(data["json"], {"list": [1, True]})
+        self.assertEqual(data["file"], "example.txt")
+        self.assertNotIn("password", data)
+
+    def test_wizard_result_includes_both_steps_and_only_retained_rows(self):
+        url = "/forms/wizard/"
+        self.client.get(url)
+        self.client.post(
+            url,
+            {
+                "signup_wizard-current_step": "customer",
+                "customer-first_name": "Jo",
+                "customer-last_name": "Lee",
+                "customer-address": "12 Example Street",
+                "customer-city": "Berlin",
+                "customer-zip_code": "10115",
+                "customer-country": "de",
+                "customer-delivery": "courier",
+            },
+        )
+        response = self.client.post(
+            url,
+            {
+                "signup_wizard-current_step": "order",
+                "order-customer": "Jo Lee",
+                "order-formset-items-TOTAL_FORMS": "3",
+                "order-formset-items-INITIAL_FORMS": "0",
+                "order-formset-items-0-product": "Notebook",
+                "order-formset-items-0-price": "2.50",
+                "order-formset-items-0-quantity": "2",
+                "order-formset-items-1-product": "Pen",
+                "order-formset-items-1-DELETE": "on",
+                "order-formset-items-2-price": "10",
+                "order-formset-items-2-quantity": "1",
+                "order-total": "5.00",
+            },
+        )
+        result = json.loads(response.context["result"])
+        self.assertEqual(result["customer"]["first_name"], "Jo")
+        self.assertEqual(result["order"]["total"], "5.00")
+        self.assertEqual(
+            result["order"]["items"],
+            [{"product": "Notebook", "price": "2.50", "quantity": 2}],
+        )
 
     def test_country_search_by_name_or_domain(self):
         for term in ("Denmark", ".dk"):

@@ -1,0 +1,14 @@
+{% extends 'forms/form.html' %}
+{% load static %}
+
+{% block extrahead %}{{ block.super }}<link rel="stylesheet" href="{% static 'forms/result.css' %}" {% csp_nonce_attr %}>{% endblock %}
+
+{% block form-header-title %}{{ title }}{% endblock %}
+
+{% block form %}
+  <h2 class="md-typescale-title-medium">Form data</h2>
+  <pre class="demo-form-data" dir="ltr"><code>{{ result }}</code></pre>
+  <div class="mf-actions">
+    <material-button href="{{ request.path }}" icon="replay">One more time</material-button>
+  </div>
+{% endblock %}

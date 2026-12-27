@@ -1,0 +1,6 @@
+.demo-form-data {
+  margin: 1rem 0 0;
+  font: 0.875rem/1.375rem ui-monospace, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

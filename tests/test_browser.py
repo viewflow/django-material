@@ -1,5 +1,6 @@
 """Run with Chrome and uv run --with playwright manage.py test --settings=tests.settings tests.test_browser."""
 
+import json
 from datetime import date
 from unittest import skipUnless
 from unittest.mock import patch
@@ -72,11 +73,10 @@ class WidgetsFormTests(BrowserTestCase):
         slider.press("ArrowRight")
         expect(slider).to_have_attribute("aria-valuenow", "5")
         self.page.locator("input[type=password]").fill("test")
-        with self.page.expect_response(
-            lambda response: response.request.method == "POST"
-        ) as post:
-            save.click()
-        self.assertEqual(post.value.status, 302)
+        save.click()
+        data = json.loads(self.page.locator("main pre").text_content())
+        self.assertEqual(data["volume"], 5)
+        self.assertNotIn("password", data)
 
     def test_impossible_date_keeps_all_three_selections(self):
         self.page.goto(self.live_server_url + "/forms/")
@@ -129,6 +129,15 @@ class ProfileFormTests(BrowserTestCase):
         expect(zip_code).to_have_value("021")
         expect(first_name).to_have_value("Jo")
         expect(city).to_have_value("Boston")
+
+        zip_code.fill("02108")
+        self.page.get_by_role("button", name="Save", exact=True).click()
+        result = json.loads(self.page.locator("main pre").text_content())
+        self.assertEqual(result["first_name"], "Jo")
+        self.assertEqual(result["address"]["city"], "Boston")
+        self.page.get_by_role("link", name="One more time").click()
+        expect(first_name).to_have_value("Sam")
+        expect(zip_code).to_have_value("02139")
 
 
 class QuestionnaireTests(BrowserTestCase):
