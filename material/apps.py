@@ -16,6 +16,7 @@ class MaterialConfig(AppConfig):
     verbose_name = "Django Material"
 
     def ready(self):
+        from . import checks  # noqa: F401
         from .conf import settings
 
         middleware = "material.middleware.SiteMiddleware"
