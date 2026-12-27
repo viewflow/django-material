@@ -509,14 +509,24 @@ a.mf-skip:focus {
   border: 0;
 }
 
-.mf-fieldset > :is(legend, summary) {
+.mf-fieldset > :is(legend, summary),
+material-transfer::part(label) {
   box-sizing: border-box;
   inline-size: 100%;
   padding: 0.5rem 0.75rem;
   background: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
 }
 
-.mf-fieldset > legend { margin-block-end: 1rem; }
+material-transfer::part(label) {
+  color: inherit;
+  font-size: var(--md-sys-typescale-title-medium-size);
+  font-weight: var(--md-sys-typescale-title-medium-weight);
+  line-height: var(--md-sys-typescale-title-medium-line-height);
+  letter-spacing: var(--md-sys-typescale-title-medium-tracking);
+}
+
+.mf-fieldset > legend,
+material-transfer::part(label) { margin-block-end: 1rem; }
 .mf-fieldset > material-button { justify-self: start; }
 
 details.mf-fieldset { display: block; }
@@ -1121,7 +1131,8 @@ material-card > .mf-formset-row:has(> [data-order])::before { padding-inline-sta
   .mf-list { overflow: visible; }
 
   details.mf-fieldset::details-content { content-visibility: visible; }
-  .mf-fieldset > :is(legend, summary) { background: none; padding: 0; min-block-size: 0; }
+  .mf-fieldset > :is(legend, summary),
+  material-transfer::part(label) { background: none; padding: 0; min-block-size: 0; }
   .mf-fieldset > summary::after { display: none; }
 
   :is(.mf-form [name], .mf-value, tr) { break-inside: avoid; }

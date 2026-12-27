@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from django.conf import global_settings
 from django.utils.csp import CSP
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -78,6 +79,10 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "static"
+STORAGES = {
+    **global_settings.STORAGES,
+    "staticfiles": {"BACKEND": "demo.storage.DemoStaticFilesStorage"},
+}
 
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"

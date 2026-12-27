@@ -15,6 +15,7 @@ from django.test import override_settings
 from django.urls import path
 from django.views.generic import UpdateView
 
+from demo import settings as demo_settings
 from demo.crud.atlas.models import City
 from demo.forms.forms import (
     EmailForm,
@@ -130,6 +131,20 @@ class WidgetsFormTests(BrowserTestCase):
 
 
 class ProfileFormTests(BrowserTestCase):
+    def test_menu_navigation_picks_up_a_new_component_bundle(self):
+        self.page.goto(self.live_server_url + "/forms/")
+        # The open tab still has the previous, unversioned scripts.
+        with self.settings(STORAGES=demo_settings.STORAGES):
+            with self.page.expect_request("**/material.min.js?v=*"):
+                self.page.locator(
+                    'material-navigation-item[href="/forms/profile/"]'
+                ).click()
+            title = self.page.get_by_text("Festival teams", exact=True)
+            expect(title).to_be_visible()
+            heading = self.page.locator("summary", has_text="Contact details")
+            background = heading.evaluate("el => getComputedStyle(el).backgroundColor")
+            expect(title).to_have_css("background-color", background)
+
     def test_team_choices_survive_validation_and_can_be_moved_from_the_keyboard(self):
         teams = ProfileForm.base_fields["teams"]
         limit = MaxLengthValidator(2, "Choose up to two teams.")
