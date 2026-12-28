@@ -1191,6 +1191,13 @@ class FormLayout:
         widget = bound_field.field.widget
         value = bound_field.value()
         if renderer_class is None:
+            if isinstance(widget, filter_widgets.QueryArrayWidget) and isinstance(
+                bound_field.field, forms.ChoiceField
+            ):
+                # QueryDict reads repeated keys. A single CSV input loses that distinction.
+                widget = forms.SelectMultiple(
+                    attrs=widget.attrs, choices=bound_field.field.choices
+                )
             if (
                 _is_hidden(bound_field)
                 and isinstance(widget, forms.widgets.Input)

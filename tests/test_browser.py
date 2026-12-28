@@ -6,6 +6,7 @@ from unittest import skipUnless
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
+import django_filters as filters
 from django import forms
 from django.conf import settings
 from django.contrib import messages
@@ -18,6 +19,7 @@ from django.urls import path
 from django.utils import timezone
 from django.utils.html import format_html
 from django.views.generic import UpdateView
+from django_filters.widgets import QueryArrayWidget
 
 from demo import settings as demo_settings
 from demo.crud.atlas.models import City
@@ -31,6 +33,7 @@ from demo.forms.forms import (
     WidgetsForm,
 )
 from demo.forms.models import Agenda
+from demo.forms.viewset import AgendaFilterSet
 from material.forms import (
     FormSet,
     FormSetField,
@@ -1152,6 +1155,33 @@ class AgendaSelectionTests(BrowserTestCase):
             meeting="Doors open", starts_at=self.start + timedelta(hours=1)
         )
         super().setUp()
+
+    def test_reapply_and_clear_repeated_filter_values(self):
+        meeting = filters.MultipleChoiceFilter(
+            field_name="meeting",
+            choices=[("Sound check", "Sound check"), ("Doors open", "Doors open")],
+            widget=QueryArrayWidget,
+        )
+        with patch.dict(AgendaFilterSet.base_filters, meeting=meeting):
+            self.page.goto(
+                self.live_server_url
+                + "/forms/agenda/?meeting[]=Sound+check&meeting[]=Doors+open"
+            )
+            sheet = self.page.locator("#filter")
+            apply = sheet.get_by_role("button", name="Filter", exact=True)
+            apply.click()
+            self.page.wait_for_url("**starts_at_after=*")
+            self.assertEqual(
+                parse_qs(urlsplit(self.page.url).query),
+                {"meeting": ["Sound check", "Doors open"]},
+            )
+            select = sheet.get_by_role("combobox")
+            expect(select).to_be_visible()
+            select.press("Backspace")
+            select.press("Backspace")
+            apply.click()
+            self.page.wait_for_url("**starts_at_before=")
+            self.assertEqual(parse_qs(urlsplit(self.page.url).query), {})
 
     def test_filter_meetings_by_start_time(self):
         self.page.goto(self.live_server_url + "/forms/agenda/")

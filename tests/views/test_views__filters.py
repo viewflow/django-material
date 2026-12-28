@@ -8,7 +8,7 @@ from django.db.models import Count
 from django.http import QueryDict
 from django.test import RequestFactory, TestCase
 from django_filters import ChoiceFilter, FilterSet, ModelChoiceFilter
-from django_filters.widgets import LinkWidget
+from django_filters.widgets import LinkWidget, QueryArrayWidget
 
 from material.forms.renderers import FormLayout
 from material.views import ListModelView
@@ -90,6 +90,20 @@ class FilterWidgetTests(TestCase):
         self.assertEqual((value.get("label"), value.get("value")), ("Value", "20"))
         self.assertEqual(lookup.get("label"), "Condition")
         self.assertEqual(lookup.find("material-option[@selected]").get("value"), "lt")
+
+    def test_query_array_select_preserves_choices_including_commas(self):
+        field = filters.MultipleChoiceFilter(
+            choices=[("a,b", "First"), ("c", "Second")], widget=QueryArrayWidget
+        )
+        for key in ("q-term", "q-term[]"):
+            control = self.render(field, QueryDict(f"{key}=c&{key}=a%2Cb"))
+            self.assertEqual(control.tag, "material-select")
+            self.assertIn("multiple", control.attrib)
+            self.assertEqual(control.get("name"), "q-term")
+            self.assertEqual(
+                [o.get("value") for o in control.findall("material-option[@selected]")],
+                ["a,b", "c"],
+            )
 
     def test_ordering_switches_to_csv_input_for_multiple_values(self):
         ordering = filters.OrderingFilter(fields=("username", "email"))
