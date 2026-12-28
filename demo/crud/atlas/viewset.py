@@ -1,4 +1,6 @@
+from django.apps import apps
 from django.db import connections
+from django.db.models import Case, When
 from django.utils.translation import gettext_lazy as _
 from import_export.resources import ModelResource
 
@@ -222,6 +224,22 @@ class OceanViewset(ExportViewsetMixin, UpdateViewMixin, ReadonlyModelViewset):
         return super().get_detail_page_object_actions(request, obj, *actions)
 
 
+class HaystackOceanViewset(OceanViewset):
+    """Reuse the Atlas index for both the list and the export."""
+
+    def get_search_results(self, request, queryset, search_term):
+        from haystack.query import SearchQuerySet
+
+        hits = SearchQuerySet().models(queryset.model).auto_query(search_term)
+        # Reading hit.object would fetch each row separately and bypass the scope.
+        keys = [hit.pk for hit in hits]
+        if not keys:
+            return queryset.none()
+        # One WHEN per hit is practical for a small catalog like this one.
+        rank = Case(*(When(pk=pk, then=i) for i, pk in enumerate(keys)))
+        return queryset.filter(pk__in=keys).order_by(rank)
+
+
 class SeaViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
     icon = "beach_access"
     model = models.Sea
@@ -277,6 +295,6 @@ class AtlasApp(Application):
         CityViewset(),
         ContinentViewset(),
         CountryViewset(),
-        OceanViewset(),
+        HaystackOceanViewset() if apps.is_installed("haystack") else OceanViewset(),
         SeaViewset(),
     ]

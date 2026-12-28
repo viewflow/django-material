@@ -78,6 +78,15 @@ else:
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+if index_path := os.environ.get("MATERIAL_HAYSTACK_PATH"):
+    INSTALLED_APPS.append("haystack")
+    HAYSTACK_CONNECTIONS = {
+        "default": {
+            "ENGINE": "haystack.backends.whoosh_backend.WhooshEngine",
+            "PATH": index_path,
+        }
+    }
+
 FIXTURE_DIRS = [BASE_DIR / "demo" / "fixtures"]
 
 LANGUAGE_CODE = "en-us"
