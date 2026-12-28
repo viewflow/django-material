@@ -2365,6 +2365,23 @@ class ListSelectionTests(BrowserTestCase):
         self.rows = self.page.locator("tbody .cell-select material-checkbox")
         self.counter = self.page.locator(".mf-bulk [data-count]")
 
+    def test_country_cell_links_survive_sorting_paging_and_selection(self):
+        table = self.page.locator(".mf-list")
+        table.get_by_role("link", name="Country", exact=True).click()
+        expect(table.locator('th[aria-sort="ascending"]')).to_have_text("Country")
+        table.get_by_role("link", name="Next page").click()
+        expect(table.locator("footer")).to_contain_text("26–50")
+        self.rows.first.click()
+        expect(self.counter).to_have_text(f"1 / {self.total}")
+
+        city_id = self.rows.first.get_attribute("value")
+        row = table.locator("tbody tr").first
+        expect(row.locator(f'a[href="/atlas/city/{city_id}/detail/"]')).to_be_visible()
+        country = row.locator('a[href^="/atlas/country/"]')
+        url = country.get_attribute("href")
+        country.click()
+        expect(self.page).to_have_url(self.live_server_url + url)
+
     def test_choose_several_parent_seas(self):
         self.page.goto(self.live_server_url + "/atlas/sea/?area_min=1")
         sheet = self.page.locator("#filter")

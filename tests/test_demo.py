@@ -1,5 +1,6 @@
 import json
 from datetime import datetime
+from unittest.mock import patch
 
 import html5lib
 from django.conf import settings
@@ -459,6 +460,26 @@ class Test(TestCase):
             [{"product": "Notebook", "price": "2.50", "quantity": 2}],
         )
         self.assertEqual(result["order"]["deleted_items"], [{"product": "Pen"}])
+
+    def test_city_list_only_links_to_a_country_the_user_can_view(self):
+        city = City.objects.get(name="Toronto", country__code="CA")
+        Country.objects.filter(pk=city.country_id).update(name="A & <B>")
+        url = "/atlas/city/?_search=Toronto"
+        country_url = f"/atlas/country/{city.country_id}/detail/"
+        response = self.client.get(url)
+        self.assertContains(response, f'href="/atlas/city/{city.pk}/detail/"')
+        self.assertContains(response, f'<a href="{country_url}">A &amp; &lt;B&gt;</a>')
+
+        with patch(
+            "demo.crud.atlas.viewset.CountryViewset.has_view_permission",
+            return_value=False,
+        ):
+            response = self.client.get(url)
+        self.assertNotContains(response, country_url)
+        self.assertContains(
+            response, '<td class="text">A &amp; &lt;B&gt;</td>', html=True
+        )
+        self.assertContains(response, f'href="/atlas/city/{city.pk}/detail/"')
 
     def test_editing_cities_is_scoped_to_the_parent_country(self):
         url = "/atlas/country/178/cities/"

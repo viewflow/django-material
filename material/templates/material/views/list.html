@@ -55,7 +55,9 @@
                       {{ value }}
                       {% if value.errors %}<div class="mf-support mf-error" role="alert">{{ value.errors }}</div>{% endif %}
                     </td>
-                  {% else %}<td class="{{ column.column_type }}">{{ value }}</td>{% endif %}
+                  {% else %}
+                    <td class="{{ column.column_type }}">{% block list-cell-value %}{{ value }}{% endblock %}</td>
+                  {% endif %}
                 {% endfor %}
               </tr>
             {% empty %}

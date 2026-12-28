@@ -1,0 +1,11 @@
+{% extends "material/views/list.html" %}
+{% load material %}
+
+{% block list-cell-value %}
+  {% if column.attr_name == "country" and site %}
+    {% get_absolute_url site obj.country as country_url %}
+    {% if country_url %}<a href="{{ country_url }}">{{ value }}</a>{% else %}{{ value }}{% endif %}
+  {% else %}
+    {{ block.super }}
+  {% endif %}
+{% endblock %}

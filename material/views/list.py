@@ -609,6 +609,19 @@ class ListModelView(
     In columns, follow foreign keys and one-to-one fields with __, for
     example ("name", "country__code"). Use a method for a collection.
 
+    Customize a display cell in <app>/<model>_list.html. Select the column
+    by column.attr_name. The formatted value can already include a link to
+    the object, so use the row object directly for a file link::
+
+        {% extends "material/views/list.html" %}
+        {% block list-cell-value %}
+          {% if column.attr_name != "invoice" %}
+            {{ block.super }}
+          {% elif obj.invoice %}
+            <a href="{{ obj.invoice.url }}" hx-boost="false">{{ obj.invoice.name }}</a>
+          {% endif %}
+        {% endblock %}
+
     Use max_show_all to let users see small results on one page, and
     show_full_result_count to include the size of the unfiltered list.
     Both require a paginator with a count and are off by default.
