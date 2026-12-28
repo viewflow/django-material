@@ -344,6 +344,9 @@ msgstr "Ändern"
 msgid "New"
 msgstr "Neu"
 
+msgid "Changes saved."
+msgstr "Änderungen gespeichert."
+
 msgid "Save"
 msgstr "Speichern"
 

@@ -339,6 +339,9 @@ msgstr "Өзгерту"
 msgid "New"
 msgstr "Жаңа"
 
+msgid "Changes saved."
+msgstr "Өзгерістер сақталды."
+
 msgid "Save"
 msgstr "Сақтау"
 

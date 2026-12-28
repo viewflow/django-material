@@ -96,6 +96,18 @@ class ViewsetChecksTests(SimpleTestCase):
                 )
         self.check("auth")
 
+    def test_editable_columns_must_be_writable_unlinked_model_fields(self):
+        errors = self.errors(
+            ModelViewset(
+                model=City,
+                list_columns=("name", "id", "country__code", "population"),
+                list_editable=("name", "id", "country__code", "country", "population"),
+            )
+        )
+        for field in ("name", "id", "country__code", "country"):
+            self.assertIn(f"(material.E008) list_editable refers to {field!r}", errors)
+        self.assertNotIn("'population'", errors)
+
     def test_form_conflicts_widgets_and_formset_references(self):
         class Oceans(ModelViewset):
             model = Ocean

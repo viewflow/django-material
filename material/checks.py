@@ -29,6 +29,7 @@ from .urls import BaseModelViewset
 from .utils import DEFAULT
 from .views import CreateModelView, ListModelView, UpdateModelView
 from .views.list import _model_column
+from .views.list_edit import editable_column
 
 _HINTS = {
     "material.E001": "Use a model field or an attribute of the model, view or viewset.",
@@ -38,6 +39,7 @@ _HINTS = {
     "material.E005": "Declare the field once, either editable or as Value().",
     "material.E006": "Choose a field on the same form.",
     "material.E007": "Use a formset field for this layout node.",
+    "material.E008": "Choose an editable model field from list_columns, excluding keys, parent fields and object links.",
 }
 
 
@@ -216,6 +218,23 @@ class _ViewChecks:
             for name in links:
                 if isinstance(name, str) and name not in columns:
                     self.error("material.E002", "list_object_link_columns", name)
+        editable = self.option("editable")
+        if editable and self.view.get_formset_class is ListModelView.get_formset_class:
+            if not isinstance(editable, (list, tuple)):
+                self.error(
+                    "material.E008",
+                    "list_editable",
+                    editable,
+                    "Use a list or tuple of field names.",
+                )
+                return
+            if links is None:
+                links = columns[:1]
+            for name in editable:
+                if not editable_column(
+                    self.model, name, columns, links, self.viewset.parent_field
+                ):
+                    self.error("material.E008", "list_editable", name)
 
     def form_options(self, action, base):
         if (

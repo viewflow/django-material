@@ -436,6 +436,27 @@ class Test(TestCase):
         )
         self.assertEqual(result["order"]["deleted_items"], [{"product": "Pen"}])
 
+    def test_editing_cities_is_scoped_to_the_parent_country(self):
+        url = "/atlas/country/178/cities/"
+        formset = self.client.get(url).context["list_formset"]
+        data = {
+            field.html_name: field.value()
+            for form in [formset.management_form, *formset]
+            for field in form
+            if field.value() is not None
+        }
+        city = formset[0].instance
+        other = City.objects.exclude(country_id=178).first()
+        data["form-0-population"] = "2300000"
+        response = self.client.post(url, {**data, "form-0-id": other.pk})
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(City.objects.get(pk=other.pk).population, other.population)
+
+        response = self.client.post(url, {**data, "form-0-country": other.country_id})
+        self.assertRedirects(response, url)
+        city.refresh_from_db()
+        self.assertEqual((city.country_id, city.population), (178, 2300000))
+
     def test_country_pages_render_without_a_count_query(self):
         params = {"_search": "a", "continent": "Europe", "_orderby": "-name"}
         with CaptureQueriesContext(connection) as queries:

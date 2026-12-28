@@ -1803,6 +1803,40 @@ class InlineFormSetTests(BrowserTestCase):
 class NestedCityTests(BrowserTestCase):
     fixtures = ["atlas.json", "users.json"]
 
+    def test_edit_population_on_the_country_list(self):
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        url = self.live_server_url + "/atlas/country/178/cities/?_orderby=name"
+        self.page.goto(url)
+        first = self.page.get_by_role(
+            "spinbutton", name="Population — Almaty, Kazakhstan"
+        )
+        second = self.page.get_by_role(
+            "spinbutton", name="Population — Astana, Kazakhstan"
+        )
+        save = self.page.get_by_role("button", name="Save", exact=True)
+        expect(first).to_be_visible()
+        expect(save).to_be_hidden()
+        original = first.input_value()
+        first.fill("123")
+        self.page.locator("[data-list-save]").get_by_role("link", name="Cancel").click()
+        expect(first).to_have_value(original)
+        first.fill("2300000")
+        second.fill("-1")
+        save.click()
+        expect(second).to_have_attribute("aria-invalid", "true")
+        expect(second).to_be_focused()
+        expect(first).to_have_value("2300000")
+        second.fill("1500000")
+        save.click()
+        expect(self.page.locator("material-snackbar")).to_have_js_property(
+            "message", "Changes saved."
+        )
+        expect(self.page).to_have_url(url)
+        expect(save).to_be_hidden()
+        self.page.reload()
+        expect(first).to_have_value("2300000")
+        expect(second).to_have_value("1500000")
+
     def test_edit_a_city_and_follow_the_breadcrumbs_back_to_its_country(self):
         page = self.page
         country = self.live_server_url + "/atlas/country/178/"

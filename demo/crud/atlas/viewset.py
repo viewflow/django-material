@@ -160,6 +160,7 @@ class CountryViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
         CityViewset(
             parent_field="country",
             list_columns=("name", "population", "is_capital"),
+            list_editable=("population",),
             list_filter_fields=("is_capital",),
             list_filter_counts=("is_capital",),
         ),

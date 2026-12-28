@@ -31,6 +31,7 @@ from django.views import generic
 from material.utils import Icon, _order_for_pagination, has_object_perm
 from .base import _ViewsetQuerysetMixin
 from .filters import FilterableViewMixin
+from .list_edit import EditableListViewMixin
 from .search import SearchableViewMixin
 
 
@@ -537,8 +538,8 @@ class BaseListModelView(_ViewsetQuerysetMixin, generic.ListView):
     def get_page_data(self, page):
         """Formatted page data for a table.
 
-        Returned data is a list of list of cell values zipped with column definitions.
-        [[(column, value), (column, value), ...], ...]
+        Each row pairs the object with (column, value) cells. An editable
+        cell contains a bound field instead of a formatted value.
         """
         # Batch missing relations on this page only. Django skips objects already
         # loaded by the application's select_related() or prefetch_related().
@@ -550,14 +551,17 @@ class BaseListModelView(_ViewsetQuerysetMixin, generic.ListView):
         if paths:
             page = list(page)
             models.prefetch_related_objects(page, *paths)
+        edit_forms = getattr(self, "edit_forms", None)
         for obj in page:
-            yield obj, [
-                (
-                    column_def,
-                    self.format_value(obj, column_def, column_def.get_value(obj)),
-                )
-                for column_def in self.list_columns.values()
-            ]
+            form = edit_forms.get(obj.pk) if edit_forms else None
+            row = []
+            for name, column in self.list_columns.items():
+                if form is not None and name in self.editable:
+                    value = form[name]
+                else:
+                    value = self.format_value(obj, column, column.get_value(obj))
+                row.append((column, value))
+            yield obj, row
 
     def get_page_actions(self, *actions):
         if self.viewset is not None and hasattr(self.viewset, "get_list_page_actions"):
@@ -593,6 +597,7 @@ class BaseListModelView(_ViewsetQuerysetMixin, generic.ListView):
 
 @method_decorator(login_required, name="dispatch")
 class ListModelView(
+    EditableListViewMixin,
     BulkActionsMixin,
     OrderableListViewMixin,
     SearchableViewMixin,

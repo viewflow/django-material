@@ -344,6 +344,9 @@ msgstr "Измени"
 msgid "New"
 msgstr "Ново"
 
+msgid "Changes saved."
+msgstr "Измене су сачуване."
+
 msgid "Save"
 msgstr "Сачувај"
 

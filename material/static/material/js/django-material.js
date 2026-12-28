@@ -178,7 +178,7 @@
       message.remove();
     });
     nextFrame(() => {
-      if (document.activeElement === document.body) focusFirst('.mf-errors, form [error], .mf-group:has(.mf-error) *') || focusFirst('[autofocus]');
+      if (document.activeElement === document.body) focusFirst('.mf-errors, form [error], .cell-edit[aria-invalid], .mf-group:has(.mf-error) *') || focusFirst('[autofocus]');
     });
   };
 
@@ -428,6 +428,10 @@
 
   const rowBoxes = (list) => [...list.querySelectorAll('tbody .cell-select material-checkbox')];
 
+  addEventListener('input', ({target}) => {
+    if (target.matches?.('#list-edit .cell-edit')) document.querySelector('[data-list-save]')?.removeAttribute('hidden');
+  });
+
   const showSelection = (list, body = document) => {
     const form = body.querySelector('.mf-bulk');
     if (!form) return;
@@ -608,7 +612,7 @@
   }, true);
 
   const setLock = (locked) => {
-    document.querySelectorAll('form :is(material-button, material-split-button)').forEach((button) => {
+    document.querySelectorAll('form :is(material-button, material-split-button), [data-list-save] material-button').forEach((button) => {
       if (locked && !button.disabled) {
         button.disabled = true;
         button.dataset.locked = '';

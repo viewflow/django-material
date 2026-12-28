@@ -346,6 +346,9 @@ msgstr "Modifica"
 msgid "New"
 msgstr "Nuovo"
 
+msgid "Changes saved."
+msgstr "Modifiche salvate."
+
 msgid "Save"
 msgstr "Salva"
 

@@ -376,6 +376,27 @@ a.mf-skip:focus {
 
 .mf-list > footer material-pagination { justify-content: center; }
 
+.mf-list th[data-editable] .material-symbols-outlined {
+  font-size: 1rem;
+  vertical-align: middle;
+  margin-inline-start: 0.25rem;
+}
+
+.mf-list td input.cell-edit[type="checkbox"] {
+  width: 1.125rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.mf-list .cell-edit[aria-invalid] { outline: 2px solid var(--md-sys-color-error); }
+
+.mf-list .errorlist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  white-space: normal;
+}
+
 /* What stays at the bottom of the window: the toolbar of the selected rows in
    the middle, the main action at the end. */
 .mf-float {
@@ -393,6 +414,13 @@ a.mf-skip:focus {
 .mf-float > * { pointer-events: auto; }
 
 .mf-float > form { grid-area: 1 / 2; }
+
+.mf-float > [data-list-save] {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+.mf-float > [data-list-save]:not([hidden]) ~ :is(form, material-fab) { display: none; }
 
 .mf-float > material-fab {
   grid-column: 3;

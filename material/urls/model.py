@@ -114,6 +114,9 @@ class BaseModelViewset(Viewset):
     """
     list_view_class = ListModelView
     list_columns = DEFAULT
+    # A tuple of columns to edit together on one page. Use ordinary model
+    # fields outside list_object_link_columns, e.g. ("quantity", "available").
+    list_editable = DEFAULT
     list_paginate_by = DEFAULT
     list_object_link_columns = DEFAULT
     list_page_actions = DEFAULT
@@ -151,6 +154,7 @@ class BaseModelViewset(Viewset):
     def get_list_view_kwargs(self, **kwargs):
         view_kwargs = {
             "columns": self.list_columns,
+            "editable": self.list_editable,
             "paginate_by": self.list_paginate_by,
             "object_link_columns": self.list_object_link_columns,
             "filterset_class": self.list_filterset_class,

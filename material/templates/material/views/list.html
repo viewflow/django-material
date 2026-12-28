@@ -1,6 +1,8 @@
 {% extends request.resolver_match.app.base_template_name|default:'material/base_page.html' %}
 {% load i18n l10n material %}
 
+{% block extrahead %}{{ block.super }}{% if list_formset %}{% csp_nonce_attr list_formset.media %}{% endif %}{% endblock %}
+
 {% block page-title %}{% block list-header-title %}{% firstof view.title view.model|verbose_name_plural|capfirst %}{% endblock %}{% endblock %}
 
 {% block page-subtitle %}{% block list-header-subtitle %}
@@ -26,19 +28,33 @@
   {% block list-cell %}
     {% block list-header %}{% endblock %}
     {% block list-content %}{% with bulk_actions=view.get_bulk_actions %}
+      {% if list_formset %}
+        <form id="list-edit" method="post" action="{{ request.get_full_path }}"{% if list_formset.is_multipart %} enctype="multipart/form-data"{% endif %}>
+          {% csrf_token %}{{ list_formset.management_form }}
+          {% for form in list_formset %}{% for field in form.hidden_fields %}{{ field }}{% endfor %}{% endfor %}
+          {% if list_formset.non_form_errors %}<div class="mf-errors" role="alert" tabindex="-1">{{ list_formset.non_form_errors }}</div>{% endif %}
+      {% endif %}
       <material-data-table class="mf-list" data-order="{{ view.ordering_kwarg }}" data-page="{{ view.page_kwarg }}"{% if paginator.count is not None %} data-total="{{ paginator.count|unlocalize }}"{% endif %}>
         <table aria-labelledby="title">
           <thead><tr>
             {% if bulk_actions %}<th class="cell-select"><material-checkbox data-select-all aria-label="{% trans 'Select all' %}"></material-checkbox></th>{% endif %}
             {% for name, column in view.list_columns.items %}{% with order=column|list_column_order:view %}
-              <th class="{{ column.column_type }}"{% if not forloop.first %} data-hide-below="{% if forloop.counter > 3 %}600{% else %}{% widthratio forloop.counter 1 160 %}{% endif %}"{% endif %}{% if order %} aria-sort="{{ order.sort }}ending" data-position="{{ order.position }}" data-term="{{ order.term }}"{% endif %}>{% if name in view.sortable_columns %}<a href="{{ column|list_order_url:view }}">{{ column.header }}</a>{% else %}{{ column.header }}{% endif %}</th>
+              <th class="{{ column.column_type }}"{% if list_formset and name in view.editable %} data-editable{% elif not forloop.first %} data-hide-below="{% if forloop.counter > 3 %}600{% else %}{% widthratio forloop.counter 1 160 %}{% endif %}"{% endif %}{% if order %} aria-sort="{{ order.sort }}ending" data-position="{{ order.position }}" data-term="{{ order.term }}"{% endif %}>{% if name in view.sortable_columns %}<a href="{{ column|list_order_url:view }}">{{ column.header }}</a>{% else %}{{ column.header }}{% endif %}{% if list_formset and name in view.editable %}<span class="material-symbols-outlined" role="img" aria-label="{% trans 'Change' %}">edit</span>{% endif %}</th>
             {% endwith %}{% endfor %}
           </tr></thead>
           <tbody>
             {% for obj, row in page_obj|default:object_list|list_page_data:view %}
               <tr data-row-link>
                 {% if bulk_actions %}<td class="cell-select"><material-checkbox value="{{ obj.pk|unlocalize }}" aria-label="{{ obj }}"></material-checkbox></td>{% endif %}
-                {% for column, value in row %}<td class="{{ column.column_type }}">{{ value }}</td>{% endfor %}
+                {% for column, value in row %}
+                  {% if list_formset and column.attr_name in view.editable and value.field %}
+                    <td class="{{ column.column_type }}" data-no-row-link>
+                      {% if value.name == view.editable.0 and value.form.non_field_errors %}<div class="mf-errors" role="alert" tabindex="-1">{{ value.form.non_field_errors }}</div>{% endif %}
+                      {{ value }}
+                      {% if value.errors %}<div class="mf-support mf-error" role="alert">{{ value.errors }}</div>{% endif %}
+                    </td>
+                  {% else %}<td class="{{ column.column_type }}">{{ value }}</td>{% endif %}
+                {% endfor %}
               </tr>
             {% empty %}
               <tr><td class="empty" colspan="100">{% trans 'Nothing found' %}</td></tr>
@@ -47,9 +63,16 @@
         </table>
         {% block list-pagination %}{% include 'material/includes/list_pagination.html' %}{% endblock list-pagination %}
       </material-data-table>
+      {% if list_formset %}</form>{% endif %}
     {% endwith %}{% endblock list-content %}
   {% endblock list-cell %}
   <div class="mf-float">
+    {% if list_formset %}
+      <material-toolbar variant="floating" color="vibrant" data-list-save aria-label="{% trans 'Change' %}"{% if not list_formset.is_bound %} hidden{% endif %}>
+        <material-button variant="text" href="{{ request.get_full_path }}">{% trans 'Cancel' %}</material-button>
+        <material-button form="list-edit" icon="save">{% trans 'Save' %}</material-button>
+      </material-toolbar>
+    {% endif %}
     {% block list-bulk-actions %}{% include 'material/includes/list_bulk_actions.html' %}{% endblock %}
     {% block list-fab %}{% for action in view.get_page_actions %}{% if action.fab %}<material-fab size="small"{% if branding.tertiary_color %} variant="tertiary-container"{% endif %} icon="{{ action.icon.icon_name }}" href="{{ action.url }}" label="{{ action.name }}"></material-fab>{% endif %}{% endfor %}{% endblock %}
   </div>

@@ -335,6 +335,9 @@ msgstr "変更"
 msgid "New"
 msgstr "新規"
 
+msgid "Changes saved."
+msgstr "変更を保存しました。"
+
 msgid "Save"
 msgstr "保存"
 
