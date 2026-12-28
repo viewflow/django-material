@@ -492,6 +492,17 @@
     });
   });
 
+  // A CSV range is either empty or complete. RangeFilter allows open ends.
+  const requirePair = ({target}) => {
+    const pair = target.closest?.('[data-csv] > .mf-filter-pair');
+    if (!pair) return;
+    const inputs = [...pair.querySelectorAll('[name]')];
+    const required = pair.parentElement.hasAttribute('data-required') || inputs.some(input => input.value !== '');
+    inputs.forEach(input => { input.required = required; });
+  };
+  addEventListener('input', requirePair);
+  addEventListener('change', requirePair);
+
   addEventListener('click', (event) => {
     const button = event.target.closest('[data-filter-values] > material-button, .mf-filter-value > material-icon-button');
     if (!button) return;

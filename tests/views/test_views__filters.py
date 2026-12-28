@@ -130,6 +130,28 @@ class FilterWidgetTests(TestCase):
             numbers.find("./div/material-textfield[@inputmode='decimal']")
         )
 
+    def test_csv_range_uses_two_typed_controls_with_one_parameter(self):
+        Search = filterset_factory(
+            User, fields={"id": ["range"], "date_joined": ["range"]}
+        )
+        search = Search(
+            QueryDict("id__range=0,12&date_joined__range=bad,2026-01-01T12:00")
+        )
+        numbers, dates = FormLayout().render_form(search.form)
+        self.assertEqual(numbers.get("data-csv"), "id__range")
+        start, end = numbers.findall(".//material-textfield[@name='id__range']")
+        self.assertEqual((start.get("value"), end.get("value")), ("0", "12"))
+        self.assertEqual((start.get("label"), end.get("label")), ("From", "To"))
+        self.assertNotEqual(start.get("id"), end.get("id"))
+        self.assertEqual(dates.find(".//material-textfield").get("value"), "bad")
+        self.assertEqual(
+            dates.find(".//material-datetime-field").get("value"), "2026-01-01T12:00"
+        )
+        self.assertIsNotNone(dates.find("p[@role='alert']"))
+        bad = self.render(filters.BaseRangeFilter(), {"q-term": "a,b,c"})
+        self.assertEqual(bad.get("value"), "a,b,c")
+        self.assertIn("error", bad.attrib)
+
     def test_boolean_in_values_are_split_before_boolean_conversion(self):
         request = RequestFactory().get("/", {"is_staff__in": "true,false"})
         view = ListModelView(model=User, filter_fields={"is_staff": ["in"]})

@@ -1212,6 +1212,45 @@ class AgendaSelectionTests(BrowserTestCase):
             expect(self.page.locator("tbody tr")).to_have_count(1)
             expect(self.page.locator("tbody")).to_contain_text("Doors open")
 
+    def test_csv_range_requires_both_endpoints_and_can_be_cleared(self):
+        class StartRange(filters.BaseRangeFilter, filters.DateTimeFilter):
+            pass
+
+        with patch.dict(
+            AgendaFilterSet.base_filters,
+            when=StartRange(field_name="starts_at", label="Period"),
+        ):
+            self.page.goto(self.live_server_url + "/forms/agenda/?upcoming=on")
+            sheet = self.page.locator("#filter")
+            group = sheet.get_by_role("group", name="Period")
+            start = group.get_by_role("textbox", name="From")
+            end = group.get_by_role("textbox", name="To")
+            apply = sheet.get_by_role("button", name="Filter", exact=True)
+            end.fill(self.start.strftime("%Y-%m-%d 10:30"))
+            end.press("Tab")
+            expect(group.locator("[name=when]").first).to_have_js_property(
+                "required", True
+            )
+            self.assertFalse(
+                sheet.locator("form").evaluate("form => form.checkValidity()")
+            )
+            start.fill(self.start.strftime("%Y-%m-%d 09:30"))
+            start.press("Tab")
+            apply.click()
+            rows = self.page.locator("tbody tr")
+            expect(rows).to_have_count(1)
+            expect(rows.first).to_contain_text("Sound check")
+            self.assertEqual(
+                parse_qs(urlsplit(self.page.url).query)["when"],
+                [self.start.strftime("%Y-%m-%dT09:30,%Y-%m-%dT10:30")],
+            )
+            for field in (start, end):
+                field.fill("")
+                field.press("Tab")
+            apply.click()
+            expect(rows).to_have_count(2)
+            self.assertNotIn("when", parse_qs(urlsplit(self.page.url).query))
+
     def test_filter_meetings_by_start_time(self):
         self.page.goto(self.live_server_url + "/forms/agenda/")
         self.page.locator("[data-toggle=filter]").click()

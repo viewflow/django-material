@@ -1021,6 +1021,8 @@ class FilterValuesRenderer(WidgetRenderer):
         if field.help_text == gettext("Multiple values may be separated by commas."):
             self.bound_field = copy(field)
             self.bound_field.help_text = ""
+        if isinstance(self.field, BaseRangeField):
+            return self.render_range(attrs, value)
         if isinstance(self.field, (forms.ChoiceField, forms.NullBooleanField)):
             choices = (
                 forms.NullBooleanSelect().choices[1:]
@@ -1062,6 +1064,44 @@ class FilterValuesRenderer(WidgetRenderer):
                     },
                 )
                 button.text = gettext("Add")
+
+    def render_range(self, attrs, value):
+        name = self.bound_field.html_name
+        values = value if isinstance(value, (list, tuple)) else [value]
+        if len(values) > 2:
+            # Keep all the submitted text available to correct a malformed range.
+            self.widget.render(
+                name, values, attrs, renderer=InputRenderer(self.root, self.bound_field)
+            )
+            return
+        # BaseRangeField always installs CSVWidget, even for dates and numbers.
+        widget = (
+            forms.Select(choices=self.field.choices)
+            if isinstance(self.field, forms.ChoiceField)
+            else forms.TextInput
+        )
+        for field_type in (
+            forms.DateTimeField,
+            forms.DateField,
+            forms.TimeField,
+            forms.IntegerField,
+        ):
+            if isinstance(self.field, field_type):
+                widget = field_type.widget
+                break
+        pair = forms.MultiWidget([widget, widget], attrs=self.widget.attrs)
+        context = pair.get_context(name, values, attrs)
+        for part in context["widget"]["subwidgets"]:
+            part["name"] = name
+            if any(v not in EMPTY_VALUES for v in values):
+                part["attrs"]["required"] = True
+        renderer = FilterRangeRenderer(self.root, self.bound_field)
+        renderer.widget = pair
+        group = renderer.render(None, context)
+        group.set("data-csv", name)
+        if self.field.required:
+            group.set("data-required", "")
+        return group
 
     def append_value(self, root, attrs, value, index):
         row = ElementTree.SubElement(root, "div", {"class": "mf-filter-value"})
@@ -1279,9 +1319,9 @@ class FormLayout:
             elif (
                 isinstance(widget, filter_widgets.BaseCSVWidget)
                 and not _is_hidden(bound_field)
-                and not isinstance(bound_field.field, BaseRangeField)
                 and (
-                    not isinstance(bound_field.field, forms.ChoiceField)
+                    isinstance(bound_field.field, BaseRangeField)
+                    or not isinstance(bound_field.field, forms.ChoiceField)
                     or isinstance(
                         bound_field.field,
                         (forms.ModelChoiceField, forms.MultipleChoiceField),
