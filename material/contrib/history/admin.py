@@ -6,7 +6,7 @@ from django.db import router
 from django.db.models import Max
 from django.utils.translation import override
 
-from .base import HistoryEntry, HistoryViewsetMixin
+from .base import HistoryEntry, HistoryViewsetMixin, recent_objects
 
 
 def _labels(model, names):
@@ -96,6 +96,24 @@ class AdminHistoryMixin(HistoryViewsetMixin):
                 change_message=message,
             )
             for obj in objects
+        )
+
+    def get_recent_history(self, request):
+        from django.contrib.admin.models import ADDITION, CHANGE, DELETION, LogEntry
+        from django.contrib.contenttypes.models import ContentType
+
+        db = router.db_for_read(self.model)
+        content_type = ContentType.objects.db_manager(db).get_for_model(
+            self.model, for_concrete_model=False
+        )
+        entries = LogEntry.objects.using(db).filter(
+            content_type=content_type, object_id__isnull=False
+        )
+        return recent_objects(
+            entries.filter(user=request.user, action_flag__in=(ADDITION, CHANGE)),
+            "object_id",
+            "action_time",
+            entries.filter(action_flag=DELETION),
         )
 
     def get_history_queryset(self, request, obj):

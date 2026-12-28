@@ -1,0 +1,44 @@
+{% extends 'material/base_page.html' %}
+{% load i18n %}
+
+{% block title %}{{ view.title }} - {{ branding.title }}{% endblock %}
+{% block page-title %}{{ view.title }}{% endblock %}
+
+{% partialdef group %}
+  <section class="mf-pane mf-object-card">
+    <header><h2 class="md-typescale-title-large">
+      {% if url %}<a href="{{ url }}"{% if app.boost_disabled %} hx-boost="false"{% endif %}>{{ app.title }}</a>{% else %}{{ branding.title }}{% endif %}
+    </h2></header>
+    <material-list segmented>
+      {% for item, href in links %}
+        <material-list-item leading-icon="{{ item.icon.icon_name }}" label="{{ item.title }}" href="{{ href }}"{% if item.boost_disabled or app.boost_disabled %} hx-boost="false"{% endif %}></material-list-item>
+      {% endfor %}
+    </material-list>
+  </section>
+{% endpartialdef %}
+
+{% block content %}
+  <div class="mf-object">
+    {% for app, url, links in sections %}{% partial group %}{% endfor %}
+    {% if recent or direct %}
+      <aside class="mf-object mf-object-card">
+        {% if recent %}
+          <section class="mf-pane mf-object-card">
+            <header><h2 class="md-typescale-title-large">{% trans 'Recent actions' %}</h2></header>
+            <material-list segmented>
+              {% for item, obj, url, time in recent %}
+                <material-list-item leading-icon="{{ item.icon.icon_name }}" label="{{ obj }}" href="{{ url }}" supporting-text="{{ item.title }} · {{ time|date:'SHORT_DATETIME_FORMAT' }}"></material-list-item>
+              {% endfor %}
+            </material-list>
+          </section>
+        {% endif %}
+        {% if direct %}{% with links=direct %}{% partial group %}{% endwith %}{% endif %}
+      </aside>
+    {% elif not sections %}
+      <div class="mf-pane">
+        <p role="status">{% trans 'Nothing found' %}</p>
+        {% if view.get_search_term %}<material-button variant="text" icon="close" href="{{ request.path }}">{% trans 'Clear' %}</material-button>{% endif %}
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

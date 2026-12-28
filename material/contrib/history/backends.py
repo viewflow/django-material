@@ -7,7 +7,7 @@ from itertools import pairwise
 from django.db.models import Max
 from django.utils.translation import gettext as _
 
-from .base import HistoryEntry, HistoryViewsetMixin
+from .base import HistoryEntry, HistoryViewsetMixin, recent_objects
 
 
 def _with_previous(page):
@@ -22,6 +22,19 @@ def _with_previous(page):
 
 class SimpleHistoryMixin(HistoryViewsetMixin):
     """Use django-simple-history's HistoricalRecords and HistoryRequestMiddleware."""
+
+    def get_recent_history(self, request):
+        from simple_history.utils import get_history_manager_for_model
+
+        history = get_history_manager_for_model(self.model)
+        return recent_objects(
+            history.filter(
+                history_user_id=request.user.pk, history_type__in=("+", "~")
+            ),
+            self.model._meta.pk.attname,
+            "history_date",
+            history.filter(history_type="-"),
+        )
 
     def get_history_queryset(self, request, obj):
         from simple_history.utils import get_history_manager_for_model
@@ -55,6 +68,16 @@ class ReversionHistoryMixin(HistoryViewsetMixin):
     create_revision() blocks. A version is a snapshot, not a deletion event.
     """
 
+    def get_recent_history(self, request):
+        from reversion.models import Version
+
+        versions = Version.objects.get_for_model(self.model)
+        return recent_objects(
+            versions.filter(revision__user=request.user),
+            "object_id",
+            "revision__date_created",
+        )
+
     def get_history_queryset(self, request, obj):
         from reversion.models import Version
 
@@ -85,6 +108,21 @@ class ReversionHistoryMixin(HistoryViewsetMixin):
 
 class AuditlogHistoryMixin(HistoryViewsetMixin):
     """Use django-auditlog's registry and AuditlogMiddleware."""
+
+    def get_recent_history(self, request):
+        from auditlog import get_logentry_model
+
+        model = get_logentry_model()
+        entries = model.objects.get_for_model(self.model)
+        return recent_objects(
+            entries.filter(
+                actor=request.user,
+                action__in=(model.Action.CREATE, model.Action.UPDATE),
+            ),
+            "object_pk",
+            "timestamp",
+            entries.filter(action=model.Action.DELETE),
+        )
 
     def get_history_queryset(self, request, obj):
         from auditlog import get_logentry_model

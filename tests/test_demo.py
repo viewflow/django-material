@@ -65,6 +65,7 @@ class Test(TestCase):
         )
         titles = set()
         for url in (
+            "/",
             "/atlas/city/",
             "/atlas/city/add/",
             f"/atlas/city/{city}/detail/",
@@ -267,7 +268,8 @@ class Test(TestCase):
             )
             items = page.findall(".//material-navigation-item")
             self.assertEqual(
-                [item.get("label") for item in items[:2]], ["Widgets", "Agendas"]
+                [item.get("label") for item in items[:3]],
+                ["Home", "Widgets", "Agendas"],
             )
             return {item.get("label") for item in items if "active" in item.attrib}
 

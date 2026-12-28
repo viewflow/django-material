@@ -5,8 +5,10 @@ from copy import copy
 
 from django.http import QueryDict
 
-from material.urls import Site
+from material.urls import Site, menu_path
 from material.urls.sites import BRAND_AREAS
+
+from .views import SiteIndex
 
 COLOR = re.compile("#[0-9a-f]{6}")
 
@@ -14,6 +16,9 @@ COLOR = re.compile("#[0-9a-f]{6}")
 class DemoSite(Site):
     """The options are the first look, `panel.js` keeps the visitor's in a cookie."""
 
+    index_path = menu_path(
+        "", SiteIndex.as_view(), name="index", title="Home", icon="home"
+    )
     logo_type = "icon"
     own_color = None
 

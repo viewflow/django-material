@@ -4,12 +4,29 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from django.core.paginator import Paginator
+from django.db.models import Exists, Max, OuterRef
 from django.urls import path
 from django.utils.translation import gettext_lazy as _
 
 from material.urls import ViewsetMeta
 from material.utils import Icon
 from material.views import Action, DetailModelView
+
+
+def recent_objects(changes, key, time, deletions=None):
+    """One (object key, time) per record, ignoring edits before a deletion
+    by any user. The caller still has to check access to the current object.
+    """
+    if deletions is not None:
+        deleted = deletions.filter(
+            **{key: OuterRef(key), f"{time}__gte": OuterRef(time)}
+        )
+        changes = changes.filter(~Exists(deleted))
+    return (
+        changes.values_list(key)
+        .annotate(last_change=Max(time))
+        .order_by("-last_change", key)
+    )
 
 
 @dataclass
@@ -56,6 +73,10 @@ class HistoryViewsetMixin(metaclass=ViewsetMeta):
     """
 
     history_view_class = HistoryView
+
+    def get_recent_history(self, request):
+        """Return (pk, time) pairs for this user's latest edits, newest first."""
+        return ()
 
     def log_action(
         self, request, objects, *, action="change", fields=(), form=None, using=None

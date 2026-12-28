@@ -76,6 +76,7 @@ def menu_path(
 ):
     """
     Django's `path` for a page to list in the menu of its application.
+    On a Site, declare `index_path` with it to put a home link above the menus.
     A menu_count callable receives the request when the item is visible.
 
     .. code-block:: python

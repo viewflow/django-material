@@ -80,6 +80,30 @@ class BrowserTestCase(StaticLiveServerTestCase):
 
 
 class ToolbarTests(BrowserTestCase):
+    def test_home_search_opens_a_model_and_clears_an_empty_result(self):
+        self.page.goto(self.live_server_url + "/")
+        main = self.page.locator("main")
+        rail = self.page.locator("material-navigation-rail")
+        home = rail.get_by_role("link", name="Home", exact=True)
+        expect(rail.locator("material-navigation-item").first).to_have_attribute(
+            "label", "Home"
+        )
+        expect(home).to_have_attribute("aria-current", "page")
+        search = self.page.get_by_role("searchbox", name="Search")
+        search.fill("CITY")
+        search.press("Enter")
+        expect(main.locator("material-list-item")).to_have_count(1)
+        main.get_by_role("link", name="Cities").click()
+        expect(self.page).to_have_url(self.live_server_url + "/atlas/city/")
+        expect(home).not_to_have_attribute("aria-current", "page")
+        home.click()
+        expect(self.page).to_have_url(self.live_server_url + "/")
+        search.fill("Not a model")
+        search.press("Enter")
+        expect(main.get_by_role("status")).to_have_text("Nothing found")
+        main.get_by_role("link", name="Clear").click()
+        expect(main.get_by_role("link", name="Widgets")).to_be_visible()
+
     def test_logo_stays_in_place_with_and_without_search(self):
         self.page.context.add_cookies(
             [{"url": self.live_server_url, "name": "mf_rail", "value": "collapsed"}]
@@ -1319,6 +1343,11 @@ class AgendaFormTests(BrowserTestCase):
         expect(entries.first).to_contain_text("Changed starts at")
         expect(entries.first).to_have_attribute("overline", re.compile("admin"))
         main.get_by_role("link", name="Spring review").click()
+        expect(main.get_by_role("textbox", name="Meeting")).to_have_value(
+            "Spring review"
+        )
+        self.page.get_by_role("link", name="Atlas", exact=True).click()
+        main.get_by_role("link", name=re.compile("Spring review")).click()
         expect(main.get_by_role("textbox", name="Meeting")).to_have_value(
             "Spring review"
         )

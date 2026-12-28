@@ -4,6 +4,7 @@ from django.db.models import Case, When
 from django.utils.translation import gettext_lazy as _
 from import_export.resources import ModelResource
 
+from material.contrib.history import AdminHistoryMixin
 from material.contrib.import_export import ExportViewsetMixin, ImportViewsetMixin
 from material.forms import (
     AjaxModelSelect,
@@ -30,7 +31,13 @@ from material.views.search import get_search_results
 from . import models, filters, forms
 
 
-class CityViewset(ExportViewsetMixin, DetailViewMixin, DeleteViewMixin, ModelViewset):
+class CityViewset(
+    AdminHistoryMixin,
+    ExportViewsetMixin,
+    DetailViewMixin,
+    DeleteViewMixin,
+    ModelViewset,
+):
     """
     A viewset for displaying, editing, deleting, and exporting city instances.
 
