@@ -31,7 +31,6 @@
       {% if list_formset %}
         <form id="list-edit" method="post" action="{{ request.get_full_path }}"{% if list_formset.is_multipart %} enctype="multipart/form-data"{% endif %}>
           {% csrf_token %}{{ list_formset.management_form }}
-          {% for form in list_formset %}{% for field in form.hidden_fields %}{{ field }}{% endfor %}{% endfor %}
           {% if list_formset.non_form_errors %}<div class="mf-errors" role="alert" tabindex="-1">{{ list_formset.non_form_errors }}</div>{% endif %}
       {% endif %}
       <material-data-table class="mf-list" data-order="{{ view.ordering_kwarg }}" data-page="{{ view.page_kwarg }}"{% if paginator.count is not None %} data-total="{{ paginator.count|unlocalize }}"{% endif %}>
@@ -49,7 +48,10 @@
                 {% for column, value in row %}
                   {% if list_formset and column.attr_name in view.editable and value.field %}
                     <td class="{{ column.column_type }}" data-no-row-link>
-                      {% if value.name == view.editable.0 and value.form.non_field_errors %}<div class="mf-errors" role="alert" tabindex="-1">{{ value.form.non_field_errors }}</div>{% endif %}
+                      {% if value.name == view.editable.0 %}
+                        {% if value.form.non_field_errors %}<div class="mf-errors" role="alert" tabindex="-1">{{ value.form.non_field_errors }}</div>{% endif %}
+                        {% for field in value.form.hidden_fields %}{% if field.name not in view.editable %}{% render field %}{% endif %}{% endfor %}
+                      {% endif %}
                       {{ value }}
                       {% if value.errors %}<div class="mf-support mf-error" role="alert">{{ value.errors }}</div>{% endif %}
                     </td>

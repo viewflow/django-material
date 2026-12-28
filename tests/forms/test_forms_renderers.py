@@ -394,6 +394,25 @@ class MultiWidgetTests(SimpleTestCase):
         self.assertEqual(control.get("help-text"), "Enter the code")
         self.assertEqual(control.find("a").get("href"), "/terms/")
 
+    def test_all_parts_hidden_at_runtime_report_the_error_above_the_form(self):
+        form = forms.Form(data={"key_0": "bad", "key_1": ""})
+        widget = self.Parts([forms.HiddenInput, forms.TextInput])
+        widget.widgets[1].attrs["type"] = "hidden"
+        form.fields["key"] = forms.MultiValueField(
+            fields=[forms.CharField(), forms.CharField()],
+            widget=widget,
+            error_messages={"required": "Verification failed."},
+        )
+        root = Layout(FieldSet("Check", "key", collapsed=True)).render_form(form)
+        self.assertEqual(
+            [p.text for p in root.findall("./div[@role='alert']/p")],
+            ["Verification failed."],
+        )
+        self.assertIsNone(root.find(".//details"))
+        self.assertEqual(
+            [el.get("name") for el in root.iter("input")], ["key_0", "key_1"]
+        )
+
     def test_five_unnamed_parts_do_not_require_an_even_grid(self):
         form = forms.Form()
         form.fields["key"] = forms.CharField(widget=self.Parts([forms.TextInput] * 5))

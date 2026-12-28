@@ -96,8 +96,12 @@ def _attributes(attrs):
 
 
 def _is_hidden_widget(widget):
-    # Django reads type from attrs only when constructing the input.
-    return widget.is_hidden or (
+    if widget.is_hidden:
+        return True
+    if isinstance(widget, forms.MultiWidget):
+        # Parts can be hidden after construction, just like standalone inputs.
+        return all(_is_hidden_widget(part) for part in widget.widgets)
+    return (
         isinstance(widget, forms.widgets.Input) and widget.attrs.get("type") == "hidden"
     )
 

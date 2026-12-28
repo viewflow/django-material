@@ -1,5 +1,7 @@
 from unittest.mock import patch
 
+import html5lib
+from django import forms
 from django.contrib.admin.models import LogEntry
 from django.contrib.auth.models import User
 from django.contrib.messages import get_messages
@@ -10,7 +12,7 @@ from django.urls import path
 
 from material.contrib.history import AdminHistoryMixin
 from material.urls import ModelViewset
-from material.views import NoCountPaginator
+from material.views import ListModelView, NoCountPaginator
 
 
 class Stock(models.Model):
@@ -46,8 +48,26 @@ class Inventory(AdminHistoryMixin, ModelViewset):
         return user.is_staff and (obj is None or not obj.locked)
 
 
+class StockForm(forms.ModelForm):
+    version = forms.CharField(widget=forms.HiddenInput, initial="current")
+
+    def clean_version(self):
+        if self.cleaned_data["version"] != "current":
+            raise ValidationError("Stock has changed. Reload this page.")
+        return self.cleaned_data["version"]
+
+
+class VersionedList(ListModelView):
+    def get_formset_class(self):
+        return super().get_formset_class(form=StockForm)
+
+
 urlpatterns = [
     path("stock/", Inventory(app_name="stock").urls),
+    path(
+        "versioned/",
+        Inventory(app_name="versioned", list_view_class=VersionedList).urls,
+    ),
     path(
         "quick/",
         Inventory(
@@ -120,6 +140,25 @@ class ListEditTests(TestCase):
                 self.assertContains(page, 'name="form-0-quantity" value="13"')
                 self.assertEqual(Stock.objects.get(pk="A/1").quantity, 5)
                 self.assertFalse(LogEntry.objects.exists())
+
+    def test_hidden_field_error_is_shown_once_in_its_own_row(self):
+        data = self.data(
+            **{
+                "form-0-version": "current",
+                "form-1-version": "old",
+                "form-1-quantity": "12",
+            }
+        )
+        page = self.client.post("/versioned/", data)
+        message = "Stock has changed. Reload this page."
+        self.assertContains(page, message, count=1)
+        self.assertContains(page, 'name="form-1-version"', count=1)
+        root = html5lib.parse(page.content, namespaceHTMLElements=False)
+        cell = root.find(".//td/input[@name='form-1-quantity']/..")
+        alert = cell.find(".//*[@role='alert']")
+        self.assertEqual(alert.get("tabindex"), "-1")
+        self.assertIn(message, "".join(alert.itertext()))
+        self.assertFalse(Stock.objects.exclude(quantity=5).exists())
 
     def test_invalid_form_keeps_original_checkbox_and_number_values(self):
         data = self.data(**{"form-1-quantity": "-2"})
