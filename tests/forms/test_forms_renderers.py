@@ -1,6 +1,8 @@
 import re
 from datetime import date
 from decimal import Decimal
+from importlib.util import find_spec
+from unittest import skipUnless
 
 import html5lib
 from django import forms
@@ -270,6 +272,136 @@ class TransferTests(TestCase):
         self.assertEqual(control.get("chosen-label"), "My teams")
         self.assertEqual(
             control.find("material-option[@selected]").get("value"), "desk"
+        )
+
+
+class MultiWidgetTests(SimpleTestCase):
+    class Parts(forms.MultiWidget):
+        def decompress(self, value):
+            return value or [None] * len(self.widgets)
+
+    def test_nested_widgets_keep_django_names_and_only_one_error(self):
+        widget = self.Parts(
+            {"start": forms.SplitDateTimeWidget, "end": forms.SplitDateTimeWidget},
+            attrs={"aria-label": "Opening hours"},
+        )
+        form = forms.Form(
+            prefix="shop",
+            data={
+                "shop-hours_start_0": "2026-12-15",
+                "shop-hours_start_1": "08:00",
+                "shop-hours_end_0": "2026-12-15",
+                "shop-hours_end_1": "07:30",
+            },
+        )
+        form.fields["hours"] = forms.CharField(widget=widget, help_text="Local time")
+        form.add_error("hours", "End must follow start.")
+        (group,) = FormLayout().render_form(form)
+        self.assertEqual(group.get("aria-label"), "Opening hours")
+        self.assertEqual(
+            [g.get("aria-label") for g in group.findall("./div/div[@role='group']")],
+            ["Start", "End"],
+        )
+        parts = group.findall(".//*[@name]")
+        self.assertEqual([p.get("name") for p in parts], list(form.data))
+        self.assertEqual([p.get("value") for p in parts], list(form.data.values()))
+        self.assertEqual(len({p.get("id") for p in parts}), 4)
+        self.assertEqual(
+            [p.tag for p in parts], ["material-date-field", "material-time-field"] * 2
+        )
+        self.assertEqual(
+            [p.get("error-text") for p in parts if p.get("error-text")],
+            ["End must follow start."],
+        )
+        self.assertEqual(len(group.findall(".//*[@help-text]")), 1)
+
+    def test_first_visible_part_gets_the_message_and_link(self):
+        widget = self.Parts(
+            {"id": forms.HiddenInput, "": forms.TextInput},
+            attrs={"help-link": "/terms/", "help-link-label": "Terms"},
+        )
+        form = forms.Form(data={"code_id": "36", "code": ""})
+        form.fields["code"] = forms.MultiValueField(
+            fields=[forms.IntegerField(), forms.CharField()],
+            widget=widget,
+            help_text="Enter the code",
+        )
+        (group,) = FormLayout().render_form(form)
+        hidden = group.find(".//input[@name='code_id']")
+        self.assertEqual(hidden.get("value"), "36")
+        self.assertNotIn("required", hidden.attrib)
+        control = group.find(".//material-textfield[@name='code']")
+        self.assertEqual(control.get("label"), "Code")
+        self.assertEqual(control.get("error-text"), "This field is required.")
+        self.assertEqual(control.get("help-text"), "Enter the code")
+        self.assertEqual(control.find("a").get("href"), "/terms/")
+
+    def test_five_unnamed_parts_do_not_require_an_even_grid(self):
+        form = forms.Form()
+        form.fields["key"] = forms.CharField(widget=self.Parts([forms.TextInput] * 5))
+        (group,) = FormLayout().render_form(form)
+        self.assertEqual(
+            [part.get("label") for part in group.findall(".//material-textfield")],
+            [f"Key {i}" for i in range(1, 6)],
+        )
+
+    def test_split_hidden_datetime_keeps_both_hidden_inputs(self):
+        class Trip(forms.Form):
+            start = forms.SplitDateTimeField(widget=forms.SplitHiddenDateTimeWidget)
+
+        data = {"start_0": "2026-12-01", "start_1": "10:45:00"}
+        form = Trip(data)
+        self.assertTrue(form.is_valid(), form.errors)
+        root = FormLayout().render_form(form)
+        self.assertEqual(
+            {
+                el.get("name"): el.get("value")
+                for el in root.findall(".//input[@type='hidden']")
+            },
+            data,
+        )
+
+    @skipUnless(find_spec("djmoney"), "Run with uv run --with django-money")
+    def test_money_field_round_trip(self):
+        from djmoney.forms import MoneyField
+        from djmoney.money import Money
+
+        class Invoice(forms.Form):
+            total = MoneyField(
+                max_digits=10,
+                decimal_places=2,
+                default_currency="USD",
+                currency_choices=[("USD", "Dollar"), ("EUR", "Euro")],
+            )
+
+        price = Money("12.30", "EUR")
+        (group,) = FormLayout().render_form(
+            Invoice(prefix="order", initial={"total": price})
+        )
+        amount = group.find(".//material-number-field")
+        currency = group.find(".//material-select")
+        self.assertEqual(
+            (amount.get("label"), currency.get("label")), ("Total", "Currency")
+        )
+        data = {
+            amount.get("name"): amount.get("value"),
+            currency.get("name"): currency.find("material-option[@selected]").get(
+                "value"
+            ),
+        }
+        form = Invoice(data, prefix="order")
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.cleaned_data["total"], price)
+
+        data["order-total_0"] = "12.345"
+        invalid = Invoice(data, prefix="order")
+        self.assertFalse(invalid.is_valid())
+        (group,) = FormLayout().render_form(invalid)
+        amount = group.find(".//material-textfield")
+        self.assertEqual(amount.get("value"), "12.345")
+        self.assertEqual(amount.get("error-text"), invalid.errors["total"][0])
+        self.assertEqual(
+            group.find(".//material-option[@selected]").get("value"), "EUR"
         )
 
 

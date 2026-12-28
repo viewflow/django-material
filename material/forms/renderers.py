@@ -93,12 +93,15 @@ def _attributes(attrs):
     }
 
 
-def _is_hidden(bound_field):
+def _is_hidden_widget(widget):
     # Django reads type from attrs only when constructing the input.
-    widget = bound_field.field.widget
-    return bound_field.is_hidden or (
+    return widget.is_hidden or (
         isinstance(widget, forms.widgets.Input) and widget.attrs.get("type") == "hidden"
     )
+
+
+def _is_hidden(bound_field):
+    return _is_hidden_widget(bound_field.field.widget)
 
 
 def _plain_text(value, is_html=False):
@@ -128,6 +131,7 @@ class WidgetRenderer:
     """
 
     tag = "material-textfield"
+    show_messages = True
 
     def __init__(
         self,
@@ -170,8 +174,9 @@ class WidgetRenderer:
             attrs["label"] = _plain_text(self.label)
         if self.bound_field.errors:
             attrs["error"] = "error"
-            attrs["error-text"] = " ".join(self.bound_field.errors)
-        if self.bound_field.help_text:
+            if self.show_messages:
+                attrs["error-text"] = " ".join(self.bound_field.errors)
+        if self.show_messages and self.bound_field.help_text:
             attrs["help-text"] = _plain_text(self.bound_field.help_text, is_html=True)
 
         return ElementTree.SubElement(self.root, tag, attrs)
@@ -191,6 +196,13 @@ class WidgetRenderer:
 
     @staticmethod
     def get_renderer(widget: forms.Widget) -> "Type[WidgetRenderer]":
+        if (
+            isinstance(widget, forms.widgets.Input)
+            and not isinstance(widget, forms.HiddenInput)
+            and _is_hidden_widget(widget)
+        ):
+            # SplitHiddenDateTimeWidget uses ordinary date and time inputs.
+            return HiddenInputRenderer
         return WidgetRenderer._get_renderer_for_class(type(widget))
 
     @staticmethod
@@ -334,8 +346,12 @@ class NumberInputRenderer(WidgetRenderer):
             self.tag = "material-slider"
             if self.field.localize:
                 widget["value"] = sanitize_separators(widget["value"])
-        # The number field rounds to its step. A float has none.
-        elif widget["attrs"].get("step") != "any" and self._can_step():
+        # The stepper rounds its display. Keep rejected amounts exactly as entered.
+        elif (
+            widget["attrs"].get("step") != "any"
+            and self._can_step()
+            and not (widget["value"] and self.bound_field.errors)
+        ):
             self.tag = "material-number-field"
         return super().create_root(context)
 
@@ -978,37 +994,60 @@ class TabularFormSetWidgetRenderer(FormSetWidgetRenderer):
 
 
 class MultiValueRender(WidgetRenderer):
-    """
-    Renderer for multi widgets: every part is a field in the same row.
-
-    A part is called by the label of its own field, by `labels`, or as the whole.
-    """
+    """Render each part of a MultiWidget with its own widget renderer."""
 
     spans = None
     labels = None
 
+    def part_labels(self, fields, fallback):
+        """Prefer field labels, then configured labels and named widget suffixes."""
+        labels = list(self.labels or [None] * len(self.widget.widgets))
+        unnamed = []
+        for index, suffix in enumerate(self.widget.widgets_names):
+            if fields and fields[index].label:
+                labels[index] = fields[index].label
+            elif not labels[index] and suffix and not suffix[1:].isdigit():
+                labels[index] = pretty_name(suffix[1:])
+            if not labels[index] and not _is_hidden_widget(self.widget.widgets[index]):
+                unnamed.append(index)
+        for number, index in enumerate(unnamed, 1):
+            labels[index] = fallback if len(unnamed) == 1 else f"{fallback} {number}"
+        return labels
+
     def render(self, template_name, context, request=None):
         attrs = {"class": "mf-parts", "role": "group"}
-        if self.label:
-            attrs["aria-label"] = _plain_text(self.label)
+        label = context["widget"]["attrs"].get("aria-label") or self.label
+        if label:
+            attrs["aria-label"] = _plain_text(label)
         root = ElementTree.SubElement(self.root, "div", attrs)
         parts = self.widget.widgets
-        fields = getattr(self.field, "fields", None) or [self.field] * len(parts)
-        sizes = _children_sizes(self.spans or [AUTO] * len(parts))
-        labels = self.labels or [None] * len(parts)
-
-        for index, subcontext in enumerate(context["widget"]["subwidgets"]):
-            attrs = {"class": f"mf-desktop-{sizes[index]}"}
+        fields = getattr(self.field, "fields", None)
+        labels = self.part_labels(
+            fields, self.label or label or pretty_name(self.bound_field.name)
+        )
+        # Equal flex weights work for any number of parts, including five.
+        sizes = _children_sizes(self.spans) if self.spans else [1] * len(parts)
+        show_messages = self.show_messages
+        for index, part in enumerate(context["widget"]["subwidgets"]):
+            widget = parts[index]
+            hidden = _is_hidden_widget(widget)
+            attrs = (
+                {"hidden": "hidden"}
+                if hidden
+                else {"class": f"mf-desktop-{sizes[index]}"}
+            )
             cell = ElementTree.SubElement(root, "div", attrs)
-            renderer = WidgetRenderer.get_renderer(parts[index])(cell, self.bound_field)
-            renderer.field, renderer.widget = fields[index], parts[index]
-            renderer.label = fields[index].label or labels[index] or self.label
-            element = renderer.create_root({"widget": subcontext})
-            if index == 0:
-                self.append_help_link(element)
-            else:  # one help text is enough
-                element.attrib.pop("help-text", None)
-                element.attrib.pop("error-text", None)
+            renderer = self.get_renderer(widget)(cell, self.bound_field)
+            renderer.field = fields[index] if fields else self.field
+            renderer.widget, renderer.label = widget, labels[index]
+            renderer.show_messages = show_messages and not hidden
+            if not hidden:
+                show_messages = False
+            # Django copies the parent's attrs to all descendants. The shared
+            # aria-label names the group, not each of its controls.
+            if "aria-label" not in widget.attrs:
+                part["attrs"].pop("aria-label", None)
+            renderer.render(part["template_name"], {"widget": part}, request)
         return root
 
 
@@ -1297,6 +1336,8 @@ def _group(renderer, context):
     group_id = context["widget"]["attrs"].get("id")
     if group_id:
         group.set("id", group_id)
+    if not renderer.show_messages:
+        return
     descriptions = []
 
     def describe(paragraph, suffix):
@@ -1379,14 +1420,7 @@ class FormLayout:
         widget = bound_field.field.widget
         value = bound_field.value()
         if renderer_class is None:
-            if (
-                _is_hidden(bound_field)
-                and isinstance(widget, forms.widgets.Input)
-                and not isinstance(widget, forms.HiddenInput)
-            ):
-                # An ordinary input with type="hidden" still formats its own value.
-                renderer_class = HiddenInputRenderer
-            elif isinstance(widget, filter_widgets.BaseCSVWidget) and not _is_hidden(
+            if isinstance(widget, filter_widgets.BaseCSVWidget) and not _is_hidden(
                 bound_field
             ):
                 renderer_class = FilterValuesRenderer

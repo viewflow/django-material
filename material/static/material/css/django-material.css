@@ -549,13 +549,17 @@ a.mf-skip:focus {
 
 .mf-parts {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
 .mf-parts > * {
   flex: var(--desktop);
-  min-inline-size: 0;
+  min-inline-size: min(100%, 9rem);
 }
+
+.mf-parts > :has(> material-number-field) { min-inline-size: min(100%, 13rem); }
+.mf-parts > :has(> .mf-parts) { min-inline-size: min(100%, 18.5rem); }
 
 .mf-fieldset,
 .mf-group {

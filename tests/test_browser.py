@@ -153,6 +153,50 @@ class WidgetsFormTests(BrowserTestCase):
         )
         expect(link).to_be_visible()
 
+    def test_nested_date_and_time_controls_survive_a_validation_error(self):
+        class PeriodWidget(forms.MultiWidget):
+            def decompress(self, value):
+                return value or (None, None)
+
+        class PeriodField(forms.MultiValueField):
+            def compress(self, data_list):
+                start, end = data_list
+                if start >= end:
+                    raise forms.ValidationError("End must follow start.")
+                return [start.date(), end.date()]
+
+        period = PeriodField(
+            fields=(forms.SplitDateTimeField(), forms.SplitDateTimeField()),
+            widget=PeriodWidget(
+                {"start": forms.SplitDateTimeWidget, "end": forms.SplitDateTimeWidget}
+            ),
+            label="Booking",
+        )
+        with patch.dict(WidgetsForm.base_fields, split=period):
+            self.page.set_viewport_size({"width": 320, "height": 844})
+            self.page.goto(self.live_server_url + "/forms/")
+            self.fill_required_fields()
+            booking = self.page.get_by_role("group", name="Booking")
+            for name, time in (("Start", "10:15"), ("End", "09:15")):
+                part = booking.get_by_role("group", name=name)
+                part.get_by_role("textbox", name=name).fill("2026-12-29")
+                part.get_by_role("textbox", name="Time").fill(time)
+                part.get_by_role("textbox", name="Time").press("Tab")
+            self.assertTrue(booking.evaluate("el => el.scrollWidth <= el.clientWidth"))
+            save = self.page.get_by_role("button", name="Save", exact=True)
+            save.click()
+            expect(
+                booking.get_by_text("End must follow start.", exact=True)
+            ).to_have_count(1)
+            expect(booking.locator("material-time-field").first).to_have_js_property(
+                "value", "10:15"
+            )
+            booking.get_by_role("textbox", name="End").fill("2026-12-30")
+            self.page.locator("input[type=password]").fill("test")
+            save.click()
+            data = json.loads(self.page.locator("main pre").text_content())
+            self.assertEqual(data["split"], ["2026-12-29", "2026-12-30"])
+
     def test_duration_validates_units_and_posts_one_value(self):
         self.page.goto(self.live_server_url + "/forms/")
         self.fill_required_fields()
