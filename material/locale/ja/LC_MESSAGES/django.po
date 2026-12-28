@@ -107,6 +107,21 @@ msgstr "下限"
 msgid "To"
 msgstr "上限"
 
+msgid "Days"
+msgstr "日"
+
+msgid "Hours"
+msgstr "時間"
+
+msgid "Minutes"
+msgstr "分"
+
+msgid "Seconds"
+msgstr "秒"
+
+msgid "Negative"
+msgstr "負の値"
+
 msgid "Move up"
 msgstr "上へ移動"
 

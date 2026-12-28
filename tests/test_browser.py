@@ -153,6 +153,21 @@ class WidgetsFormTests(BrowserTestCase):
         )
         expect(link).to_be_visible()
 
+    def test_duration_validates_units_and_posts_one_value(self):
+        self.page.goto(self.live_server_url + "/forms/")
+        self.fill_required_fields()
+        duration = self.page.get_by_role("group", name="Duration")
+        duration.get_by_role("textbox", name="Hours").fill("27")
+        seconds = duration.get_by_role("textbox", name="Seconds")
+        seconds.fill("bad")
+        save = self.page.get_by_role("button", name="Save", exact=True)
+        save.click()
+        expect(seconds).to_have_attribute("aria-invalid", "true")
+        seconds.fill("4.012345")
+        save.click()
+        data = json.loads(self.page.locator("main pre").text_content())
+        self.assertEqual(data["duration"], "P1DT03H00M04.012345S")
+
     def test_rich_text_survives_validation_and_posts_the_updated_block(self):
         self.page.goto(self.live_server_url + "/forms/")
         self.fill_required_fields()
@@ -1275,6 +1290,35 @@ class AgendaSelectionTests(BrowserTestCase):
             apply.click()
             self.page.wait_for_url("**sort=starts_at")
             expect(first).to_contain_text("Sound check")
+
+    def test_duration_filter_round_trips_and_clears(self):
+        def within(queryset, name, value):
+            return queryset.filter(starts_at__lte=self.start + value)
+
+        duration = filters.DurationFilter(label="Time window", method=within)
+        with patch.dict(AgendaFilterSet.base_filters, window=duration):
+            self.page.goto(self.live_server_url + "/forms/agenda/?upcoming=on")
+            sheet = self.page.locator("#filter")
+            group = sheet.get_by_role("group", name="Time window")
+            apply = sheet.get_by_role("button", name="Filter", exact=True)
+            seconds = group.get_by_role("textbox", name="Seconds")
+            seconds.fill("0")
+            apply.click()
+            rows = self.page.locator("tbody tr")
+            expect(rows).to_have_count(1)
+            expect(rows.first).to_contain_text("Sound check")
+            group.get_by_role("textbox", name="Days").fill("2")
+            seconds.fill("0,000001")
+            group.get_by_role("checkbox", name="Negative").click()
+            apply.click()
+            self.page.wait_for_url("**window=-P2DT0H0M0.000001S")
+            expect(seconds).to_have_value("0.000001")
+            expect(group.get_by_role("checkbox")).to_be_checked()
+            group.get_by_role("textbox", name="Days").fill("")
+            seconds.fill("")
+            apply.click()
+            expect(rows).to_have_count(2)
+            self.assertNotIn("window", parse_qs(urlsplit(self.page.url).query))
 
     def test_filter_meetings_by_start_time(self):
         self.page.goto(self.live_server_url + "/forms/agenda/")

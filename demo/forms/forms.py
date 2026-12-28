@@ -64,6 +64,7 @@ class WidgetsForm(Form):
     select_date = forms.DateField(widget=forms.SelectDateWidget, required=False)
     time = forms.TimeField(required=False)
     date_time = forms.DateTimeField(required=False)
+    duration = forms.DurationField(required=False)
     split = forms.SplitDateTimeField(label="Date and time", required=False)
     calendar = forms.DateField(widget=InlineCalendar, required=False)
 
@@ -112,6 +113,7 @@ class WidgetsForm(Form):
             Row("date", "time", "date_time"),
             "select_date",
             Row("split", "calendar"),
+            "duration",
         ),
         FieldSet(
             "Choices",

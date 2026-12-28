@@ -813,7 +813,7 @@ material-card > .mf-formset-row:has(> [data-order])::before { padding-inline-sta
 .mf-group > material-checkbox { display: flex; }
 
 /* A group of controls may occupy only part of a form row. */
-.mf-group:has(> .mf-row) { container: mf-form / inline-size; }
+.mf-group:has(> .mf-row, > .mf-duration) { container: mf-form / inline-size; }
 
 .mf-group > legend + :is(.mf-date, .mf-filter-pair, .mf-filter-links) { margin-block-start: 0.5rem; }
 
@@ -833,6 +833,17 @@ material-card > .mf-formset-row:has(> [data-order])::before { padding-inline-sta
 
 .mf-filter-value:only-of-type > material-icon-button,
 .mf-filter-value:first-of-type > [icon=arrow_upward] { display: none; }
+
+.mf-duration {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-block: 0.5rem;
+}
+
+@container mf-form (width >= 36rem) {
+  .mf-duration { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 
 .mf-choices {
   row-gap: 0;

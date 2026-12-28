@@ -161,6 +161,27 @@ class FilterWidgetTests(TestCase):
         (control,) = FormLayout().render_form(view.filter_form)
         self.assertEqual(len(control.findall("material-option[@selected]")), 2)
 
+    def test_duration_keeps_the_sign_fraction_and_explicit_zero(self):
+        for value, parts in (
+            ("-P2DT3H4M0.000001S", ["2", "3", "4", "0.000001"]),
+            ("27:25:30", ["1", "3", "25", "30"]),
+            ("0", ["", "", "", "0"]),
+            ("", ["", "", "", ""]),
+        ):
+            group = self.render(filters.DurationFilter(), {"q-term": value})
+            self.assertEqual(group.get("data-duration"), "q-term")
+            self.assertEqual(
+                [c.get("value") for c in group.findall(".//material-textfield")],
+                parts,
+            )
+            self.assertEqual(
+                "checked" in group.find("material-checkbox").attrib,
+                value.startswith("-"),
+            )
+        bad = self.render(filters.DurationFilter(), {"q-term": "oops"})
+        self.assertEqual(bad.get("value"), "oops")
+        self.assertEqual(bad.get("error-text"), "Enter a valid duration.")
+
     def test_ordering_preserves_priority_and_declared_choices(self):
         ordering = filters.OrderingFilter(
             fields=(("username", "login"), "email"),

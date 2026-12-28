@@ -106,6 +106,21 @@ msgstr "Бастап"
 msgid "To"
 msgstr "Дейін"
 
+msgid "Days"
+msgstr "Күн"
+
+msgid "Hours"
+msgstr "Сағат"
+
+msgid "Minutes"
+msgstr "Минут"
+
+msgid "Seconds"
+msgstr "Секунд"
+
+msgid "Negative"
+msgstr "Теріс мән"
+
 msgid "Move up"
 msgstr "Жоғары жылжыту"
 

@@ -108,6 +108,21 @@ msgstr "De"
 msgid "To"
 msgstr "À"
 
+msgid "Days"
+msgstr "Jours"
+
+msgid "Hours"
+msgstr "Heures"
+
+msgid "Minutes"
+msgstr "Minutes"
+
+msgid "Seconds"
+msgstr "Secondes"
+
+msgid "Negative"
+msgstr "Durée négative"
+
 msgid "Move up"
 msgstr "Monter"
 

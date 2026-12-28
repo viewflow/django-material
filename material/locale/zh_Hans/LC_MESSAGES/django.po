@@ -105,6 +105,21 @@ msgstr "从"
 msgid "To"
 msgstr "到"
 
+msgid "Days"
+msgstr "天"
+
+msgid "Hours"
+msgstr "小时"
+
+msgid "Minutes"
+msgstr "分钟"
+
+msgid "Seconds"
+msgstr "秒"
+
+msgid "Negative"
+msgstr "负值"
+
 msgid "Move up"
 msgstr "上移"
 

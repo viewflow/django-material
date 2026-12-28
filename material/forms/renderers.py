@@ -24,7 +24,7 @@ import re
 from collections import defaultdict
 from contextlib import contextmanager
 from copy import copy
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import lru_cache
 from typing import List, Optional, Type, Union
 from urllib.parse import urlsplit
@@ -226,6 +226,56 @@ class InputRenderer(WidgetRenderer):
         root = super().create_root(context)
         root.attrib["type"] = context["widget"].get("type", "text")
         return root
+
+
+class DurationRenderer(InputRenderer):
+    """Edit an elapsed time without wrapping at midnight or rounding seconds."""
+
+    def create_root(self, context):
+        widget = context["widget"]
+        try:
+            duration = self.field.to_python(widget["value"])
+        except ValidationError:
+            return super().create_root(context)
+
+        negative = duration is not None and duration < timedelta()
+        elapsed = abs(duration or timedelta())
+        hours, remainder = divmod(elapsed.seconds, 3600)
+        minutes, seconds = divmod(remainder, 60)
+        seconds_text = f"{seconds}.{elapsed.microseconds:06d}".rstrip("0").rstrip(".")
+        # An explicit zero is a filter value. Empty units alone clear the filter.
+        if seconds_text == "0" and duration != timedelta():
+            seconds_text = ""
+        units = (
+            (gettext("Days"), elapsed.days or ""),
+            (gettext("Hours"), hours or ""),
+            (gettext("Minutes"), minutes or ""),
+            (gettext("Seconds"), seconds_text),
+        )
+        with _group(self, context) as group:
+            group.set("data-duration", widget["name"])
+            group.set("data-invalid", str(self.field.error_messages["invalid"]))
+            if self.bound_field.errors:
+                group.set("aria-invalid", "true")
+            common = {"disabled": ""} if widget["attrs"].get("disabled") else {}
+            row = ElementTree.SubElement(group, "div", {"class": "mf-duration"})
+            for index, (label, value) in enumerate(units):
+                attrs = {
+                    **common,
+                    "name": widget["name"],
+                    "label": label,
+                    "inputmode": "decimal" if index == 3 else "numeric",
+                    "value": str(value),
+                }
+                if group_id := widget["attrs"].get("id"):
+                    attrs["id"] = f"{group_id}_{index}"
+                ElementTree.SubElement(row, "material-textfield", attrs)
+            sign = ElementTree.SubElement(
+                group, "material-checkbox", {**common, "label": gettext("Negative")}
+            )
+            if negative:
+                sign.set("checked", "")
+        return group
 
 
 class SlugInputRenderer(InputRenderer):
@@ -1339,6 +1389,14 @@ class FormLayout:
                 renderer_class = FilterValuesRenderer
             else:
                 renderer_class = WidgetRenderer.get_renderer(widget)
+                if (
+                    renderer_class is InputRenderer
+                    and isinstance(bound_field.field, forms.DurationField)
+                    and type(widget) is forms.TextInput
+                    and widget.input_type == "text"
+                    and not widget.attrs
+                ):
+                    renderer_class = DurationRenderer
 
         if bound_field.field.localize:
             widget.is_localized = True

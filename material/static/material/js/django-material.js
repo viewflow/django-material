@@ -485,6 +485,26 @@
 
   /* ---------- Forms ---------- */
 
+  // Keep duration components as strings, including fractional seconds.
+  addEventListener('input', ({target}) => {
+    if (!target.matches?.('.mf-duration > material-textfield')) return;
+    const pattern = target.inputMode === 'decimal' ? /^\d+([.,]\d{1,6})?$/ : /^\d+$/;
+    const invalid = target.value && !pattern.test(target.value);
+    target.setCustomValidity(invalid ? target.closest('[data-duration]').dataset.invalid : '');
+  });
+
+  addEventListener('formdata', ({target, formData}) => {
+    target.querySelectorAll('[data-duration]').forEach(group => {
+      const name = group.dataset.duration;
+      const parts = formData.getAll(name);
+      if (parts.length !== 4) return;
+      const [days, hours, minutes, seconds] = parts.map(value => value || '0');
+      const sign = group.querySelector('material-checkbox').checked ? '-' : '';
+      const iso = `${sign}P${days}DT${hours}H${minutes}M${seconds.replace(',', '.')}S`;
+      formData.set(name, parts.some(Boolean) ? iso : '');
+    });
+  });
+
   // The filter edits several values, django-filter reads one CSV parameter.
   addEventListener('formdata', ({target, formData}) => {
     target.querySelectorAll('[data-csv]').forEach(({dataset: {csv}}) => {
@@ -674,7 +694,7 @@
   // the row prefix, including those in a nested formset's empty template.
   const rowReferences = new Set([
     'name', 'id', 'for', 'aria-describedby', 'aria-labelledby', 'data-formset', 'data-depends-on',
-    'data-slug-from', 'data-order', 'src',
+    'data-slug-from', 'data-order', 'data-duration', 'data-csv', 'src',
   ]);
 
   const renameForm = (row, from, to) => {

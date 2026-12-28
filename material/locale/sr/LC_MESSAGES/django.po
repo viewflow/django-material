@@ -108,6 +108,21 @@ msgstr "Од"
 msgid "To"
 msgstr "До"
 
+msgid "Days"
+msgstr "Дани"
+
+msgid "Hours"
+msgstr "Сати"
+
+msgid "Minutes"
+msgstr "Минути"
+
+msgid "Seconds"
+msgstr "Секунде"
+
+msgid "Negative"
+msgstr "Негативна вредност"
+
 msgid "Move up"
 msgstr "Помери нагоре"
 

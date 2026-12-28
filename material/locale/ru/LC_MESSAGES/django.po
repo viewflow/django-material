@@ -109,6 +109,21 @@ msgstr "От"
 msgid "To"
 msgstr "До"
 
+msgid "Days"
+msgstr "Дни"
+
+msgid "Hours"
+msgstr "Часы"
+
+msgid "Minutes"
+msgstr "Минуты"
+
+msgid "Seconds"
+msgstr "Секунды"
+
+msgid "Negative"
+msgstr "Отрицательное значение"
+
 msgid "Move up"
 msgstr "Вверх"
 

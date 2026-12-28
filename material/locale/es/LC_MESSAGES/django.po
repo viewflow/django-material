@@ -108,6 +108,21 @@ msgstr "Desde"
 msgid "To"
 msgstr "Hasta"
 
+msgid "Days"
+msgstr "Días"
+
+msgid "Hours"
+msgstr "Horas"
+
+msgid "Minutes"
+msgstr "Minutos"
+
+msgid "Seconds"
+msgstr "Segundos"
+
+msgid "Negative"
+msgstr "Negativo"
+
 msgid "Move up"
 msgstr "Mover arriba"
 

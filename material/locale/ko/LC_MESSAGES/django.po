@@ -105,6 +105,21 @@ msgstr "최소"
 msgid "To"
 msgstr "최대"
 
+msgid "Days"
+msgstr "일"
+
+msgid "Hours"
+msgstr "시간"
+
+msgid "Minutes"
+msgstr "분"
+
+msgid "Seconds"
+msgstr "초"
+
+msgid "Negative"
+msgstr "음수"
+
 msgid "Move up"
 msgstr "위로 이동"
 

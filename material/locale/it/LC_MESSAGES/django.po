@@ -108,6 +108,21 @@ msgstr "Da"
 msgid "To"
 msgstr "A"
 
+msgid "Days"
+msgstr "Giorni"
+
+msgid "Hours"
+msgstr "Ore"
+
+msgid "Minutes"
+msgstr "Minuti"
+
+msgid "Seconds"
+msgstr "Secondi"
+
+msgid "Negative"
+msgstr "Durata negativa"
+
 msgid "Move up"
 msgstr "Sposta su"
 
