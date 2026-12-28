@@ -231,6 +231,13 @@ msgstr "Próxima página"
 msgid "%(start)s–%(end)s of %(total)s"
 msgstr "%(start)s–%(end)s de %(total)s"
 
+msgid ""
+"Cannot delete the selection. You need permission to delete the related "
+"records."
+msgstr ""
+"Não é possível eliminar a seleção. É necessária permissão para "
+"eliminar os registos relacionados."
+
 msgid "Cannot delete the selection because other records still refer to it."
 msgstr "Não é possível apagar a seleção porque outros registos ainda fazem referência a ela."
 

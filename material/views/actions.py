@@ -12,7 +12,6 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import router, transaction
-from django.db.models.deletion import Collector, ProtectedError, RestrictedError
 from django.http import HttpResponseRedirect
 from django.utils.decorators import method_decorator
 from django.utils.functional import cached_property
@@ -25,7 +24,7 @@ from django.views.generic.list import MultipleObjectMixin
 from material.forms import FormAjaxCompleteMixin, FormDependentSelectMixin
 from material.utils import has_object_perm
 from .base import BulkActionForm
-from .delete import _DeletionMixin
+from .delete import _BLOCKED, _DeletionMixin
 from .detail import DetailModelView
 from .filters import FilterableViewMixin
 from .search import SearchableViewMixin
@@ -215,12 +214,6 @@ class DeleteBulkActionView(_DeletionMixin, BaseBulkActionView):
     template_name = "material/views/delete_action.html"
     template_name_suffix = "_delete_action"
 
-    def has_delete_permission(self, request, obj=None):
-        if self.viewset is not None:
-            return self.viewset.has_delete_permission(request.user, obj=obj)
-        else:
-            return has_object_perm(request.user, "delete", self.model, obj=obj)
-
     def check_object_permissions(self, queryset):
         """Refuse the whole action if any selected object is not deletable.
 
@@ -229,12 +222,18 @@ class DeleteBulkActionView(_DeletionMixin, BaseBulkActionView):
         Raises:
             PermissionDenied: the user can't delete one of the selected objects.
         """
-        for obj in queryset.iterator():
+        for obj in queryset:
             if not self.has_delete_permission(self.request, obj):
                 raise PermissionDenied
 
     def post(self, request, *args, **kwargs):
         if not self.has_delete_permission(request):
+            raise PermissionDenied
+        # An empty selection must never fall through to the whole queryset.
+        all_results = request.POST.get("select_all", "")
+        if all_results not in ("", "1", "on") or bool(all_results) == bool(
+            request.POST.getlist("pk")
+        ):
             raise PermissionDenied
         return super().post(request, *args, **kwargs)
 
@@ -242,22 +241,13 @@ class DeleteBulkActionView(_DeletionMixin, BaseBulkActionView):
         self.check_object_permissions(self.object_list)
         return super().form_not_confirmed(form)
 
-    def get_deleted_objects(self, query):
-        collector = Collector(using=router.db_for_write(self.model))
-        collector.collect(query)
-        return collector.data.items()
-
-    def _deletion_preview(self):
-        # Check the whole queryset for protection even when we omit the names.
-        objects = self.get_deleted_objects(self.object_list)
-        return () if self.form.cleaned_data.get("select_all") else objects
-
     def form_valid(self, form):
         try:
-            with transaction.atomic(using=router.db_for_write(self.model)):
+            with transaction.atomic(using=self._deletion_db):
                 self.check_object_permissions(self.object_list)
+                self._summary(self.get_deleted_objects(), check_only=True)
                 self.object_list.delete()
-        except (ProtectedError, RestrictedError) as error:
+        except _BLOCKED as error:
             return self._blocked_response(form, error)
         self.message_user()
         return HttpResponseRedirect(self.get_success_url())

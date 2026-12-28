@@ -230,6 +230,13 @@ msgstr "Келесі бет"
 msgid "%(start)s–%(end)s of %(total)s"
 msgstr "%(total)s ішінен %(start)s–%(end)s"
 
+msgid ""
+"Cannot delete the selection. You need permission to delete the related "
+"records."
+msgstr ""
+"Таңдалған жазбаларды жою мүмкін емес. Байланысты жазбаларды жоюға "
+"рұқсат қажет."
+
 msgid "Cannot delete the selection because other records still refer to it."
 msgstr "Басқа жазбалар таңдалған жазбаларға сілтеме жасайтындықтан, оларды жою мүмкін емес."
 

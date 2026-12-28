@@ -235,6 +235,13 @@ msgstr "Следующая страница"
 msgid "%(start)s–%(end)s of %(total)s"
 msgstr "%(start)s–%(end)s из %(total)s"
 
+msgid ""
+"Cannot delete the selection. You need permission to delete the related "
+"records."
+msgstr ""
+"Нельзя удалить выбранные записи. Для этого нужно право на удаление "
+"связанных записей."
+
 msgid "Cannot delete the selection because other records still refer to it."
 msgstr "Нельзя удалить выбранные записи, пока на них ссылаются другие записи."
 

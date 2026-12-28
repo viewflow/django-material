@@ -228,6 +228,11 @@ msgstr "다음 페이지"
 msgid "%(start)s–%(end)s of %(total)s"
 msgstr "%(total)s개 중 %(start)s–%(end)s"
 
+msgid ""
+"Cannot delete the selection. You need permission to delete the related "
+"records."
+msgstr "선택한 항목을 삭제할 수 없습니다. 관련 레코드를 삭제할 권한이 필요합니다."
+
 msgid "Cannot delete the selection because other records still refer to it."
 msgstr "다른 레코드에서 참조하고 있어 선택한 항목을 삭제할 수 없습니다."
 

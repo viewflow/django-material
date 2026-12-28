@@ -228,6 +228,11 @@ msgstr "下一页"
 msgid "%(start)s–%(end)s of %(total)s"
 msgstr "第 %(start)s–%(end)s 项，共 %(total)s 项"
 
+msgid ""
+"Cannot delete the selection. You need permission to delete the related "
+"records."
+msgstr "无法删除所选记录。您需要拥有删除关联记录的权限。"
+
 msgid "Cannot delete the selection because other records still refer to it."
 msgstr "其他记录仍在引用所选记录，无法删除。"
 

@@ -1,5 +1,7 @@
 {% load material %}
-{% for model, objects in deleted_objects %}
-  <h2 class="md-typescale-title-medium">{{ model|verbose_name_plural|capfirst }}</h2>
-  <p>{% for object in objects %}{% if site %}{% get_absolute_url site object as object_url %}{% endif %}{% if object_url %}<a href="{{ object_url }}" target="_blank">{{ object }}</a>{% else %}{{ object }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+{% for model, count, objects in deleted_objects %}
+  <h2 class="md-typescale-title-medium">{{ model|verbose_name_plural|capfirst }} ({{ count }})</h2>
+  {% if objects %}
+    <p>{% for object in objects %}{% if site %}{% get_absolute_url site object as object_url %}{% endif %}{% if object_url %}<a href="{{ object_url }}" target="_blank">{{ object }}</a>{% else %}{{ object }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}{% if count > objects|length %}, …{% endif %}</p>
+  {% endif %}
 {% endfor %}

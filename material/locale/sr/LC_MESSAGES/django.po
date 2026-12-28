@@ -233,6 +233,13 @@ msgstr "Следећа страница"
 msgid "%(start)s–%(end)s of %(total)s"
 msgstr "%(start)s–%(end)s од %(total)s"
 
+msgid ""
+"Cannot delete the selection. You need permission to delete the related "
+"records."
+msgstr ""
+"Изабрани записи се не могу обрисати. Потребна вам је дозвола за "
+"брисање повезаних записа."
+
 msgid "Cannot delete the selection because other records still refer to it."
 msgstr "Изабрани записи се не могу обрисати јер други записи још увек упућују на њих."
 

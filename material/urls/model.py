@@ -274,6 +274,7 @@ class ModelViewset(
 
 class DeleteViewMixin(metaclass=ViewsetMeta):
     delete_view_class = DeleteModelView
+    delete_confirmation_max_display = 25
 
     def has_delete_permission(self, user, obj=None):
         return has_object_perm(user, "delete", self.model, obj=obj)

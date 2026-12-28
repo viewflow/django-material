@@ -230,6 +230,11 @@ msgstr "次のページ"
 msgid "%(start)s–%(end)s of %(total)s"
 msgstr "%(total)s 件中 %(start)s–%(end)s 件"
 
+msgid ""
+"Cannot delete the selection. You need permission to delete the related "
+"records."
+msgstr "選択した項目を削除できません。関連するレコードを削除する権限が必要です。"
+
 msgid "Cannot delete the selection because other records still refer to it."
 msgstr "他のレコードから参照されているため、選択した項目を削除できません。"
 

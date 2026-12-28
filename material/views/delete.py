@@ -6,6 +6,7 @@
 # which is part of this source code package.
 
 from collections import defaultdict
+from itertools import batched, islice
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -14,6 +15,7 @@ from django.db import router, transaction
 from django.db.models.deletion import Collector, ProtectedError, RestrictedError
 from django.http import Http404, HttpResponseRedirect
 from django.utils.decorators import method_decorator
+from django.utils.functional import cached_property
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from django.views import generic
@@ -21,61 +23,154 @@ from django.views import generic
 from material.utils import DEFAULT, has_object_perm, viewprop
 
 
-def _protected_objects(request, error):
-    """List blocking records visible to the user, grouped by model."""
+class _CascadeDenied(Exception):
+    """At least one related record is outside the user's delete permissions."""
+
+
+_BLOCKED = (ProtectedError, RestrictedError, _CascadeDenied)
+
+
+def _can_view(user, viewset, obj):
+    if viewset is not None:
+        return viewset.has_view_permission(user, obj=obj)
+    return has_object_perm(user, "view", type(obj), obj=obj)
+
+
+def _protected_objects(error):
     objects = (
         error.protected_objects
         if isinstance(error, ProtectedError)
         else error.restricted_objects
     )
-    groups = defaultdict(list)
+    groups = defaultdict(set)
     for obj in objects:
-        groups[type(obj)].append(obj.pk)
+        groups[type(obj)].add(obj)
+    return groups.items()
 
-    site = getattr(request.resolver_match, "site", None)
-    for model, pks in groups.items():
-        viewset = site._viewset_models.get(model) if site else None
-        queryset = model._default_manager.all()
-        if viewset is not None:
-            if not viewset.parent.has_view_permission(request.user):
-                continue
-            if hasattr(viewset, "get_queryset"):
-                queryset = viewset.get_queryset(request)
-            else:
-                configured = getattr(viewset, "queryset", DEFAULT)
-                if configured is not DEFAULT and configured is not None:
-                    queryset = configured
 
-        visible = []
-        for obj in queryset.filter(pk__in=pks):
-            if viewset is not None:
-                allowed = viewset.has_view_permission(request.user, obj)
-            else:
-                allowed = has_object_perm(request.user, "view", model, obj=obj)
-            if allowed:
-                visible.append(obj)
-        if visible:
-            yield model, visible
+def _related_queryset(request, viewset, model):
+    if viewset is not None:
+        parent = viewset.parent
+        while parent is not None:
+            if hasattr(
+                parent, "has_view_permission"
+            ) and not parent.has_view_permission(request.user):
+                return model._default_manager.none()
+            parent = parent.parent
+        if hasattr(viewset, "get_queryset"):
+            return viewset.get_queryset(request)
+        queryset = getattr(viewset, "queryset", DEFAULT)
+        if queryset is not DEFAULT and queryset is not None:
+            return queryset
+    return model._default_manager.all()
 
 
 class _DeletionMixin:
-    """Show the same explanation for a blocked preview and a refused delete."""
+    """Check the entire cascade even when the preview only shows a few names.
 
-    def _deletion_preview(self):
-        return self.get_deleted_objects()
+    Registered models use their viewset's scope and delete permission, falling
+    back to Django's delete permission for a viewset without a delete action.
+    Other relations follow their parent. Names always require view permission.
+    """
+
+    def has_delete_permission(self, request, obj=None):
+        if self.viewset is not None:
+            return self.viewset.has_delete_permission(request.user, obj=obj)
+        return has_object_perm(request.user, "delete", self.model, obj=obj)
+
+    def _can_delete_related(self, viewset, obj):
+        if type(obj) is self.model:
+            return self.has_delete_permission(self.request, obj)
+        if hasattr(viewset, "has_delete_permission"):
+            return viewset.has_delete_permission(self.request.user, obj=obj)
+        return has_object_perm(self.request.user, "delete", type(obj), obj=obj)
+
+    def _check_related(self, model, objects, limit, *, protected):
+        """Check every affected row but retain at most limit visible names."""
+        request = self.request
+        site = getattr(request.resolver_match, "site", None)
+        viewset = site._viewset_models.get(model) if site else None
+        if model is self.model:
+            viewset = self.viewset
+        check_delete = not protected and (viewset is not None or model is self.model)
+        queryset = _related_queryset(request, viewset, model).using(self._deletion_db)
+        names = []
+        for batch in batched(objects, 500):
+            if not check_delete and len(names) == limit:
+                break
+            scoped = queryset.in_bulk(obj.pk for obj in batch)
+            if check_delete and len(scoped) != len(batch):
+                raise _CascadeDenied
+            for obj in scoped.values():
+                if check_delete and not self._can_delete_related(viewset, obj):
+                    raise _CascadeDenied
+                if len(names) < limit and _can_view(request.user, viewset, obj):
+                    names.append(obj)
+        return names
+
+    @property
+    def _selection(self):
+        return self.object_list if hasattr(self, "object_list") else [self.object]
+
+    def _summary(self, groups, *, protected=False, check_only=False):
+        remaining = (
+            0
+            if check_only
+            else getattr(self.viewset, "delete_confirmation_max_display", 25)
+        )
+        summary = []
+        for model, objects in groups:
+            if not objects or model._meta.auto_created:
+                continue
+            count = len(objects)
+            names = []
+            if not protected and model is self.model:
+                # The selection has already passed the root view's checks.
+                # Children of a self-referential model still need their own.
+                visible = (
+                    obj
+                    for obj in self._selection
+                    if _can_view(self.request.user, self.viewset, obj)
+                )
+                names = list(islice(visible, remaining))
+                objects = objects.difference(self._selection)
+            if objects:
+                names.extend(
+                    self._check_related(
+                        model, objects, remaining - len(names), protected=protected
+                    )
+                )
+            remaining -= len(names)
+            summary.append((model, count, names))
+        return summary
+
+    @cached_property
+    def _deletion_db(self):
+        if hasattr(self, "object"):
+            return router.db_for_write(type(self.object), instance=self.object)
+        return router.db_for_write(self.model)
+
+    def get_deleted_objects(self):
+        """Include fast deletes and database cascades in the permission check."""
+        collector = Collector(using=self._deletion_db, force_collection=True)
+        collector.collect(self._selection)
+        return collector.data.items()
 
     def get_context_data(self, *, deletion_error=None, **kwargs):
         context = super().get_context_data(**kwargs)
         if deletion_error is None and not context["form"].errors:
             try:
-                context["deleted_objects"] = self._deletion_preview()
-            except (ProtectedError, RestrictedError) as error:
+                context["deleted_objects"] = self._summary(self.get_deleted_objects())
+            except _BLOCKED as error:
                 deletion_error = error
         if deletion_error is not None:
             context["deletion_blocked"] = True
-            context["protected_objects"] = list(
-                _protected_objects(self.request, deletion_error)
-            )
+            if isinstance(deletion_error, _CascadeDenied):
+                context["deletion_denied"] = True
+            else:
+                context["protected_objects"] = self._summary(
+                    _protected_objects(deletion_error), protected=True
+                )
         return context
 
     def _blocked_response(self, form, error):
@@ -88,19 +183,6 @@ class _DeletionMixin:
 class DeleteModelView(_DeletionMixin, generic.DeleteView):
     viewset = None
     title = _("Delete")
-
-    def has_delete_permission(self, request, obj=None):
-        if self.viewset is not None:
-            return self.viewset.has_delete_permission(request.user, obj=obj)
-        else:
-            return has_object_perm(request.user, "delete", self.model, obj=obj)
-
-    def get_deleted_objects(self):
-        collector = Collector(
-            using=router.db_for_write(type(self.object), instance=self.object)
-        )
-        collector.collect([self.object])
-        return collector.data.items()
 
     @viewprop
     def queryset(self):
@@ -117,7 +199,9 @@ class DeleteModelView(_DeletionMixin, generic.DeleteView):
                 raise Http404
         obj = super().get_object()
 
-        if not self.has_delete_permission(self.request, obj):
+        if not self.has_delete_permission(self.request, obj) or not _can_view(
+            self.request.user, self.viewset, obj
+        ):
             raise PermissionDenied
 
         return obj
@@ -154,11 +238,11 @@ class DeleteModelView(_DeletionMixin, generic.DeleteView):
             _("The {obj} was deleted successfully."),
             obj=str(self.object),
         )
-        using = router.db_for_write(type(self.object), instance=self.object)
         try:
-            with transaction.atomic(using=using):
+            with transaction.atomic(using=self._deletion_db):
+                self._summary(self.get_deleted_objects(), check_only=True)
                 self.object.delete()
-        except (ProtectedError, RestrictedError) as error:
+        except _BLOCKED as error:
             return self._blocked_response(form, error)
         messages.add_message(
             self.request, messages.SUCCESS, message, fail_silently=True
