@@ -1243,9 +1243,7 @@ class AgendaSelectionTests(BrowserTestCase):
             apply = sheet.get_by_role("button", name="Filter", exact=True)
             end.fill(self.start.strftime("%Y-%m-%d 10:30"))
             end.press("Tab")
-            expect(group.locator("[name=when]").first).to_have_js_property(
-                "required", True
-            )
+            expect(start).to_have_js_property("required", True)
             self.assertFalse(
                 sheet.locator("form").evaluate("form => form.checkValidity()")
             )
