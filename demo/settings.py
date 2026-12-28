@@ -1,5 +1,6 @@
 """Settings of the demo project, `python manage.py runserver` starts it."""
 
+import os
 from pathlib import Path
 
 from django.conf import global_settings
@@ -61,12 +62,19 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "demo.wsgi.application"
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+if database := os.environ.get("MATERIAL_POSTGRES_DB"):
+    # Use libpq's PGHOST, PGPORT and PGUSER for the optional Atlas search demo.
+    INSTALLED_APPS.append("django.contrib.postgres")
+    DATABASES = {
+        "default": {"ENGINE": "django.db.backends.postgresql", "NAME": database}
     }
-}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

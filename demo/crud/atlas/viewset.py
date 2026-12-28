@@ -1,3 +1,4 @@
+from django.db import connections
 from django.utils.translation import gettext_lazy as _
 from import_export.resources import ModelResource
 
@@ -22,6 +23,7 @@ from material.urls import (
 )
 from material.utils import Icon
 from material.views import Action, NoCountPaginator
+from material.views.search import get_search_results
 
 from . import models, filters, forms
 
@@ -193,14 +195,23 @@ class CountryViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
     became_independent_in_20_century.boolean = True
 
 
-class OceanViewset(UpdateViewMixin, ReadonlyModelViewset):
+class OceanViewset(ExportViewsetMixin, UpdateViewMixin, ReadonlyModelViewset):
     """Editors can update existing atlas entries."""
 
     icon = "directions_boat"
     model = models.Ocean
     list_columns = ("name", "area")
+    list_filterset_class = filters.OceanFilterSet
     update_form_class = forms.OceanForm
     update_form_layout = Layout(Row("area", "slug"), "map_url", "description")
+
+    def get_search_results(self, request, queryset, search_term):
+        """Search the permitted, filtered oceans. A name match ranks above a mention."""
+        if connections[queryset.db].vendor == "postgresql":
+            from .postgres import search_oceans
+
+            return search_oceans(queryset, search_term)
+        return get_search_results(queryset, ("name", "description"), search_term)
 
     def get_detail_page_object_actions(self, request, obj, *actions):
         if url := obj.get_absolute_url():

@@ -4,6 +4,10 @@ from django_filters.widgets import LinkWidget
 from .models import Ocean, Sea
 
 
+class OceanFilterSet(FilterSet):
+    area = RangeFilter(label="Area (km²)")
+
+
 class ParentSeaFilter(BaseInFilter, ModelChoiceFilter):
     pass
 
