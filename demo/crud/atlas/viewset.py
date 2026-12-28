@@ -245,7 +245,7 @@ class HaystackOceanViewset(OceanViewset):
         return ranked_matches(queryset, (hit.pk for hit in hits))
 
 
-class ElasticsearchOceanViewset(OceanViewset):
+class DocumentOceanViewset(OceanViewset):
     """Search the application's existing document, including hits beyond page one."""
 
     list_paginate_by = 2
@@ -258,13 +258,23 @@ class ElasticsearchOceanViewset(OceanViewset):
             .query("multi_match", query=search_term, fields=["name^3", "description"])
             .source(False)
             .params(allow_partial_search_results=False)
-            .extra(size=2)
         )
 
     def get_search_results(self, request, queryset, search_term):
         # The unique name breaks score ties across independent page requests.
         search = self.get_search(search_term).sort("_score", "name.raw")
-        return ranked_matches(queryset, (hit.meta.id for hit in search.iterate()))
+        return ranked_matches(queryset, (hit.meta.id for hit in self.iter_hits(search)))
+
+
+class ElasticsearchOceanViewset(DocumentOceanViewset):
+    def iter_hits(self, search):
+        return search.extra(size=2).iterate()
+
+
+class OpenSearchOceanViewset(DocumentOceanViewset):
+    def iter_hits(self, search):
+        # scan() otherwise replaces the score and name sort with index order.
+        return search.params(size=2, preserve_order=True).scan()
 
 
 class SeaViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
@@ -314,6 +324,8 @@ class SeaViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
 
 
 def ocean_viewset():
+    if apps.is_installed("django_opensearch_dsl"):
+        return OpenSearchOceanViewset()
     if apps.is_installed("django_elasticsearch_dsl"):
         return ElasticsearchOceanViewset()
     if apps.is_installed("haystack"):

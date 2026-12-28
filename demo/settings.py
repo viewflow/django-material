@@ -78,7 +78,10 @@ else:
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-if elasticsearch_url := os.environ.get("MATERIAL_ELASTICSEARCH_URL"):
+if opensearch_url := os.environ.get("MATERIAL_OPENSEARCH_URL"):
+    INSTALLED_APPS.append("django_opensearch_dsl")
+    OPENSEARCH_DSL = {"default": {"hosts": [opensearch_url]}}
+elif elasticsearch_url := os.environ.get("MATERIAL_ELASTICSEARCH_URL"):
     INSTALLED_APPS.append("django_elasticsearch_dsl")
     ELASTICSEARCH_DSL = {"default": {"hosts": elasticsearch_url}}
 elif index_path := os.environ.get("MATERIAL_HAYSTACK_PATH"):
