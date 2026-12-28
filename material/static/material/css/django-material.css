@@ -308,6 +308,20 @@ a.mf-skip:focus {
 
 .mf-narrow { max-inline-size: 60rem; }
 
+/* Keep space for the progress bar when the final message replaces it. */
+.mf-task-status { min-block-size: 2.5rem; }
+
+.mf-task-update {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mf-task-update material-linear-progress { flex-basis: 100%; }
+
 .mf-pane {
   box-sizing: border-box;
   padding: 1rem;

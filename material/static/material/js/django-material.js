@@ -360,7 +360,22 @@
     ctx.fetch = (url, options) => loadPage(url, options, loading);
   });
 
+  // Keep the live region, never insert an error page or a sign-in form into it.
+  const taskUnavailable = (source) => source.replaceWith(source.dataset.unavailable);
+
+  addEventListener('htmx:before:swap', (event) => {
+    const {ctx, tasks} = event.detail;
+    const source = ctx.sourceElement;
+    if (!source?.matches?.('.mf-task-update')) return;
+    const update = tasks[0]?.fragment;
+    if (ctx.response.status === 200 && tasks.length === 1 && update?.childElementCount === 1
+      && update.firstElementChild.matches('.mf-task-update')) return;
+    event.preventDefault();
+    taskUnavailable(source);
+  });
+
   addEventListener('htmx:error', ({detail: {ctx}}) => {
+    if (ctx?.sourceElement?.matches?.('.mf-task-update')) return taskUnavailable(ctx.sourceElement);
     if (!ctx || !isPage(ctx)) return;
     if (ctx.request.method === 'GET') leave(ctx.request.action, ctx.request);
     else warn({message: gettext('No connection to the server')});

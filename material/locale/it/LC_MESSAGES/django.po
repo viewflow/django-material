@@ -346,6 +346,30 @@ msgstr "Modifica"
 msgid "New"
 msgstr "Nuovo"
 
+msgid "Waiting…"
+msgstr "In attesa…"
+
+msgid "In progress…"
+msgstr "In corso…"
+
+msgid "Retrying…"
+msgstr "Nuovo tentativo…"
+
+msgid "Task completed."
+msgstr "Operazione completata."
+
+msgid "Task failed."
+msgstr "Operazione non riuscita."
+
+msgid "Task cancelled."
+msgstr "Operazione annullata."
+
+msgid "Task status unavailable."
+msgstr "Stato dell’operazione non disponibile."
+
+msgid "View result"
+msgstr "Visualizza risultato"
+
 msgid "Changes saved."
 msgstr "Modifiche salvate."
 

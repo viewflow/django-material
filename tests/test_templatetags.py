@@ -3,9 +3,71 @@ from django.contrib.auth.models import User
 from django.template import Context, Template, TemplateSyntaxError
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import path
+from django.utils import translation
 
 from material.forms import Form, FormField, FormLayout, Layout
 from material.urls import Site, ModelViewset
+
+
+class TaskStatusTests(SimpleTestCase):
+    def render(self, state, **kwargs):
+        return Template(
+            "{% load material %}{% task_status state status_url progress=percent "
+            "result_url=download message=label %}"
+        ).render(
+            Context(
+                {
+                    "state": state,
+                    "status_url": "/report/status/",
+                    "download": "/report/download/",
+                    "result": "private result",
+                    "traceback": "private traceback",
+                    **kwargs,
+                }
+            )
+        )
+
+    def test_progress_is_optional_and_not_localized_in_the_attribute(self):
+        with translation.override("de"):
+            html = self.render("PROGRESS", percent=32.5)
+        self.assertIn('value="32.5"', html)
+        self.assertIn("32,5%", html)
+        for value in (None, "unknown", -1, 101, float("nan")):
+            with self.subTest(value=value):
+                html = self.render("STARTED", percent=value)
+                self.assertIn("<material-linear-progress", html)
+                self.assertNotIn("value=", html)
+                self.assertNotIn("/report/download/", html)
+
+    def test_terminal_and_unknown_states_never_poll_or_disclose_worker_data(self):
+        for state, label in (
+            ("SUCCESS", "Task completed."),
+            ("FAILURE", "Task failed."),
+            ("REVOKED", "Task cancelled."),
+            ("UNKNOWN", "Task status unavailable."),
+        ):
+            with self.subTest(state=state):
+                html = self.render(state, percent=80)
+                self.assertIn('role="status"', html)
+                self.assertIn(label, html)
+                self.assertNotIn("private", html)
+                self.assertNotIn("hx-get", html)
+                self.assertNotIn("material-linear-progress", html)
+                self.assertEqual('href="/report/download/"' in html, state == "SUCCESS")
+
+    def test_only_local_urls_and_plain_messages(self):
+        for url in (
+            "",
+            "//other.example/",
+            "javascript:alert(1)",
+            "https://other.example/",
+        ):
+            with self.subTest(url=url):
+                self.assertNotIn("hx-get", self.render("PENDING", status_url=url))
+                self.assertNotIn("href=", self.render("SUCCESS", download=url))
+        html = self.render("PENDING", label='<b title="x">Queued</b>')
+        self.assertNotIn("<b", html)
+        self.assertIn("&lt;b", html)
 
 
 class RenderFieldTests(SimpleTestCase):

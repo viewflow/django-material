@@ -339,6 +339,30 @@ msgstr "Өзгерту"
 msgid "New"
 msgstr "Жаңа"
 
+msgid "Waiting…"
+msgstr "Күтуде…"
+
+msgid "In progress…"
+msgstr "Орындалуда…"
+
+msgid "Retrying…"
+msgstr "Қайта орындалуда…"
+
+msgid "Task completed."
+msgstr "Тапсырма орындалды."
+
+msgid "Task failed."
+msgstr "Тапсырманы орындау мүмкін болмады."
+
+msgid "Task cancelled."
+msgstr "Тапсырманың орындалуы тоқтатылды."
+
+msgid "Task status unavailable."
+msgstr "Тапсырма күйі қолжетімсіз."
+
+msgid "View result"
+msgstr "Нәтижені көру"
+
 msgid "Changes saved."
 msgstr "Өзгерістер сақталды."
 

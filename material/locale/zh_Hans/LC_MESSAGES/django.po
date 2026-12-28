@@ -331,6 +331,30 @@ msgstr "更改"
 msgid "New"
 msgstr "新建"
 
+msgid "Waiting…"
+msgstr "等待中…"
+
+msgid "In progress…"
+msgstr "进行中…"
+
+msgid "Retrying…"
+msgstr "正在重试…"
+
+msgid "Task completed."
+msgstr "任务已完成。"
+
+msgid "Task failed."
+msgstr "任务失败。"
+
+msgid "Task cancelled."
+msgstr "任务已取消。"
+
+msgid "Task status unavailable."
+msgstr "无法获取任务状态。"
+
+msgid "View result"
+msgstr "查看结果"
+
 msgid "Changes saved."
 msgstr "更改已保存。"
 

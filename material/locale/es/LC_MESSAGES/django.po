@@ -343,6 +343,30 @@ msgstr "Cambia"
 msgid "New"
 msgstr "Nuevo"
 
+msgid "Waiting…"
+msgstr "En espera…"
+
+msgid "In progress…"
+msgstr "En curso…"
+
+msgid "Retrying…"
+msgstr "Reintentando…"
+
+msgid "Task completed."
+msgstr "Tarea completada."
+
+msgid "Task failed."
+msgstr "La tarea ha fallado."
+
+msgid "Task cancelled."
+msgstr "Tarea cancelada."
+
+msgid "Task status unavailable."
+msgstr "El estado de la tarea no está disponible."
+
+msgid "View result"
+msgstr "Ver resultado"
+
 msgid "Changes saved."
 msgstr "Cambios guardados."
 

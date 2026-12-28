@@ -344,6 +344,30 @@ msgstr "Измени"
 msgid "New"
 msgstr "Ново"
 
+msgid "Waiting…"
+msgstr "На чекању…"
+
+msgid "In progress…"
+msgstr "У току…"
+
+msgid "Retrying…"
+msgstr "Поновни покушај…"
+
+msgid "Task completed."
+msgstr "Задатак је завршен."
+
+msgid "Task failed."
+msgstr "Задатак није успео."
+
+msgid "Task cancelled."
+msgstr "Задатак је отказан."
+
+msgid "Task status unavailable."
+msgstr "Статус задатка није доступан."
+
+msgid "View result"
+msgstr "Прикажи резултат"
+
 msgid "Changes saved."
 msgstr "Измене су сачуване."
 

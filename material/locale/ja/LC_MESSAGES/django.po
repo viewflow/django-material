@@ -335,6 +335,30 @@ msgstr "変更"
 msgid "New"
 msgstr "新規"
 
+msgid "Waiting…"
+msgstr "待機中…"
+
+msgid "In progress…"
+msgstr "処理中…"
+
+msgid "Retrying…"
+msgstr "再試行中…"
+
+msgid "Task completed."
+msgstr "タスクが完了しました。"
+
+msgid "Task failed."
+msgstr "タスクが失敗しました。"
+
+msgid "Task cancelled."
+msgstr "タスクがキャンセルされました。"
+
+msgid "Task status unavailable."
+msgstr "タスクの状態を取得できません。"
+
+msgid "View result"
+msgstr "結果を表示"
+
 msgid "Changes saved."
 msgstr "変更を保存しました。"
 

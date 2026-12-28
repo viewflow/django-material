@@ -14,11 +14,13 @@ from django.contrib import messages
 from django.contrib.auth.models import User
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.core.validators import MaxLengthValidator, MinValueValidator
+from django.http import HttpResponseForbidden
 from django.shortcuts import render
 from django.test import override_settings
 from django.urls import path
 from django.utils import timezone
 from django.utils.html import format_html
+from django.views.decorators.cache import never_cache
 from django.views.generic import UpdateView
 from django_filters.widgets import QueryArrayWidget
 
@@ -1656,7 +1658,35 @@ def show_messages(request):
     return render(request, "material/base_page.html")
 
 
+@never_cache
+def report(request, step=None):
+    """A staff-only report that progresses without a worker."""
+    if not request.user.is_staff:
+        return HttpResponseForbidden("Private error page")
+    states = [
+        ("PENDING", None),
+        ("STARTED", 0),
+        ("RETRY", None),
+        ("PROGRESS", 75),
+        ("SUCCESS", None),
+    ]
+    state, percent = states[step or 0]
+    return render(
+        request,
+        "tests/report.html" if step is None else "tests/report.html#status",
+        {
+            "state": state,
+            "percent": percent,
+            "status_url": f"/status/{(step or 0) + 1}/",
+            "download": "/reports/download/",
+            "lines": range(60),
+        },
+    )
+
+
 urlpatterns = [
+    path("report/", report),
+    path("status/<int:step>/", report),
     path("messages/", show_messages),
     path(
         "edit/<int:pk>/",
@@ -1668,6 +1698,101 @@ urlpatterns = [
         ),
     ),
 ]
+
+
+@override_settings(ROOT_URLCONF=__name__, INSTALLED_APPS=settings.INSTALLED_APPS)
+class TaskStatusTests(BrowserTestCase):
+    def setUp(self):
+        super().setUp()
+        self.polls = []
+        self.page.clock.install()
+        self.page.on("request", self.record_poll)
+        self.page.goto(self.live_server_url + "/report/")
+        self.status = self.page.locator("main [role=status]")
+        expect(self.status).to_have_text("Waiting…")
+
+    def record_poll(self, request):
+        path = urlsplit(request.url).path
+        if path.startswith("/status/"):
+            self.polls.append(request)
+
+    def poll(self):
+        expect(self.status.locator("[hx-get][data-htmx-powered]")).to_have_count(1)
+        self.page.clock.fast_forward(2100)
+
+    def test_progress_preserves_the_page_and_stops_on_completion(self):
+        page = self.page
+        draft = page.get_by_role("textbox", name="Draft")
+        draft.fill("Unsubmitted notes")
+        page.evaluate("window.scrollTo(0, 460)")
+        progress = self.status.get_by_role("progressbar")
+        expect(progress).to_be_visible()
+        self.assertIsNone(progress.get_attribute("aria-valuenow"))
+        self.poll()
+        expect(progress).to_have_attribute("aria-valuenow", "0")
+        self.poll()
+        expect(self.status).to_have_text("Retrying…")
+        self.poll()
+        expect(progress).to_have_attribute("aria-valuenow", "75")
+        self.poll()
+        expect(self.status).to_contain_text("Task completed.")
+        expect(self.status.get_by_role("link", name="View result")).to_have_attribute(
+            "href", "/reports/download/"
+        )
+        expect(progress).to_have_count(0)
+        page.clock.fast_forward(5000)
+        self.assertEqual(len(self.polls), 4)
+        for index, request in enumerate(self.polls, 1):
+            self.assertEqual(request.url, self.live_server_url + f"/status/{index}/")
+            self.assertIn("hx-request", request.headers)
+        expect(draft).to_be_focused()
+        expect(draft).to_have_value("Unsubmitted notes")
+        self.assertEqual(page.evaluate("scrollY"), 460)
+        expect(page).to_have_url(self.live_server_url + "/report/")
+
+    def test_lost_access_stops_polling_without_inserting_the_error_page(self):
+        self.page.context.clear_cookies()
+        self.poll()
+        expect(self.status).to_have_text("Task status unavailable.")
+        self.page.clock.fast_forward(5000)
+        self.assertEqual(len(self.polls), 1)
+        expect(self.page.get_by_text("Private error page")).to_have_count(0)
+
+    def test_redirect_to_login_never_replaces_the_page_or_the_status(self):
+        self.page.route(
+            "**/status/*/",
+            lambda route: route.fulfill(status=302, headers={"Location": "/messages/"}),
+        )
+        self.poll()
+        expect(self.status).to_have_text("Task status unavailable.")
+        expect(self.page).to_have_url(self.live_server_url + "/report/")
+        expect(self.page.get_by_role("textbox", name="Draft")).to_be_visible()
+
+    def test_unexpected_html_cannot_replace_the_report(self):
+        title = self.page.title()
+        self.page.route(
+            "**/status/*/",
+            lambda route: route.fulfill(
+                content_type="text/html",
+                body="<title>Login</title><form>Sign in</form>",
+            ),
+        )
+        self.poll()
+        expect(self.status).to_have_text("Task status unavailable.")
+        expect(self.page.get_by_text("Sign in")).to_have_count(0)
+        expect(self.page).to_have_title(title)
+
+    def test_navigation_removes_the_poll_and_return_starts_only_one(self):
+        page = self.page
+        page.get_by_role("link", name="Leave report").click()
+        expect(page).to_have_url(self.live_server_url + "/messages/")
+        page.clock.fast_forward(5000)
+        self.assertFalse(self.polls)
+        page.go_back()
+        expect(self.status).to_have_text("Waiting…")
+        self.poll()
+        expect(self.status).to_contain_text("In progress…")
+        self.assertEqual(len(self.polls), 1)
 
 
 @override_settings(ROOT_URLCONF=__name__, INSTALLED_APPS=settings.INSTALLED_APPS)

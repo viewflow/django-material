@@ -344,6 +344,30 @@ msgstr "Изменить"
 msgid "New"
 msgstr "Новый"
 
+msgid "Waiting…"
+msgstr "В ожидании…"
+
+msgid "In progress…"
+msgstr "Выполняется…"
+
+msgid "Retrying…"
+msgstr "Повторная попытка…"
+
+msgid "Task completed."
+msgstr "Задача выполнена."
+
+msgid "Task failed."
+msgstr "Не удалось выполнить задачу."
+
+msgid "Task cancelled."
+msgstr "Задача отменена."
+
+msgid "Task status unavailable."
+msgstr "Статус задачи недоступен."
+
+msgid "View result"
+msgstr "Посмотреть результат"
+
 msgid "Changes saved."
 msgstr "Изменения сохранены."
 

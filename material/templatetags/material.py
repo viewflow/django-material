@@ -15,6 +15,8 @@ from django.http import Http404
 from django.urls import NoReverseMatch, URLResolver, get_resolver
 from django.utils.encoding import force_str
 from django.utils.html import conditional_escape, format_html
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import gettext as _
 
 from material.contrib import auth
 from material.forms import FormLayout
@@ -205,6 +207,85 @@ def object_card(context, obj, *fields, actions=False):
         "layout": view.layout,
         "icon": getattr(viewset, "icon", None),
         "actions": actions,
+    }
+
+
+def _local_path(url):
+    if (
+        url
+        and url.startswith("/")
+        and url_has_allowed_host_and_scheme(url, allowed_hosts=set())
+    ):
+        return url
+
+
+@register.inclusion_tag("material/includes/task_status.html")
+def task_status(
+    state, status_url=None, *, progress=None, result_url=None, message=None
+):
+    """Show a background task without importing Celery or reading its result.
+
+    In reports/detail.html, use the same partial for the page and for polling::
+
+        {% load material %}
+        {% partialdef status inline %}
+          {% task_status state status_url progress=percent result_url=download %}
+        {% endpartialdef %}
+
+    Supply local paths and a percentage from 0 to 100, or None when unknown.
+    Check access on every request, including the download. Map custom worker
+    states in the application. Never use an exception or traceback as the message.
+    For example, the status view for a Celery task could be::
+
+        from celery.result import AsyncResult
+        from django.views.decorators.cache import never_cache
+
+        @never_cache
+        def report_status(request, pk):
+            if not request.user.is_authenticated:
+                raise PermissionDenied
+            report = get_object_or_404(Report, pk=pk, owner=request.user)
+            job = AsyncResult(report.task_id)
+            state = job.state
+            info = job.info if state == "PROGRESS" else None
+            return render(request, "reports/detail.html#status", {
+                "state": state,
+                "status_url": request.path,
+                "percent": info.get("percent") if isinstance(info, dict) else None,
+                "download": reverse("report-download", args=[pk]),
+            })
+    """
+    state = force_str(state).upper()
+    if state in ("PENDING", "RECEIVED"):
+        label = _("Waiting…")
+    elif state in ("STARTED", "PROGRESS"):
+        label = _("In progress…")
+    elif state == "RETRY":
+        label = _("Retrying…")
+    elif state == "SUCCESS":
+        return {
+            "message": message or _("Task completed."),
+            "result_url": _local_path(result_url),
+        }
+    elif state == "FAILURE":
+        return {"message": message or _("Task failed.")}
+    elif state in ("REVOKED", "CANCELLED"):
+        return {"message": message or _("Task cancelled.")}
+    else:
+        return {"message": _("Task status unavailable.")}
+
+    if not _local_path(status_url):
+        return {"message": _("Task status unavailable.")}
+    try:
+        percent = float(progress)
+    except (ValueError, TypeError, OverflowError):
+        percent = None
+    return {
+        "message": message or label,
+        "status_url": status_url.partition("#")[0],
+        "progress": (
+            round(percent, 1) if percent is not None and 0 <= percent <= 100 else None
+        ),
     }
 
 

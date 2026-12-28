@@ -1,0 +1,15 @@
+{% extends "material/base_page.html" %}
+{% load material %}
+
+{% block page-title %}Report{% endblock %}
+{% block content %}
+  <a href="/messages/">Leave report</a>
+  <form method="post">
+    {% csrf_token %}
+    <label>Draft <input name="notes"></label>
+    {% partialdef status inline %}
+      {% task_status state status_url progress=percent result_url=download %}
+    {% endpartialdef %}
+    {% for line in lines %}<p>Report line {{ line }}</p>{% endfor %}
+  </form>
+{% endblock %}

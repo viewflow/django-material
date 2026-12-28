@@ -331,6 +331,30 @@ msgstr "변경"
 msgid "New"
 msgstr "새로 만들기"
 
+msgid "Waiting…"
+msgstr "대기 중…"
+
+msgid "In progress…"
+msgstr "진행 중…"
+
+msgid "Retrying…"
+msgstr "다시 시도 중…"
+
+msgid "Task completed."
+msgstr "작업이 완료되었습니다."
+
+msgid "Task failed."
+msgstr "작업이 실패했습니다."
+
+msgid "Task cancelled."
+msgstr "작업이 취소되었습니다."
+
+msgid "Task status unavailable."
+msgstr "작업 상태를 확인할 수 없습니다."
+
+msgid "View result"
+msgstr "결과 보기"
+
 msgid "Changes saved."
 msgstr "변경 사항이 저장되었습니다."
 

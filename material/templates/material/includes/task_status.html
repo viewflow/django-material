@@ -1,0 +1,16 @@
+{% load i18n l10n %}
+<div class="mf-task-status" role="status" aria-atomic="true">
+  <div class="mf-task-update"{% if status_url %}
+       hx-get="{{ status_url|force_escape }}" hx-trigger="load delay:2s" hx-indicator="this"
+       hx-select=".mf-task-update" hx-swap="outerHTML ignoreTitle:true"
+       hx-config='{"redirect":"error","cache":"no-store"}'
+       data-unavailable="{% trans 'Task status unavailable.' %}"{% endif %}>
+    <span>{{ message|force_escape }}</span>
+    {% if status_url %}
+      {% if progress != None %}<span aria-hidden="true">{{ progress|floatformat:"-1" }}%</span>{% endif %}
+      <material-linear-progress label="{{ message|force_escape }}"{% if progress != None %} value="{{ progress|unlocalize }}"{% endif %}></material-linear-progress>
+    {% elif result_url %}
+      <a href="{{ result_url|force_escape }}">{% trans 'View result' %}</a>
+    {% endif %}
+  </div>
+</div>
