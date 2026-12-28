@@ -1,0 +1,83 @@
+.demo-apps,
+.demo-shortcuts {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+
+.demo-apps {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  max-inline-size: 72rem;
+}
+
+.demo-shortcuts:only-child { display: contents; }
+
+.demo-apps > .mf-pane {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 1rem;
+}
+
+.demo-apps material-card { container-type: inline-size; }
+
+/* A long list can sit beside two shorter cards. */
+.demo-apps > material-card:has(material-list-item:nth-child(8)) { grid-row: span 2; }
+
+.demo-apps material-card::part(surface) {
+  border-radius: 1.25rem;
+  background: var(--mf-sheet);
+}
+
+.demo-apps material-card::part(content) { padding: 0.5rem; }
+
+.demo-apps material-card material-list { margin-inline: 0.5rem; }
+
+.demo-apps h2 { margin: 0; }
+
+.demo-apps h2 a {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.5rem;
+  border-radius: 0.875rem;
+  font-size: clamp(1.0625rem, 6cqi, 1.25rem);
+  font-weight: 500;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  transition: background-color var(--md-motion-effects);
+}
+
+.demo-apps h2 a:hover { background: var(--md-sys-color-surface-container-high); }
+
+.demo-apps h2 a:focus-visible {
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+}
+
+.demo-apps .mf-icon {
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  margin: 0;
+  border-radius: 0.75rem;
+}
+
+.demo-apps .mf-icon > span { font-size: 1.375rem; }
+
+.demo-apps h2 a > .material-symbols-outlined {
+  margin-inline-start: auto;
+  font-size: 1.25rem;
+  color: var(--md-sys-color-primary);
+}
+
+.demo-apps h2 a:dir(rtl) > .material-symbols-outlined { scale: -1 1; }
+
+.demo-apps aside h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem 0.75rem;
+  color: var(--md-sys-color-on-surface-variant);
+}

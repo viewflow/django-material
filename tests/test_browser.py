@@ -103,6 +103,11 @@ class ToolbarTests(BrowserTestCase):
         expect(main.get_by_role("status")).to_have_text("Nothing found")
         main.get_by_role("link", name="Clear").click()
         expect(main.get_by_role("link", name="Widgets")).to_be_visible()
+        forms_card = main.locator("material-card").filter(
+            has=self.page.get_by_role("link", name="Widgets", exact=True)
+        )
+        forms_card.get_by_role("link", name="Forms", exact=True).press("Enter")
+        expect(self.page).to_have_url(self.live_server_url + "/forms/")
 
     def test_logo_stays_in_place_with_and_without_search(self):
         self.page.context.add_cookies(
