@@ -37,6 +37,15 @@ COUNTRIES = [
 ]
 
 
+class StarRating(forms.RadioSelect):
+    """Django renders this widget with its own template and media."""
+
+    template_name = "forms/star_rating.html"
+
+    class Media:
+        css = {"all": ("forms/star_rating.css",)}
+
+
 class WidgetsForm(Form):
     """Every widget of Django and of the package."""
 
@@ -75,6 +84,13 @@ class WidgetsForm(Form):
         choices=COUNTRIES, required=False, initial=["kz"]
     )
     radio = forms.ChoiceField(choices=SIZES, widget=forms.RadioSelect, initial="M")
+    rating = forms.TypedChoiceField(
+        choices=[(n, "1 star" if n == 1 else f"{n} stars") for n in range(1, 6)],
+        coerce=int,
+        widget=StarRating,
+        initial=4,
+        required=False,
+    )
     checkboxes = forms.MultipleChoiceField(
         choices=COUNTRIES,
         widget=forms.CheckboxSelectMultiple,
@@ -120,7 +136,10 @@ class WidgetsForm(Form):
         FieldSet(
             "Choices",
             Row("select", "select_multiple"),
-            Row(Column("radio", "boolean", "null_boolean"), "checkboxes"),
+            Row(
+                Column("radio", "boolean", "null_boolean"),
+                Column("checkboxes", "rating"),
+            ),
         ),
         FieldSet("Files and rich text", "file", "html", "json"),
     )

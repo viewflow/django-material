@@ -62,6 +62,7 @@ def reload_settings(*args, **kwargs):
     setting, value = kwargs["setting"], kwargs["value"]
     if setting == "MATERIAL":
         settings = Settings(value)
+        renderers.WidgetRenderer._get_renderer_for_class.cache_clear()
 
 
 setting_changed.connect(reload_settings)

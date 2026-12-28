@@ -1,0 +1,11 @@
+<div class="demo-rating"{% if widget.attrs.id %} id="{{ widget.attrs.id }}"{% endif %}>
+  {% for group, options, index in widget.optgroups %}{% for option in options %}
+    <label>
+      {% include "django/forms/widgets/input.html" with widget=option %}
+      <span class="mf-spoken">{{ option.label }}</span>
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24">
+        <path d="M12 2.6 15 9l7 .8-5.2 4.8 1.4 7-6.2-3.5-6.2 3.5 1.4-7L2 9.8 9 9Z"/>
+      </svg>
+    </label>
+  {% endfor %}{% endfor %}
+</div>

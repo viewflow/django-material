@@ -618,6 +618,32 @@ class WidgetsFormTests(BrowserTestCase):
         self.assertEqual(data["volume"], 5)
         self.assertNotIn("password", data)
 
+    @override_settings(SECURE_CSP=demo_settings.SECURE_CSP)
+    def test_custom_rating_template_survives_validation_and_submits(self):
+        page = self.page
+        page.goto(self.live_server_url + "/forms/")
+        group = page.get_by_role("group", name="Rating", exact=True)
+        expect(group.get_by_role("radio")).to_have_count(5)
+        expect(group.get_by_role("radio", name="4 stars")).to_be_checked()
+        group.get_by_role("radio", name="2 stars").click()
+        group.get_by_role("radio", name="2 stars").press("ArrowRight")
+        three = group.get_by_role("radio", name="3 stars")
+        expect(three).to_be_checked()
+        expect(three).to_have_css("opacity", "0")
+        self.fill_required_fields()
+        page.locator("input[name=slug]").fill("bad slug")
+        save = page.get_by_role("button", name="Save", exact=True)
+        save.click()
+        expect(page.locator("input[name=slug]")).to_have_attribute(
+            "aria-invalid", "true"
+        )
+        expect(three).to_be_checked()
+        page.locator("input[name=slug]").fill("good-slug")
+        page.locator("input[type=password]").fill("test")
+        save.click()
+        result = json.loads(page.locator("main pre").text_content())
+        self.assertEqual(result["rating"], 3)
+
     def test_impossible_date_keeps_all_three_selections(self):
         self.page.goto(self.live_server_url + "/forms/")
         field = self.page.get_by_role("group", name="Select date", exact=True)

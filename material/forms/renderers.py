@@ -14,8 +14,9 @@ field, pass it with the widget::
 
     forms.CheckboxInput(attrs={"tag": "material-switch"})
 
-To change it for all fields, use the `WIDGET_RENDERERS` key of the `MATERIAL`
-settings.
+Widgets with their own template or render method keep their Django markup.
+Register the widget in `MATERIAL["WIDGET_RENDERERS"]` to use a Material
+renderer instead. Subclasses that just customize attrs inherit the usual tag.
 """
 
 import html
@@ -218,13 +219,67 @@ class WidgetRenderer:
     ) -> "Type[WidgetRenderer]":
         from material.conf import settings
 
-        for klass in widget_class.mro()[:-2]:
-            try:
+        for klass in widget_class.__mro__:
+            if klass in settings.WIDGET_RENDERERS:
                 return settings.WIDGET_RENDERERS[klass]
-            except KeyError:
-                continue
+            # A third-party widget can replace its parent's HTML entirely.
+            # Stop before e.g. a custom Select inherits SelectRenderer.
+            if klass.__module__ not in (
+                forms.widgets.__name__,
+                filter_widgets.__name__,
+            ) and ("template_name" in vars(klass) or "render" in vars(klass)):
+                return DjangoWidgetRenderer
 
         return InputRenderer
+
+
+class DjangoWidgetRenderer(WidgetRenderer):
+    """Keep a widget's own HTML inside a Material field with messages."""
+
+    def render_widget(self, name, value, attrs, *, context=None):
+        slot = _WidgetElement()
+        if _is_hidden_widget(self.widget):
+            self.root.append(slot)
+            root = slot
+        else:
+            if "id" in self.widget.attrs:
+                attrs.setdefault("id", self.widget.attrs["id"])
+            with _group(self, {"widget": {"attrs": attrs}}) as root:
+                root.append(slot)
+            # The widget owns its ID. Connect its input to the group caption
+            # when the widget provides a label target.
+            widget_id = root.attrib.pop("id", None)
+            label_for = widget_id and self.widget.id_for_label(widget_id)
+            legend = root.find("legend")
+            if label_for and legend is not None:
+                label = ElementTree.SubElement(legend, "label", {"for": label_for})
+                label.text, legend.text = legend.text, None
+            if self.bound_field.errors:
+                root.set("aria-invalid", "true")
+                attrs["aria-invalid"] = "true"
+            if attrs.get("disabled"):
+                root.set("disabled", "disabled")
+            if "aria-describedby" not in self.widget.attrs and root.get(
+                "aria-describedby"
+            ):
+                attrs["aria-describedby"] = root.get("aria-describedby")
+
+        renderer = self.bound_field.form.renderer
+        if context is not None and type(self.widget).render is forms.Widget.render:
+            # MultiWidget has already formatted the value and built the context.
+            slot.html = mark_safe(
+                renderer.render(context["widget"]["template_name"], context)
+            )
+        else:
+            slot.html = self.widget.render(name, value, attrs=attrs, renderer=renderer)
+        return root
+
+    def create_root(self, context):
+        # A MultiWidget provides a separate name and ID for each part.
+        part = context["widget"]
+        return self.render_widget(
+            part["name"], part["value"], part["attrs"], context=context
+        )
 
 
 class CheckboxRenderer(WidgetRenderer):
@@ -1506,6 +1561,10 @@ class FormLayout:
         if bound_field.auto_id and "id" not in widget.attrs:
             attrs.setdefault("id", bound_field.auto_id)
 
+        if renderer_class is DjangoWidgetRenderer:
+            return renderer_class(root, bound_field, layout_node).render_widget(
+                bound_field.html_name, value, attrs
+            )
         if renderer_class is FilterValuesRenderer:
             return renderer_class(root, bound_field, layout_node).render_values(
                 attrs, value
@@ -1987,24 +2046,35 @@ class _ValueElement(ElementTree.Element):
         self.field, self.label, self.value = field, label, value
 
 
+class _WidgetElement(ElementTree.Element):
+    """A Django widget may return several elements and non-XML HTML."""
+
+    def __init__(self):
+        super().__init__("mf-widget")
+
+
 def _render_html(root, context):
     html = ElementTree.tostring(root, encoding="unicode", method="html")
-    if "<mf-value>" not in html:
+    if "<mf-value>" not in html and "<mf-widget>" not in html:
         return mark_safe(html)
     # ElementTree escapes text, including user input that looks like a slot.
-    # Insert links and localized values only after serializing the form.
+    # Insert widget HTML, links and localized values after serializing the form.
     context = context or Context()
     html = (
         html.replace("{", "{{")
         .replace("}", "}}")
+        .replace("<mf-widget></mf-widget>", "{}")
         .replace(
             "<mf-value></mf-value>",
             '<div class="mf-value"><span>{}</span><div>{}</div></div>',
         )
     )
     texts = []
-    for item in root.iter("mf-value"):
-        texts.extend((item.label, _display(context, item.field, item.value)))
+    for item in root.iter():
+        if isinstance(item, _ValueElement):
+            texts.extend((item.label, _display(context, item.field, item.value)))
+        elif isinstance(item, _WidgetElement):
+            texts.append(item.html)
     return format_html(html, *texts)
 
 

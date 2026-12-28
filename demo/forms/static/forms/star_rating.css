@@ -1,0 +1,33 @@
+.demo-rating {
+  display: flex;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.demo-rating label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-radius: 50%;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.demo-rating input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.demo-rating label:has(:checked, ~ label :checked) {
+  color: var(--md-sys-color-primary);
+  fill: currentColor;
+}
+
+.demo-rating label:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.demo-rating label:has(:focus-visible) { outline: 2px solid var(--md-sys-color-primary); }
