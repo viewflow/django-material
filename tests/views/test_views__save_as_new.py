@@ -108,8 +108,10 @@ class SaveAsNewTests(TestCase):
         self.assertEqual(self.order.ordercomment_set.get().text, "Paid")
 
     def test_create_form_selects_relations_and_applies_defaults(self):
-        self.assertContains(self.client.get(self.url), 'name="_saveasnew"')
-        self.assertNotContains(self.client.get("/shops/7/add/"), 'name="_saveasnew"')
+        self.assertContains(self.client.get(self.url), 'data-submit-name="_saveasnew"')
+        self.assertNotContains(
+            self.client.get("/shops/7/add/"), "<material-split-button"
+        )
         response = self.client.post(self.url, self.data)
         self.assertRedirects(response, "/shops/7/")
         copy = SalesOrder.objects.get(number="B")
@@ -164,7 +166,9 @@ class SaveAsNewTests(TestCase):
             ("has_view_permission", lambda self, user, obj=None: obj is None),
         ]:
             with self.subTest(setting=setting), patch.object(Orders, setting, value):
-                self.assertNotContains(self.client.get(self.url), 'name="_saveasnew"')
+                self.assertNotContains(
+                    self.client.get(self.url), "<material-split-button"
+                )
                 self.assertEqual(self.client.post(self.url, self.data).status_code, 403)
         self.assertEqual(SalesOrder.objects.count(), 1)
         self.assert_original_intact()

@@ -221,8 +221,9 @@ class ObjectURLTests(TestCase):
         change = reverse("entry:change", args=[7, "A/B"])
         data = {"code": "A/B", "name": "First", "_list_query": "_search=A"}
         form = self.client.get(add)
-        self.assertContains(form, 'name="_continue"')
-        self.assertContains(form, 'name="_addanother"')
+        self.assertContains(form, "<material-split-button", count=1)
+        self.assertContains(form, 'data-submit-name="_continue"')
+        self.assertContains(form, 'data-submit-name="_addanother"')
         self.assertRedirects(self.client.post(add, {**data, "_continue": "1"}), change)
         data["name"] = "Second"
         self.assertRedirects(
@@ -253,8 +254,8 @@ class ObjectURLTests(TestCase):
     def test_save_actions_are_opt_in(self):
         add = "/product/add/"
         form = self.client.get(add)
-        self.assertNotContains(form, 'name="_continue"')
-        self.assertNotContains(form, 'name="_addanother"')
+        self.assertNotContains(form, "<material-split-button")
+        self.assertContains(form, "<material-button>Save</material-button>")
         response = self.client.post(
             add, {"name": "First", "code": "ABC", "_continue": "1"}
         )
@@ -264,8 +265,8 @@ class ObjectURLTests(TestCase):
         add = "/entry/7/add/"
         with patch.object(EntryViewset, "has_change_permission", return_value=False):
             form = self.client.get(add)
-            self.assertNotContains(form, 'name="_continue"')
-            self.assertContains(form, 'name="_addanother"')
+            self.assertNotContains(form, 'data-submit-name="_continue"')
+            self.assertContains(form, 'data-submit-name="_addanother"')
             with patch.object(
                 EntryViewset, "get_success_url", return_value="/personal/7/"
             ):
@@ -280,8 +281,8 @@ class ObjectURLTests(TestCase):
         self.assertRedirects(response, root + "last/detail/")
         change = root + "last/change/"
         form = self.client.get(change)
-        self.assertNotContains(form, 'name="_addanother"')
-        self.assertContains(form, 'name="_continue"')
+        self.assertNotContains(form, 'data-submit-name="_addanother"')
+        self.assertContains(form, 'data-submit-name="_continue"')
         response = self.client.post(
             change, {**data, "name": "Published", "_continue": "1"}
         )

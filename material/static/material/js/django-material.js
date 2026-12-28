@@ -213,6 +213,16 @@
   addEventListener('materialMenuSelect', ({target, detail}) => {
     if (target.dataset.href) follow(target.dataset.href, target);
     if (target.dataset.submit) document.getElementById(target.dataset.submit).requestSubmit();
+    if (target.dataset.submitName) {
+      // Only the chosen action is a submitter. Enter keeps the default save.
+      const form = target.closest('form');
+      const button = Object.assign(document.createElement('button'), {
+        type: 'submit', hidden: true, name: target.dataset.submitName, value: detail.value,
+      });
+      form.append(button);
+      form.requestSubmit(button);
+      button.remove();
+    }
     const name = target.parentElement.dataset.setting;
     if (name) {
       localStorage.setItem(name, detail.value);
@@ -598,7 +608,7 @@
   }, true);
 
   const setLock = (locked) => {
-    document.querySelectorAll('form material-button').forEach((button) => {
+    document.querySelectorAll('form :is(material-button, material-split-button)').forEach((button) => {
       if (locked && !button.disabled) {
         button.disabled = true;
         button.dataset.locked = '';
