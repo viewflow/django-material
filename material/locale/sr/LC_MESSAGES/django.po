@@ -368,6 +368,9 @@ msgstr "Статус задатка није доступан."
 msgid "View result"
 msgstr "Прикажи резултат"
 
+msgid "The object changed. Reload the page and try again."
+msgstr "Објекат је измењен. Поново учитајте страницу и покушајте још једном."
+
 msgid "Changes saved."
 msgstr "Измене су сачуване."
 

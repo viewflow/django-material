@@ -370,6 +370,9 @@ msgstr "Stato dell’operazione non disponibile."
 msgid "View result"
 msgstr "Visualizza risultato"
 
+msgid "The object changed. Reload the page and try again."
+msgstr "L’oggetto è stato modificato. Ricarica la pagina e riprova."
+
 msgid "Changes saved."
 msgstr "Modifiche salvate."
 

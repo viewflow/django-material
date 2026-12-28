@@ -64,9 +64,9 @@ class BaseObjectActionView(
     def get_form(self, form_class=None):
         form_class = form_class or self.get_form_class()
         kwargs = self.get_form_kwargs()
-        if issubclass(form_class, forms.ModelForm):
+        if issubclass(form_class, forms.ModelForm) and "instance" not in kwargs:
             # Django applies valid fields to the instance even if another field fails.
-            kwargs.setdefault("instance", copy(self.object))
+            kwargs["instance"] = copy(self.object)
         return form_class(**kwargs)
 
     def get_context_data(self, **kwargs):

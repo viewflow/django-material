@@ -1318,6 +1318,36 @@ class AgendaFormTests(BrowserTestCase):
         expect(link).to_have_attribute("aria-current", "page")
         expect(link).to_have_accessible_name(f"Agendas {count}")
 
+    def test_review_a_meeting_agenda(self):
+        root = self.live_server_url + "/forms/agenda/"
+        self.page.goto(root + "add/")
+        main = self.page.locator("main")
+        main.get_by_role("textbox", name="Meeting").fill("Sprint planning")
+        main.get_by_role("button", name="Add Topics").click()
+        main.get_by_role("textbox", name="Subject 1").fill("Review priorities")
+        main.get_by_role("textbox", name="Minutes 1").fill("15")
+        self.choose_save_action("Save and continue editing")
+        meeting = main.get_by_role("link", name="Sprint planning")
+        actions = main.get_by_role("button", name="Actions", exact=True)
+        actions.click()
+        main.get_by_role("menuitem", name="Request changes").click()
+        note = "Leave time to discuss priorities"
+        main.get_by_role("textbox", name="Requested changes").fill(note)
+        main.get_by_role("button", name="Request changes").click()
+        expect(self.page).to_have_url(root)
+        expect(main.get_by_text("Changes requested", exact=True)).to_be_visible()
+        meeting.click()
+        expect(main.get_by_text(note)).to_be_visible()
+        for action in ("Reopen review", "Approve agenda"):
+            actions.click()
+            main.get_by_role("menuitem", name=action).click()
+            main.get_by_role("button", name=action).click()
+            expect(self.page).to_have_url(root)
+            meeting.click()
+        expect(
+            main.get_by_role("textbox", name="Meeting")
+        ).to_have_accessible_description("Approved")
+
     def test_reschedule_shows_the_new_time_and_a_link_to_the_meeting(self):
         self.page.goto(self.live_server_url + "/forms/agenda/add/")
         main = self.page.locator("main")

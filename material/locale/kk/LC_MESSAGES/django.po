@@ -363,6 +363,9 @@ msgstr "Тапсырма күйі қолжетімсіз."
 msgid "View result"
 msgstr "Нәтижені көру"
 
+msgid "The object changed. Reload the page and try again."
+msgstr "Нысан өзгерді. Бетті қайта жүктеп, қайталап көріңіз."
+
 msgid "Changes saved."
 msgstr "Өзгерістер сақталды."
 

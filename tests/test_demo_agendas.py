@@ -72,6 +72,39 @@ class AgendaTests(TestCase):
             ["What went well", "What to improve"],
         )
 
+    def test_review_actions_follow_the_saved_agenda_state(self):
+        base = f"/forms/agenda/{self.agenda.pk}/transition/"
+        approve, reject, reopen = (
+            base + slug + "/" for slug in ("approve", "reject", "reopen")
+        )
+        page = self.client.get(self.url)
+        self.assertContains(page, f'data-href="{approve}"')
+        self.assertContains(page, f'data-href="{reject}"')
+        self.assertNotContains(page, reopen)
+        self.assertContains(self.client.post(reject), "This field is required.")
+        note = "Add time for questions"
+        response = self.client.post(reject, {"review_note": note, "status": "approved"})
+        self.assertRedirects(response, "/forms/agenda/")
+        self.agenda.refresh_from_db()
+        self.assertEqual(self.agenda.status, Agenda.Status.REJECTED)
+        self.assertEqual(self.agenda.review_note, note)
+        page = self.client.get(self.url)
+        self.assertContains(page, note)
+        self.assertContains(page, f'data-href="{reopen}"')
+        self.assertNotContains(page, approve)
+        self.assertEqual(self.client.post(approve).status_code, 403)
+        self.assertEqual(LogEntry.objects.count(), 1)
+        self.assertContains(self.client.get(reopen), note)
+        self.assertRedirects(self.client.post(reopen), "/forms/agenda/")
+        self.assertIn(
+            "requested changes", LogEntry.objects.latest("pk").get_change_message()
+        )
+        self.assertRedirects(self.client.post(approve), "/forms/agenda/")
+        self.agenda.refresh_from_db()
+        self.assertEqual(self.agenda.status, Agenda.Status.APPROVED)
+        self.assertEqual(self.agenda.review_note, "")
+        self.assertEqual(LogEntry.objects.count(), 3)
+
     def test_history_records_saved_topic_keys_and_fields_without_contents(self):
         self.assertRedirects(
             self.client.post(self.url, self.mixed_changes()), "/forms/agenda/"

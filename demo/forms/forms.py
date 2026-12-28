@@ -24,6 +24,7 @@ from material.forms import (
     Span,
     TabularFormSet,
     TotalCounterWidget,
+    Value,
 )
 
 from .models import Address, Agenda, Topic
@@ -516,21 +517,24 @@ class AgendaForm(ModelForm):
     total_minutes = forms.IntegerField(
         required=False, widget=TotalCounterWidget(expression="sum(topics.minutes)")
     )
-    layout = Layout(
-        Row(
-            Span("meeting", desktop=6, tablet=8, mobile=4),
-            Span("starts_at", desktop=4, tablet=5, mobile=4),
-            Span("total_minutes", desktop=2, tablet=3, mobile=4),
-        ),
-        FormSet("topics"),
+    details = Row(
+        Span("meeting", desktop=6, tablet=8, mobile=4),
+        Span("starts_at", desktop=4, tablet=5, mobile=4),
+        Span("total_minutes", desktop=2, tablet=3, mobile=4),
     )
+    layout = Layout(details, FormSet("topics"))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if not self.instance._state.adding:
+            self.fields["meeting"].help_text = self.instance.get_status_display()
             self.fields["starts_at"].help_text = (
-                "Opening “Reschedule meeting” discards unsaved edits."
+                "Save edits before using the Actions menu."
             )
+            if self.instance.review_note:
+                self.layout = Layout(
+                    self.details, Value("review_note"), FormSet("topics")
+                )
 
     class Meta:
         model = Agenda

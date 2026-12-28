@@ -17,6 +17,7 @@ from django_filters import BooleanFilter, DateTimeFromToRangeFilter, FilterSet
 from formtools.wizard.views import SessionWizardView
 
 from demo.crud.atlas.models import City
+from material.contrib.fsm import FlowViewsMixin
 from material.contrib.history import AdminHistoryMixin
 from material.forms import FormAjaxCompleteMixin, FormDependentSelectMixin
 from material.urls import Application, ModelViewset, menu_path
@@ -25,6 +26,7 @@ from material.views import Action, BaseBulkActionView, BaseObjectActionView
 
 from . import forms
 from .models import Agenda
+from .review import AgendaReview, ReviewAgenda
 
 
 def form_data(form):
@@ -217,14 +219,19 @@ class AgendaFilterSet(FilterSet):
         return upcoming_meetings(queryset) if value else queryset
 
 
-class AgendaViewset(AdminHistoryMixin, ModelViewset):
+class AgendaViewset(FlowViewsMixin, AdminHistoryMixin, ModelViewset):
     icon = "event_note"
     model = Agenda
     form_class = forms.AgendaForm
     form_save_actions = ("continue", "add_another", "save_as_new")
     queryset = Agenda.objects.prefetch_related("topics")
-    list_columns = ("meeting", "starts_at", "first_topic", "total_minutes")
+    list_columns = ("meeting", "starts_at", "first_topic", "total_minutes", "status")
     list_filterset_class = AgendaFilterSet
+    flow_state = AgendaReview.stage
+    transition_view_class = ReviewAgenda
+
+    def get_transition_fields(self, request, obj, slug):
+        return ("review_note",) if slug == "reject" else ()
 
     def menu_count(self, request):
         return upcoming_meetings(self.queryset).count()

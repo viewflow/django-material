@@ -368,6 +368,9 @@ msgstr "Статус задачи недоступен."
 msgid "View result"
 msgstr "Посмотреть результат"
 
+msgid "The object changed. Reload the page and try again."
+msgstr "Объект изменился. Обновите страницу и повторите попытку."
+
 msgid "Changes saved."
 msgstr "Изменения сохранены."
 

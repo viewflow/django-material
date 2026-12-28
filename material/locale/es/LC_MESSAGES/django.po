@@ -367,6 +367,9 @@ msgstr "El estado de la tarea no está disponible."
 msgid "View result"
 msgstr "Ver resultado"
 
+msgid "The object changed. Reload the page and try again."
+msgstr "El objeto ha cambiado. Recarga la página y vuelve a intentarlo."
+
 msgid "Changes saved."
 msgstr "Cambios guardados."
 

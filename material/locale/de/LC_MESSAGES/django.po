@@ -368,6 +368,9 @@ msgstr "Aufgabenstatus nicht verfügbar."
 msgid "View result"
 msgstr "Ergebnis anzeigen"
 
+msgid "The object changed. Reload the page and try again."
+msgstr "Das Objekt wurde geändert. Laden Sie die Seite neu und versuchen Sie es erneut."
+
 msgid "Changes saved."
 msgstr "Änderungen gespeichert."
 

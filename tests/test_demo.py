@@ -98,6 +98,8 @@ class Test(TestCase):
             "/forms/agenda/add/",
             f"/forms/agenda/{agenda.pk}/change/",
             f"/forms/agenda/{agenda.pk}/reschedule/",
+            f"/forms/agenda/{agenda.pk}/transition/approve/",
+            f"/forms/agenda/{agenda.pk}/transition/reject/",
             "/forms/wizard/",
             "/accounts/login/",
             "/accounts/profile/",

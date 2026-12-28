@@ -503,6 +503,15 @@ wheels = [
 ]
 
 [[package]]
+name = "django-fsm"
+version = "5.1.2"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/09/43/3b4ecb1e05a19dc296ef9d5d1c7ed38c843324f57ec1ef935ad47f3881e5/django_fsm-5.1.2.tar.gz", hash = "sha256:d2eb83ed991dd88e20c39c1a3fbf5938688f9e0c47c694c7ce1009eb713aca41", size = 90081, upload-time = "2026-12-18T12:11:18.657Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/97/97/c89e3d41d557f16c1e6d1bb3f8de8316cd720704fca0e3e4f93ced17c209/django_fsm-5.1.2-py3-none-any.whl", hash = "sha256:ea4f875a62a9d9b8cccd14edcafb021c6202336f11b92392b4802fa130fa09a4", size = 49321, upload-time = "2026-12-18T12:11:17.409Z" },
+]
+
+[[package]]
 name = "django-import-export"
 version = "4.4.8"
 source = { registry = "https://pypi.org/simple" }
@@ -538,6 +547,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+fsm = [
+    { name = "django-fsm" },
+]
 import-export = [
     { name = "django-import-export" },
 ]
@@ -555,6 +567,7 @@ dev = [
     { name = "black" },
     { name = "build" },
     { name = "django-formtools" },
+    { name = "django-fsm" },
     { name = "django-import-export" },
     { name = "django-jsonstore" },
     { name = "html5lib" },
@@ -571,10 +584,11 @@ requires-dist = [
     { name = "django", specifier = ">=6.1" },
     { name = "django-filter", specifier = ">=26.2" },
     { name = "django-formtools", marker = "extra == 'wizard'", specifier = ">=2.7" },
+    { name = "django-fsm", marker = "extra == 'fsm'", specifier = ">=5.1.2" },
     { name = "django-import-export", marker = "extra == 'import-export'", specifier = ">=4.4" },
     { name = "django-jsonstore", marker = "extra == 'jsonstore'", specifier = ">=26.11" },
 ]
-provides-extras = ["import-export", "jsonstore", "wizard"]
+provides-extras = ["fsm", "import-export", "jsonstore", "wizard"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -582,6 +596,7 @@ dev = [
     { name = "black", specifier = ">=26.12" },
     { name = "build", specifier = ">=1.6" },
     { name = "django-formtools", specifier = ">=2.7" },
+    { name = "django-fsm", specifier = ">=5.1.2" },
     { name = "django-import-export", specifier = ">=4.4" },
     { name = "django-jsonstore", specifier = ">=26.11" },
     { name = "html5lib", specifier = ">=1.1" },

@@ -359,6 +359,9 @@ msgstr "タスクの状態を取得できません。"
 msgid "View result"
 msgstr "結果を表示"
 
+msgid "The object changed. Reload the page and try again."
+msgstr "オブジェクトが変更されました。ページを再読み込みして、もう一度お試しください。"
+
 msgid "Changes saved."
 msgstr "変更を保存しました。"
 

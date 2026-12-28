@@ -355,6 +355,9 @@ msgstr "无法获取任务状态。"
 msgid "View result"
 msgstr "查看结果"
 
+msgid "The object changed. Reload the page and try again."
+msgstr "对象已更改。请刷新页面后重试。"
+
 msgid "Changes saved."
 msgstr "更改已保存。"
 

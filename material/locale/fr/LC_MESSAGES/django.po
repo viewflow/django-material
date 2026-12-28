@@ -366,6 +366,9 @@ msgstr "État de la tâche indisponible."
 msgid "View result"
 msgstr "Voir le résultat"
 
+msgid "The object changed. Reload the page and try again."
+msgstr "L’objet a été modifié. Rechargez la page et réessayez."
+
 msgid "Changes saved."
 msgstr "Modifications enregistrées."
 

@@ -37,6 +37,7 @@ classifiers = [
 dependencies = ["django>=6.1", "django-filter>=26.2"]
 
 [project.optional-dependencies]
+fsm = ["django-fsm>=5.1.2"]
 import-export = ["django-import-export>=4.4"]
 jsonstore = ["django-jsonstore>=26.11"]
 wizard = ["django-formtools>=2.7"]
@@ -54,6 +55,7 @@ dev = [
     "black>=26.12",
     "build>=1.6",
     "django-formtools>=2.7",
+    "django-fsm>=5.1.2",
     "django-import-export>=4.4",
     "django-jsonstore>=26.11",
     "html5lib>=1.1",

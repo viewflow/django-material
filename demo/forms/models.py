@@ -13,8 +13,17 @@ class Address(models.Model):
 
 
 class Agenda(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Awaiting review"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Changes requested"
+
     meeting = models.CharField(max_length=150)
     starts_at = models.DateTimeField(blank=True, null=True)
+    status = models.CharField(
+        max_length=12, choices=Status, default=Status.PENDING, editable=False
+    )
+    review_note = models.TextField("requested changes", default="")
 
     def __str__(self):
         return self.meeting
