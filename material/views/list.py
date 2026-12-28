@@ -637,7 +637,7 @@ class ListModelView(
         if not self.show_full_result_count or not (
             (self.search_enabled() and self.get_search_term())
             or (self.period and self.period.value)
-            or (self.filterset and self.filterset.form.has_changed())
+            or self.has_active_filters
         ):
             return None
         # Reapply the same view and FilterSet restrictions without input.

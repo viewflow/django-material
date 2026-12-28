@@ -8,6 +8,7 @@ from django.db.models import Count
 from django.http import QueryDict
 from django.test import RequestFactory, TestCase
 from django_filters import ChoiceFilter, FilterSet, ModelChoiceFilter
+from django_filters.filterset import filterset_factory
 from django_filters.widgets import LinkWidget, QueryArrayWidget
 
 from material.forms.renderers import FormLayout
@@ -104,6 +105,39 @@ class FilterWidgetTests(TestCase):
                 [o.get("value") for o in control.findall("material-option[@selected]")],
                 ["a,b", "c"],
             )
+
+    def test_generated_in_filters_accept_multiple_models_dates_and_numbers(self):
+        first = User.objects.create(username="alice")
+        second = User.objects.create(username="bob")
+        LogEntry.objects.create(user=first, action_flag=ADDITION)
+        Search = filterset_factory(
+            LogEntry,
+            fields={
+                "user": ["in"],
+                "action_time": ["in"],
+                "id": ["in"],
+            },
+        )
+        search = Search(QueryDict(f"user__in={first.pk},{second.pk}"))
+        self.assertEqual(search.qs.count(), 1)
+        users, dates, numbers = FormLayout().render_form(search.form)
+        self.assertEqual(users.get("data-csv"), "user__in")
+        self.assertIn("multiple", users.attrib)
+        self.assertEqual(len(users.findall("material-option[@selected]")), 2)
+        self.assertIsNone(users.get("help-text"))
+        self.assertIsNotNone(dates.find("./div/material-datetime-field"))
+        self.assertIsNotNone(
+            numbers.find("./div/material-textfield[@inputmode='decimal']")
+        )
+
+    def test_boolean_in_values_are_split_before_boolean_conversion(self):
+        request = RequestFactory().get("/", {"is_staff__in": "true,false"})
+        view = ListModelView(model=User, filter_fields={"is_staff": ["in"]})
+        view.setup(request)
+        view.object_list = view.get_queryset()
+        self.assertEqual(view.filter_form.cleaned_data["is_staff__in"], [True, False])
+        (control,) = FormLayout().render_form(view.filter_form)
+        self.assertEqual(len(control.findall("material-option[@selected]")), 2)
 
     def test_ordering_switches_to_csv_input_for_multiple_values(self):
         ordering = filters.OrderingFilter(fields=("username", "email"))

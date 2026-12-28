@@ -23,6 +23,7 @@ import posixpath
 import re
 from collections import defaultdict
 from contextlib import contextmanager
+from copy import copy
 from datetime import datetime
 from functools import lru_cache
 from typing import List, Optional, Type, Union
@@ -46,6 +47,7 @@ from django.utils.http import urlencode
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext, gettext_lazy
 from django_filters import widgets as filter_widgets
+from django_filters.fields import BaseRangeField
 
 from material.utils import MARKER, _field_data
 from . import widgets
@@ -1010,6 +1012,82 @@ class FilterLookupRenderer(FilterRangeRenderer):
     labels = (gettext_lazy("Value"), gettext_lazy("Condition"))
 
 
+class FilterValuesRenderer(WidgetRenderer):
+    """Edit each value separately while keeping django-filter's query format."""
+
+    def render_values(self, attrs, value):
+        field = self.bound_field
+        name = field.html_name
+        if field.help_text == gettext("Multiple values may be separated by commas."):
+            self.bound_field = copy(field)
+            self.bound_field.help_text = ""
+        if isinstance(self.field, (forms.ChoiceField, forms.NullBooleanField)):
+            choices = (
+                forms.NullBooleanSelect().choices[1:]
+                if isinstance(self.field, forms.NullBooleanField)
+                else self.field.choices
+            )
+            widget = forms.SelectMultiple(attrs=self.widget.attrs, choices=choices)
+            if not isinstance(self.widget, filter_widgets.QueryArrayWidget):
+                attrs["data-csv"] = name
+            widget.render(
+                name,
+                value,
+                attrs,
+                renderer=SelectMultipleRenderer(self.root, self.bound_field),
+            )
+            return
+
+        values = value if isinstance(value, (list, tuple)) else [value]
+        attrs = self.widget.build_attrs(self.widget.attrs, attrs)
+        with _group(self, {"widget": {"attrs": attrs}}) as root:
+            if not isinstance(self.widget, filter_widgets.QueryArrayWidget):
+                root.set("data-csv", name)
+            root.set("data-filter-values", "")
+            if field.errors:
+                root.set("aria-invalid", "true")
+            for index, item in enumerate(values or [None], 1):
+                self.append_value(root, attrs, item, index)
+            if not attrs.get("disabled"):
+                template = ElementTree.SubElement(root, "template")
+                self.append_value(template, attrs, None, 0)
+                button = ElementTree.SubElement(
+                    root,
+                    "material-button",
+                    {
+                        "type": "button",
+                        "variant": "text",
+                        "icon": "add",
+                        "aria-label": f"{gettext('Add')} {_plain_text(self.label)}",
+                    },
+                )
+                button.text = gettext("Add")
+
+    def append_value(self, root, attrs, value, index):
+        row = ElementTree.SubElement(root, "div", {"class": "mf-filter-value"})
+        label = f"{gettext('Value')} {index}"
+        part_attrs = attrs.copy()
+        if "id" in attrs:
+            part_attrs["id"] = f"{attrs['id']}_{index}"
+        context = self.widget.get_context(self.bound_field.html_name, value, part_attrs)
+        renderer = self.get_renderer(self.widget)(row, self.bound_field)
+        renderer.label = label
+        control = renderer.create_root(context)
+        for attr in ("aria-label", "help-text", "error", "error-text", "required"):
+            control.attrib.pop(attr, None)
+        if not attrs.get("disabled"):
+            ElementTree.SubElement(
+                row,
+                "material-icon-button",
+                {
+                    "type": "button",
+                    "variant": "standard",
+                    "icon": "close",
+                    "aria-label": f"{gettext('Delete')} {label}",
+                },
+            )
+
+
 class FilterLinksRenderer(WidgetRenderer):
     """Link to each choice and keep the current value when submitting other filters."""
 
@@ -1191,13 +1269,6 @@ class FormLayout:
         widget = bound_field.field.widget
         value = bound_field.value()
         if renderer_class is None:
-            if isinstance(widget, filter_widgets.QueryArrayWidget) and isinstance(
-                bound_field.field, forms.ChoiceField
-            ):
-                # QueryDict reads repeated keys. A single CSV input loses that distinction.
-                widget = forms.SelectMultiple(
-                    attrs=widget.attrs, choices=bound_field.field.choices
-                )
             if (
                 _is_hidden(bound_field)
                 and isinstance(widget, forms.widgets.Input)
@@ -1205,6 +1276,19 @@ class FormLayout:
             ):
                 # An ordinary input with type="hidden" still formats its own value.
                 renderer_class = HiddenInputRenderer
+            elif (
+                isinstance(widget, filter_widgets.BaseCSVWidget)
+                and not _is_hidden(bound_field)
+                and not isinstance(bound_field.field, BaseRangeField)
+                and (
+                    not isinstance(bound_field.field, forms.ChoiceField)
+                    or isinstance(
+                        bound_field.field,
+                        (forms.ModelChoiceField, forms.MultipleChoiceField),
+                    )
+                )
+            ):
+                renderer_class = FilterValuesRenderer
             elif (
                 isinstance(widget, filter_widgets.BaseCSVWidget)
                 and isinstance(value, (list, tuple))
@@ -1224,6 +1308,10 @@ class FormLayout:
         if bound_field.auto_id and "id" not in widget.attrs:
             attrs.setdefault("id", bound_field.auto_id)
 
+        if renderer_class is FilterValuesRenderer:
+            return renderer_class(root, bound_field, layout_node).render_values(
+                attrs, value
+            )
         if isinstance(widget, filter_widgets.LinkWidget):
             # LinkWidget writes HTML directly. Select supplies the same choices
             # to the registered renderer through Django's normal widget context.

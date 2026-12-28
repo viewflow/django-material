@@ -1183,6 +1183,35 @@ class AgendaSelectionTests(BrowserTestCase):
             self.page.wait_for_url("**starts_at_before=")
             self.assertEqual(parse_qs(urlsplit(self.page.url).query), {})
 
+    def test_add_edit_and_remove_datetimes_in_one_csv_filter(self):
+        class StartsAtFilter(filters.BaseInFilter, filters.DateTimeFilter):
+            pass
+
+        when = StartsAtFilter(field_name="starts_at", label="Meeting times")
+        with patch.dict(AgendaFilterSet.base_filters, when=when):
+            self.page.goto(self.live_server_url + "/forms/agenda/?upcoming=true")
+            sheet = self.page.locator("#filter")
+            group = sheet.get_by_role("group", name="Meeting times")
+            values = group.get_by_role("textbox")
+            apply = sheet.get_by_role("button", name="Filter", exact=True)
+            values.first.fill(self.start.strftime("%Y-%m-%d 10:00"))
+            values.first.press("Tab")
+            group.get_by_role("button", name="Add Meeting times").click()
+            values.nth(1).fill(self.start.strftime("%Y-%m-%d 11:00"))
+            values.nth(1).press("Tab")
+            apply.click()
+            expect(self.page.locator("tbody tr")).to_have_count(2)
+            self.page.wait_for_url("**when=*")
+            self.assertEqual(
+                parse_qs(urlsplit(self.page.url).query)["when"],
+                [self.start.strftime("%Y-%m-%dT10:00,%Y-%m-%dT11:00")],
+            )
+            group.get_by_role("button", name="Delete Value 1").click()
+            expect(values).to_have_count(1)
+            apply.click()
+            expect(self.page.locator("tbody tr")).to_have_count(1)
+            expect(self.page.locator("tbody")).to_contain_text("Doors open")
+
     def test_filter_meetings_by_start_time(self):
         self.page.goto(self.live_server_url + "/forms/agenda/")
         self.page.locator("[data-toggle=filter]").click()
@@ -1449,6 +1478,25 @@ class ListSelectionTests(BrowserTestCase):
         self.page.goto(self.cities + "?is_capital=true&_search=a")
         self.rows = self.page.locator("tbody .cell-select material-checkbox")
         self.counter = self.page.locator(".mf-bulk [data-count]")
+
+    def test_choose_several_parent_seas(self):
+        self.page.goto(self.live_server_url + "/atlas/sea/?area_min=1")
+        sheet = self.page.locator("#filter")
+        select = sheet.get_by_role("combobox", name="Parent seas")
+        select.click()
+        options = sheet.get_by_role("option")
+        ids = [options.nth(i).get_attribute("value") for i in range(2)]
+        options.first.click()
+        options.nth(1).click()
+        self.page.keyboard.press("Escape")
+        apply = sheet.get_by_role("button", name="Filter", exact=True)
+        apply.click()
+        self.page.wait_for_url("**parent=*")
+        self.assertEqual(
+            parse_qs(urlsplit(self.page.url).query)["parent"], [",".join(ids)]
+        )
+        expect(sheet.locator("material-option[selected]")).to_have_count(2)
+        expect(self.rows.first).to_be_visible()
 
     def test_filter_counts_stay_in_the_menu_when_selecting_a_country(self):
         sheet = self.page.locator("#filter")

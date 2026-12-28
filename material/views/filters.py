@@ -1,4 +1,5 @@
 from copy import copy
+from itertools import zip_longest
 
 from django import forms
 from django.contrib.admin.utils import lookup_spawns_duplicates
@@ -6,8 +7,10 @@ from django.core.validators import EMPTY_VALUES
 from django.db.models import Count
 from django.utils.functional import cached_property
 from django.utils.translation import gettext
-from django_filters import BooleanFilter, ChoiceFilter, ModelChoiceFilter
+from django_filters import BaseInFilter, BooleanFilter, ChoiceFilter, ModelChoiceFilter
+from django_filters.fields import BaseCSVField
 from django_filters.filterset import filterset_factory
+from django_filters.widgets import CSVWidget
 
 from material.utils import viewprop
 from .dates import DateHierarchy
@@ -107,10 +110,40 @@ class FilterableViewMixin(object):
         Returns an instance of the filterset to be used in this view.
         """
         kwargs = self.get_filterset_kwargs(filterset_class)
-        return filterset_class(queryset=queryset, **kwargs)
+        filterset = filterset_class(queryset=queryset, **kwargs)
+        for flt in filterset.filters.values():
+            # NullBooleanSelect coerces the entire CSV string before it can be split.
+            if isinstance(flt, BaseInFilter) and isinstance(
+                flt.field.widget, forms.NullBooleanSelect
+            ):
+                flt.field.widget = CSVWidget(attrs=flt.field.widget.attrs)
+        return filterset
 
     def is_strict_filter(self):
         return self.strict_filter
+
+    @cached_property
+    def has_active_filters(self):
+        """CSV fields validate each value separately, but inherit scalar has_changed."""
+        if self.filterset is None:
+            return False
+        form = self.filterset.form
+        if not any(isinstance(field, BaseCSVField) for field in form.fields.values()):
+            return form.has_changed()
+        for bound in form:
+            field = bound.field
+            if isinstance(field, BaseCSVField):
+                initial = bound.initial
+                if not isinstance(initial, (tuple, list)):
+                    initial = [] if initial is None else [initial]
+                if any(
+                    field.has_changed(a, b)
+                    for a, b in zip_longest(initial, bound.data or [])
+                ):
+                    return True
+            elif field.has_changed(bound.initial, bound.data):
+                return True
+        return False
 
     @cached_property
     def filter_form(self):

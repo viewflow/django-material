@@ -485,6 +485,33 @@
 
   /* ---------- Forms ---------- */
 
+  // The filter edits several values, django-filter reads one CSV parameter.
+  addEventListener('formdata', ({target, formData}) => {
+    target.querySelectorAll('[data-csv]').forEach(({dataset: {csv}}) => {
+      if (formData.has(csv)) formData.set(csv, formData.getAll(csv).filter(Boolean).join(','));
+    });
+  });
+
+  addEventListener('click', (event) => {
+    const button = event.target.closest('[data-filter-values] > material-button, .mf-filter-value > material-icon-button');
+    if (!button) return;
+    const group = button.closest('fieldset');
+    const template = group.querySelector('template');
+    const row = button.closest('.mf-filter-value');
+    const next = row?.nextElementSibling;
+    if (row) row.remove();
+    else template.before(template.content.cloneNode(true));
+    group.querySelectorAll('.mf-filter-value').forEach((item, index) => {
+      const field = item.firstElementChild;
+      field.label = field.getAttribute('label').replace(/\d+$/, index + 1);
+      if (group.id) field.id = `${group.id}_${index + 1}`;
+      const remove = item.lastElementChild;
+      remove.setAttribute('aria-label', remove.getAttribute('aria-label').replace(/\d+$/, index + 1));
+    });
+    const focus = next && next !== template ? next : template.previousElementSibling;
+    nextFrame(() => focus.firstElementChild?.focus());
+  });
+
   // Before htmx, it reads the form in the same event.
   addEventListener('submit', (event) => {
     const {target: form, submitter} = event;

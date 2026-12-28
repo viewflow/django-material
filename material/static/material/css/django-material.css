@@ -823,6 +823,15 @@ material-card > .mf-formset-row:has(> [data-order])::before { padding-inline-sta
   gap: 0.5rem;
 }
 
+.mf-filter-value {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  margin-block-start: 0.5rem;
+}
+
+.mf-filter-value:only-of-type > material-icon-button { display: none; }
+
 .mf-choices {
   row-gap: 0;
   overflow-wrap: anywhere;

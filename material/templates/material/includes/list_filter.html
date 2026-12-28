@@ -1,5 +1,5 @@
 {% load i18n material %}
-<material-side-sheet id="filter" variant="adaptive" headline="{% trans 'Filter' %}"{% if view.filterset.form.has_changed %} data-active{% endif %}>
+<material-side-sheet id="filter" variant="adaptive" headline="{% trans 'Filter' %}"{% if view.has_active_filters %} data-active{% endif %}>
   <form id="filter-form" method="get">
     {% render view.filter_form %}
     {% if view.period.value %}<input type="hidden" name="_date" value="{{ view.period.value }}">{% endif %}
