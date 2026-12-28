@@ -9,8 +9,8 @@ from django import forms
 from django.contrib.auth.models import Group
 from django.db import models
 from django.http import QueryDict
-from django.test import SimpleTestCase, TestCase
-from django.utils import translation
+from django.test import SimpleTestCase, TestCase, override_settings
+from django.utils import timezone, translation
 from django.utils.safestring import mark_safe
 
 from demo.crud.atlas.models import Ocean
@@ -19,6 +19,7 @@ from material.forms import (
     Form,
     FormField,
     FormSetField,
+    InlineCalendar,
     Layout,
     RichTextWidget,
     Row,
@@ -33,6 +34,63 @@ USERNAME_ERROR = (
     ' label="Username" type="text" error="error"'
     ' error-text="This field is required."></material-textfield>'
 )
+
+
+@override_settings(USE_TZ=True)
+class PickerTimeZoneTests(SimpleTestCase):
+    class Booking(forms.Form):
+        starts = forms.DateTimeField(
+            widget=forms.DateTimeInput(format="%d.%m.%Y %H:%M"),
+            help_text="Arrival",
+        )
+        ends = forms.SplitDateTimeField()
+        reminder = forms.TimeField()
+        day = forms.DateField(widget=InlineCalendar)
+
+    def render(self, data=None):
+        form = self.Booking(data=data, prefix="row-3")
+        return html5lib.parseFragment(
+            FormLayout().render(form), namespaceHTMLElements=False
+        )
+
+    def test_active_zone_and_prefixed_split_fields(self):
+        with timezone.override("Pacific/Auckland"):
+            tree = self.render()
+        for tag in ("datetime-field", "date-field", "time-field", "calendar"):
+            self.assertEqual(
+                tree.find(f".//material-{tag}").get("time-zone"), "Pacific/Auckland"
+            )
+        self.assertEqual(
+            [
+                (el.get("name"), el.get("data-time-zone"))
+                for el in tree.findall(".//*[@data-time-zone]")
+            ],
+            [
+                ("row-3-starts", "Pacific/Auckland"),
+                ("row-3-ends_1", "Pacific/Auckland"),
+            ],
+        )
+        start = tree.find(".//material-datetime-field")
+        self.assertEqual(start.get("format"), "%d.%m.%Y %H:%M")
+        self.assertEqual(start.get("help-text"), "Arrival")
+
+    def test_unparseable_and_precise_values_keep_the_hint_and_original_text(self):
+        with timezone.override(timezone.get_fixed_timezone(345)):
+            tree = self.render({"row-3-starts": "tomorrow", "row-3-ends_1": "10:30:15"})
+        start, end = tree.findall(".//material-textfield[@data-time-zone]")
+        self.assertEqual(start.get("value"), "tomorrow")
+        self.assertEqual(end.get("value"), "10:30:15")
+        self.assertEqual(end.get("data-time-zone"), "+05:45")
+        self.assertEqual(tree.find(".//material-calendar").get("time-zone"), "+05:45")
+
+    @override_settings(USE_TZ=False)
+    def test_naive_forms_use_the_browser_clock_without_a_hint(self):
+        tree = self.render()
+        self.assertEqual(tree.findall(".//*[@data-time-zone]"), [])
+        self.assertEqual(
+            [el.get("time-zone") for el in tree.findall(".//*[@time-zone]")],
+            ["local"] * 5,
+        )
 
 
 class HelpLinkTests(SimpleTestCase):

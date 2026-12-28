@@ -114,10 +114,38 @@
 
   /* ---------- Page ---------- */
 
+  // Django interprets a wall time in the active zone. Leave the input alone
+  // and explain the difference in the field's accessible supporting text.
+  const timeZoneHint = (zone) => {
+    if (/^[+-]/.test(zone)) return gettext('Time zone') + ' UTC' + zone;
+    try {
+      const active = new Intl.DateTimeFormat('en', {timeZone: zone});
+      if (active.resolvedOptions().timeZone === Intl.DateTimeFormat().resolvedOptions().timeZone) return '';
+    } catch {
+      // Older browsers may not know a new IANA name. Still show Django's zone.
+    }
+    return gettext('Time zone') + ' ' + zone;
+  };
+  const prepareTimeZones = (root, hints = new Map()) => {
+    root.querySelectorAll('[data-time-zone]').forEach((field) => {
+      const zone = field.dataset.timeZone;
+      if (!hints.has(zone)) hints.set(zone, timeZoneHint(zone));
+      const hint = hints.get(zone);
+      if (!hint) return;
+      for (const attr of ['help-text', 'error-text']) {
+        if (attr === 'error-text' && !field.hasAttribute('error')) continue;
+        const text = field.getAttribute(attr);
+        if (!text?.includes(zone)) field.setAttribute(attr, text ? text + ' · ' + hint : hint);
+      }
+    });
+    root.querySelectorAll('template').forEach((template) => prepareTimeZones(template.content, hints));
+  };
+
   // The server doesn't know the size of the window. On a narrow one the open
   // navigation and the open filter would cover the page.
   const prepare = (body, url = location) => {
     applySettings(body);
+    prepareTimeZones(body);
     if (!wide.matches) body.querySelector('.mf-rail')?.removeAttribute('expanded');
 
     const filter = body.querySelector('#filter');

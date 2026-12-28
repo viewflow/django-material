@@ -342,6 +342,15 @@ msgstr "显示密码"
 msgid "The file is too large, the limit is %s"
 msgstr "文件过大，上限为 %s"
 
+msgid "Today"
+msgstr "今天"
+
+msgid "Now"
+msgstr "现在"
+
+msgid "Time zone"
+msgstr "时区"
+
 msgid "Time not on allowed step"
 msgstr "时间不符合允许的步长"
 

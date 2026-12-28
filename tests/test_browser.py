@@ -1,6 +1,7 @@
 """Run with Chrome and uv run --with playwright manage.py test --settings=tests.settings tests.test_browser."""
 
 import json
+import re
 from datetime import date, timedelta
 from unittest import skipUnless
 from unittest.mock import patch
@@ -152,6 +153,98 @@ class WidgetsFormTests(BrowserTestCase):
             "See the list. Countries <em>&</em> regions"
         )
         expect(link).to_be_visible()
+
+    @override_settings(USE_TZ=True, TIME_ZONE="UTC")
+    def test_picker_shortcuts_use_djangos_day_and_clock(self):
+        page = self.page
+        page.context.new_cdp_session(page).send(
+            "Emulation.setTimezoneOverride", {"timezoneId": "America/Los_Angeles"}
+        )
+        page.clock.set_fixed_time("2026-01-01T00:05:00Z")
+        page.goto(self.live_server_url + "/forms/")
+        self.fill_required_fields()
+        start = page.locator("material-datetime-field[name=date_time]")
+        day = page.locator("material-date-field[name=split_0]")
+        clock = page.locator("material-time-field[name=split_1]")
+        for field in (start, clock):
+            expect(field.get_by_role("textbox")).to_have_accessible_description(
+                "Time zone UTC"
+            )
+        for field in (day, page.locator("material-date-field[name=date]")):
+            field.get_by_role("button", name="Open calendar").click()
+            field.get_by_role("button", name="Today", exact=True).click()
+            expect(field).to_have_js_property("value", "2026-01-01")
+        for field, button, previous in (
+            (start, "Open date and time picker", "2025-12-10 16:00:00"),
+            (clock, "Open time picker", "16:00"),
+        ):
+            field.get_by_role("textbox").fill(previous)
+            field.get_by_role("textbox").press("Tab")
+            field.get_by_role("button", name=button).click()
+            field.get_by_role("button", name="Now", exact=True).click()
+            ok = field.get_by_role("button", name="OK", exact=True)
+            ok.click()
+            expect(ok).not_to_be_visible()
+        page.get_by_role("button", name="Save", exact=True).click()
+        data = json.loads(page.locator("main pre").text_content())
+        self.assertEqual(data["date"], "2026-01-01")
+        self.assertEqual(data["date_time"], "2026-01-01T00:05:00Z")
+        self.assertEqual(data["split"], data["date_time"])
+
+    @override_settings(USE_TZ=True, TIME_ZONE="UTC")
+    def test_localized_shortcuts_fit_the_mobile_dialog(self):
+        page = self.page
+        page.set_viewport_size({"width": 320, "height": 700})
+        page.context.add_cookies(
+            [
+                {
+                    "name": settings.LANGUAGE_COOKIE_NAME,
+                    "value": "fr",
+                    "url": self.live_server_url,
+                }
+            ]
+        )
+        page.clock.set_fixed_time("2026-09-13T01:05:00Z")
+        page.goto(self.live_server_url + "/forms/")
+        field = page.locator("material-datetime-field[name=date_time]")
+        field.get_by_role(
+            "button", name="Ouvrir le sélecteur de date et d'heure"
+        ).click()
+        field.get_by_role("button", name="Aujourd’hui", exact=True).click()
+        field.get_by_role("button", name="Choisir une heure").click()
+        now = field.get_by_role("button", name="Maintenant")
+        ok = field.get_by_role("button", name="OK", exact=True)
+        expect(now).to_be_visible()
+        self.assertEqual(now.bounding_box()["y"], ok.bounding_box()["y"])
+        now.click()
+        ok.click()
+        expect(field.get_by_role("textbox")).to_have_value("13/09/2026 01:05:00")
+
+    @override_settings(USE_TZ=True, TIME_ZONE="America/New_York")
+    def test_django_validates_skipped_and_repeated_hours(self):
+        page = self.page
+        page.context.new_cdp_session(page).send(
+            "Emulation.setTimezoneOverride", {"timezoneId": "America/New_York"}
+        )
+        page.goto(self.live_server_url + "/forms/")
+        self.fill_required_fields()
+        field = page.locator("material-datetime-field[name=date_time]")
+        textbox = field.get_by_role("textbox")
+        expect(textbox).to_have_accessible_description("")
+        save = page.get_by_role("button", name="Save", exact=True)
+        for value in ("2026-03-08 02:30:00", "2026-11-01 01:30:00"):
+            textbox.fill(value)
+            textbox.press("Tab")
+            expect(field).to_have_js_property("value", value.replace(" ", "T")[:16])
+            save.click()
+            expect(field).to_have_attribute("error-text", re.compile(value))
+            expect(textbox).to_have_value(value)
+            page.locator("input[type=password]").fill("test")
+        textbox.fill("2026-11-01 02:30:00")
+        textbox.press("Tab")
+        save.click()
+        data = json.loads(page.locator("main pre").text_content())
+        self.assertEqual(data["date_time"], "2026-11-01T02:30:00-05:00")
 
     def test_nested_date_and_time_controls_survive_a_validation_error(self):
         class PeriodWidget(forms.MultiWidget):

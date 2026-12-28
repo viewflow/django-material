@@ -342,6 +342,15 @@ msgstr "Mostrar senha"
 msgid "The file is too large, the limit is %s"
 msgstr "O arquivo é grande demais, o limite é %s"
 
+msgid "Today"
+msgstr "Hoje"
+
+msgid "Now"
+msgstr "Agora"
+
+msgid "Time zone"
+msgstr "Fuso horário"
+
 msgid "Time not on allowed step"
 msgstr "A hora não corresponde ao passo permitido"
 

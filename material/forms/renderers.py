@@ -31,6 +31,7 @@ from urllib.parse import urlsplit
 from xml.etree import ElementTree
 
 from django import forms
+from django.conf import settings as django_settings
 from django.core.exceptions import ValidationError
 from django.core.validators import EMPTY_VALUES, URLValidator
 from django.db.models import EmailField, Model, QuerySet, URLField
@@ -41,6 +42,7 @@ from django.template import Context
 from django.template.base import render_value_in_context
 from django.template.defaultfilters import urlize
 from django.urls import NoReverseMatch
+from django.utils import timezone
 from django.utils.formats import get_format, sanitize_separators
 from django.utils.html import format_html, format_html_join, strip_tags
 from django.utils.http import urlencode
@@ -465,6 +467,23 @@ class TotalCounterRenderer(InputRenderer):
         return field
 
 
+def _picker_time_zone():
+    """Use the same clock as Django's datetime fields, including per-request overrides."""
+    if not django_settings.USE_TZ:
+        return "local"
+    zone = timezone.get_current_timezone()
+    if name := getattr(zone, "key", None):
+        return name
+    offset = zone.utcoffset(None)
+    if offset is None:
+        return timezone.get_current_timezone_name()
+    if not offset:
+        return "UTC"
+    minutes = int(offset.total_seconds() / 60)
+    hours, remainder = divmod(abs(minutes), 60)
+    return f"{'+' if minutes >= 0 else '-'}{hours:02}:{remainder:02}"
+
+
 class DateInputRenderer(WidgetRenderer):
     """
     Renderer for date input widgets.
@@ -520,6 +539,7 @@ class DateInputRenderer(WidgetRenderer):
         return self.create_picker(context)
 
     def create_picker(self, context):
+        context["widget"]["attrs"]["time-zone"] = _picker_time_zone()
         return super().create_root(context)
 
     def date_format_placeholder(self, date_format):
@@ -558,6 +578,11 @@ class DateTimeInputRenderer(DateInputRenderer):
     def accepts_iso(self):
         return True  # `forms.DateTimeField` always does
 
+    def create_root(self, context):
+        if django_settings.USE_TZ:
+            context["widget"]["attrs"]["data-time-zone"] = _picker_time_zone()
+        return super().create_root(context)
+
 
 class InlineCalendarRenderer(DateInputRenderer):
     """
@@ -574,7 +599,7 @@ class InlineCalendarRenderer(DateInputRenderer):
         with _group(self, context) as root:
             hidden = {"type": "hidden", "name": name, "value": value}
             ElementTree.SubElement(root, "input", hidden)
-            attrs = {"dense": "dense", "value": value}
+            attrs = {"dense": "dense", "value": value, "time-zone": _picker_time_zone()}
             ElementTree.SubElement(root, self.tag, attrs)
         return root
 
@@ -1057,6 +1082,12 @@ class SplitDateTimeRenderer(MultiValueRender):
     """
 
     labels = [None, gettext_lazy("Time")]
+
+    def render(self, template_name, context, request=None):
+        if django_settings.USE_TZ:
+            time = context["widget"]["subwidgets"][1]
+            time["attrs"]["data-time-zone"] = _picker_time_zone()
+        return super().render(template_name, context, request)
 
 
 class FilterRangeRenderer(WidgetRenderer):

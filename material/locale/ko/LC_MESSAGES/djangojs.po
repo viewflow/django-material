@@ -342,6 +342,15 @@ msgstr "비밀번호 표시"
 msgid "The file is too large, the limit is %s"
 msgstr "파일이 너무 큽니다. 최대 %s입니다"
 
+msgid "Today"
+msgstr "오늘"
+
+msgid "Now"
+msgstr "지금"
+
+msgid "Time zone"
+msgstr "시간대"
+
 msgid "Time not on allowed step"
 msgstr "허용된 간격에 맞지 않는 시간입니다"
 

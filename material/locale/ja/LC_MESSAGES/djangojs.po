@@ -342,6 +342,15 @@ msgstr "パスワードを表示"
 msgid "The file is too large, the limit is %s"
 msgstr "ファイルが大きすぎます。上限は %s です"
 
+msgid "Today"
+msgstr "今日"
+
+msgid "Now"
+msgstr "現在"
+
+msgid "Time zone"
+msgstr "タイムゾーン"
+
 msgid "Time not on allowed step"
 msgstr "指定できる間隔に合わない時刻です"
 

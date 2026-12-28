@@ -343,6 +343,15 @@ msgstr "Прикажи лозинку"
 msgid "The file is too large, the limit is %s"
 msgstr "Датотека је превелика, ограничење је %s"
 
+msgid "Today"
+msgstr "Данас"
+
+msgid "Now"
+msgstr "Сада"
+
+msgid "Time zone"
+msgstr "Временска зона"
+
 msgid "Time not on allowed step"
 msgstr "Време не одговара дозвољеном кораку"
 

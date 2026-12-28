@@ -344,6 +344,15 @@ msgstr "Показать пароль"
 msgid "The file is too large, the limit is %s"
 msgstr "Файл слишком большой, предел — %s"
 
+msgid "Today"
+msgstr "Сегодня"
+
+msgid "Now"
+msgstr "Сейчас"
+
+msgid "Time zone"
+msgstr "Часовой пояс"
+
 msgid "Time not on allowed step"
 msgstr "Время не попадает в допустимый шаг"
 

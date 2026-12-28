@@ -342,6 +342,15 @@ msgstr "Құпиясөзді көрсету"
 msgid "The file is too large, the limit is %s"
 msgstr "Файл тым үлкен, шегі — %s"
 
+msgid "Today"
+msgstr "Бүгін"
+
+msgid "Now"
+msgstr "Қазір"
+
+msgid "Time zone"
+msgstr "Уақыт белдеуі"
+
 msgid "Time not on allowed step"
 msgstr "Уақыт рұқсат етілген қадамға сәйкес емес"
 
