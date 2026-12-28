@@ -1,0 +1,43 @@
+[
+  {
+    "model": "auth.group",
+    "fields": {
+      "name": "Atlas editors",
+      "permissions": [
+        ["view_city", "atlas", "city"],
+        ["change_city", "atlas", "city"],
+        ["view_country", "atlas", "country"]
+      ]
+    }
+  },
+  {
+    "model": "auth.group",
+    "fields": {
+      "name": "City readers",
+      "permissions": [["view_city", "atlas", "city"]]
+    }
+  },
+  {
+    "model": "auth.user",
+    "fields": {
+      "username": "aliya",
+      "first_name": "Aliya",
+      "last_name": "Bekova",
+      "email": "aliya@example.com",
+      "password": "!",
+      "groups": [["Atlas editors"]]
+    }
+  },
+  {
+    "model": "auth.user",
+    "fields": {
+      "username": "alex",
+      "first_name": "Alex",
+      "last_name": "Novak",
+      "email": "alex@example.com",
+      "password": "!",
+      "is_active": false,
+      "groups": [["City readers"]]
+    }
+  }
+]

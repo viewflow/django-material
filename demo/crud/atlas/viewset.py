@@ -24,7 +24,7 @@ from material.urls import (
     UpdateViewMixin,
     route,
 )
-from material.utils import Icon
+from material.utils import Icon, viewprop
 from material.views import Action, NoCountPaginator
 from material.views.search import get_search_results
 
@@ -348,11 +348,15 @@ class AtlasApp(Application):
     icon = "extension"
     app_name = "atlas"
     permission = "atlas.can_view_city"
-    viewsets = [
-        CityViewset(),
-        ContinentViewset(),
-        CountryViewset(),
-        ocean_viewset(),
-        SeaViewset(),
-        AtlasAPI(),
-    ]
+
+    @viewprop
+    def viewsets(self):
+        # Each demo site needs its own nested country and city routes.
+        return [
+            CityViewset(),
+            ContinentViewset(),
+            CountryViewset(),
+            ocean_viewset(),
+            SeaViewset(),
+            AtlasAPI(),
+        ]

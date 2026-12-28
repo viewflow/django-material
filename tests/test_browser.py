@@ -38,6 +38,7 @@ from demo.forms.forms import (
 )
 from demo.forms.models import Agenda
 from demo.forms.viewset import AgendaFilterSet
+from demo.staff import settings as staff_settings
 from material.forms import (
     FormSet,
     FormSetField,
@@ -126,6 +127,60 @@ class ToolbarTests(BrowserTestCase):
                 self.page.goto(self.live_server_url + "/atlas/continent/")
                 expect(logo).to_be_visible()
                 self.assertEqual(logo.bounding_box(), position)
+
+
+@override_settings(
+    ROOT_URLCONF=staff_settings.ROOT_URLCONF,
+    INSTALLED_APPS=staff_settings.INSTALLED_APPS,
+    AUTH_PASSWORD_VALIDATORS=staff_settings.AUTH_PASSWORD_VALIDATORS,
+    SESSION_COOKIE_NAME=staff_settings.SESSION_COOKIE_NAME,
+    CSRF_COOKIE_NAME=staff_settings.CSRF_COOKIE_NAME,
+)
+class StaffTests(BrowserTestCase):
+    def test_create_a_group_and_account_and_set_a_new_password(self):
+        page = self.page
+        main = page.locator("main")
+        save = main.get_by_role("button", name="Save", exact=True)
+
+        def choose(label, query):
+            field = main.get_by_role("group", name=label, exact=True)
+            field.get_by_role("searchbox", name="Filter Available").fill(query)
+            options = field.get_by_role("listbox", name="Available")
+            options.press("ArrowDown")
+            options.press("Enter")
+            expect(field.get_by_role("listbox", name="Chosen")).to_contain_text(query)
+
+        page.goto(self.live_server_url + "/staff/group/add/")
+        main.locator("input[name=name]").fill("Atlas readers")
+        choose("Permissions", "Can view city")
+        save.click()
+        expect(main.get_by_role("link", name="Atlas readers")).to_be_visible()
+
+        page.goto(self.live_server_url + "/staff/user/add/")
+        main.locator("input[name=username]").fill("reviewer")
+        for name in ("password1", "password2"):
+            main.locator(f"input[name={name}]").fill("temporary-example-8391")
+        save.click()
+        main.get_by_role("link", name="reviewer").click()
+        choose("Groups", "Atlas readers")
+        save.click()
+        main.get_by_role("link", name="reviewer").click()
+        expect(main.get_by_role("listbox", name="Chosen")).to_contain_text(
+            "Atlas readers"
+        )
+        main.get_by_role("button", name="Actions", exact=True).click()
+        main.get_by_role("menuitem", name="Set password").click()
+        for name in ("new_password1", "new_password2"):
+            main.locator(f"input[name={name}]").fill("updated-example-5732")
+        main.get_by_role("button", name="Set password", exact=True).click()
+        expect(main.get_by_role("group", name="Groups", exact=True)).to_be_visible()
+        page.context.clear_cookies()
+        page.goto(self.live_server_url + "/accounts/login/?next=/atlas/city/")
+        page.locator("input[name=username]").fill("reviewer")
+        page.locator("input[name=password]").fill("updated-example-5732")
+        page.get_by_role("button", name="Log in").click()
+        expect(main.get_by_role("heading", name="Cities", exact=True)).to_be_visible()
+        expect(page.get_by_role("link", name="Access management")).to_have_count(0)
 
 
 class SwaggerTests(BrowserTestCase):
