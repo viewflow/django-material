@@ -826,11 +826,13 @@ material-card > .mf-formset-row:has(> [data-order])::before { padding-inline-sta
 .mf-filter-value {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
+  grid-auto-flow: column;
   align-items: center;
   margin-block-start: 0.5rem;
 }
 
-.mf-filter-value:only-of-type > material-icon-button { display: none; }
+.mf-filter-value:only-of-type > material-icon-button,
+.mf-filter-value:first-of-type > [icon=arrow_upward] { display: none; }
 
 .mf-choices {
   row-gap: 0;

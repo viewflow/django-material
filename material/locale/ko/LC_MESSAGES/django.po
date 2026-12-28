@@ -105,6 +105,9 @@ msgstr "최소"
 msgid "To"
 msgstr "최대"
 
+msgid "Move up"
+msgstr "위로 이동"
+
 msgid "Value"
 msgstr "값"
 

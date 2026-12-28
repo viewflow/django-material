@@ -108,6 +108,9 @@ msgstr "Da"
 msgid "To"
 msgstr "A"
 
+msgid "Move up"
+msgstr "Sposta su"
+
 msgid "Value"
 msgstr "Valore"
 

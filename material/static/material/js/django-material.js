@@ -509,17 +509,25 @@
     const group = button.closest('fieldset');
     const template = group.querySelector('template');
     const row = button.closest('.mf-filter-value');
-    const next = row?.nextElementSibling;
-    if (row) row.remove();
-    else template.before(template.content.cloneNode(true));
+    let focus;
+    if (!row) {
+      template.before(template.content.cloneNode(true));
+      focus = template.previousElementSibling;
+    } else if (button.icon === 'arrow_upward') {
+      row.previousElementSibling.before(row);
+      focus = row;
+    } else {
+      focus = row.nextElementSibling === template ? row.previousElementSibling : row.nextElementSibling;
+      row.remove();
+    }
     group.querySelectorAll('.mf-filter-value').forEach((item, index) => {
       const field = item.firstElementChild;
       field.label = field.getAttribute('label').replace(/\d+$/, index + 1);
       if (group.id) field.id = `${group.id}_${index + 1}`;
-      const remove = item.lastElementChild;
-      remove.setAttribute('aria-label', remove.getAttribute('aria-label').replace(/\d+$/, index + 1));
+      item.querySelectorAll('material-icon-button').forEach(action => {
+        action.setAttribute('aria-label', action.getAttribute('aria-label').replace(/\d+$/, index + 1));
+      });
     });
-    const focus = next && next !== template ? next : template.previousElementSibling;
     nextFrame(() => focus.firstElementChild?.focus());
   });
 

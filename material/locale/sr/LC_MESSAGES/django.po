@@ -108,6 +108,9 @@ msgstr "Од"
 msgid "To"
 msgstr "До"
 
+msgid "Move up"
+msgstr "Помери нагоре"
+
 msgid "Value"
 msgstr "Вредност"
 

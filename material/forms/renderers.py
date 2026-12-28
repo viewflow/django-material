@@ -1023,7 +1023,13 @@ class FilterValuesRenderer(WidgetRenderer):
             self.bound_field.help_text = ""
         if isinstance(self.field, BaseRangeField):
             return self.render_range(attrs, value)
-        if isinstance(self.field, (forms.ChoiceField, forms.NullBooleanField)):
+        if isinstance(
+            self.field,
+            (forms.ModelChoiceField, forms.MultipleChoiceField, forms.NullBooleanField),
+        ) or (
+            isinstance(self.field, forms.ChoiceField)
+            and isinstance(self.widget, filter_widgets.QueryArrayWidget)
+        ):
             choices = (
                 forms.NullBooleanSelect().choices[1:]
                 if isinstance(self.field, forms.NullBooleanField)
@@ -1040,6 +1046,12 @@ class FilterValuesRenderer(WidgetRenderer):
             )
             return
 
+        # OrderingFilter uses a single-choice field for each priority. A
+        # multiple select would lose that order when rendering the options.
+        if isinstance(self.field, forms.ChoiceField):
+            self.widget = forms.Select(
+                attrs=self.widget.attrs, choices=self.field.choices
+            )
         values = value if isinstance(value, (list, tuple)) else [value]
         attrs = self.widget.build_attrs(self.widget.attrs, attrs)
         with _group(self, {"widget": {"attrs": attrs}}) as root:
@@ -1105,7 +1117,8 @@ class FilterValuesRenderer(WidgetRenderer):
 
     def append_value(self, root, attrs, value, index):
         row = ElementTree.SubElement(root, "div", {"class": "mf-filter-value"})
-        label = f"{gettext('Value')} {index}"
+        ordered = isinstance(self.widget, forms.Select)
+        label = f"{gettext('Order') if ordered else gettext('Value')} {index}"
         part_attrs = attrs.copy()
         if "id" in attrs:
             part_attrs["id"] = f"{attrs['id']}_{index}"
@@ -1116,16 +1129,20 @@ class FilterValuesRenderer(WidgetRenderer):
         for attr in ("aria-label", "help-text", "error", "error-text", "required"):
             control.attrib.pop(attr, None)
         if not attrs.get("disabled"):
-            ElementTree.SubElement(
-                row,
-                "material-icon-button",
-                {
-                    "type": "button",
-                    "variant": "standard",
-                    "icon": "close",
-                    "aria-label": f"{gettext('Delete')} {label}",
-                },
-            )
+            actions = [("close", gettext("Delete"))]
+            if ordered:
+                actions.insert(0, ("arrow_upward", gettext("Move up")))
+            for icon, action in actions:
+                ElementTree.SubElement(
+                    row,
+                    "material-icon-button",
+                    {
+                        "type": "button",
+                        "variant": "standard",
+                        "icon": icon,
+                        "aria-label": f"{action} {label}",
+                    },
+                )
 
 
 class FilterLinksRenderer(WidgetRenderer):
@@ -1316,26 +1333,10 @@ class FormLayout:
             ):
                 # An ordinary input with type="hidden" still formats its own value.
                 renderer_class = HiddenInputRenderer
-            elif (
-                isinstance(widget, filter_widgets.BaseCSVWidget)
-                and not _is_hidden(bound_field)
-                and (
-                    isinstance(bound_field.field, BaseRangeField)
-                    or not isinstance(bound_field.field, forms.ChoiceField)
-                    or isinstance(
-                        bound_field.field,
-                        (forms.ModelChoiceField, forms.MultipleChoiceField),
-                    )
-                )
+            elif isinstance(widget, filter_widgets.BaseCSVWidget) and not _is_hidden(
+                bound_field
             ):
                 renderer_class = FilterValuesRenderer
-            elif (
-                isinstance(widget, filter_widgets.BaseCSVWidget)
-                and isinstance(value, (list, tuple))
-                and len(value) > 1
-            ):
-                # django-filter delegates multiple values to a text input, even for a select.
-                renderer_class = WidgetRenderer.get_renderer(widget.surrogate)
             else:
                 renderer_class = WidgetRenderer.get_renderer(widget)
 

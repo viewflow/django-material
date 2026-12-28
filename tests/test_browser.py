@@ -1251,6 +1251,31 @@ class AgendaSelectionTests(BrowserTestCase):
             expect(rows).to_have_count(2)
             self.assertNotIn("when", parse_qs(urlsplit(self.page.url).query))
 
+    def test_choose_move_and_remove_ordering_priorities(self):
+        ordering = filters.OrderingFilter(fields=("meeting", "starts_at"))
+        with patch.dict(AgendaFilterSet.base_filters, sort=ordering):
+            self.page.goto(
+                self.live_server_url + "/forms/agenda/?upcoming=on&sort=starts_at"
+            )
+            sheet = self.page.locator("#filter")
+            group = sheet.get_by_role("group", name="Ordering")
+            apply = sheet.get_by_role("button", name="Filter", exact=True)
+            group.get_by_role("button", name="Add Ordering").click()
+            group.get_by_role("combobox", name="Order 2").click()
+            sheet.get_by_role("option", name="Meeting", exact=True).click()
+            apply.click()
+            self.page.wait_for_url("**sort=starts_at%2Cmeeting")
+            first = self.page.locator("tbody tr").first
+            expect(first).to_contain_text("Sound check")
+            group.get_by_role("button", name="Move up Order 2").click()
+            apply.click()
+            self.page.wait_for_url("**sort=meeting%2Cstarts_at")
+            expect(first).to_contain_text("Doors open")
+            group.get_by_role("button", name="Delete Order 1").click()
+            apply.click()
+            self.page.wait_for_url("**sort=starts_at")
+            expect(first).to_contain_text("Sound check")
+
     def test_filter_meetings_by_start_time(self):
         self.page.goto(self.live_server_url + "/forms/agenda/")
         self.page.locator("[data-toggle=filter]").click()

@@ -161,16 +161,22 @@ class FilterWidgetTests(TestCase):
         (control,) = FormLayout().render_form(view.filter_form)
         self.assertEqual(len(control.findall("material-option[@selected]")), 2)
 
-    def test_ordering_switches_to_csv_input_for_multiple_values(self):
-        ordering = filters.OrderingFilter(fields=("username", "email"))
-        single = self.render(ordering, {"q-term": "-email"})
-        self.assertEqual(single.tag, "material-select")
-        self.assertEqual(
-            single.find("material-option[@selected]").get("value"), "-email"
+    def test_ordering_preserves_priority_and_declared_choices(self):
+        ordering = filters.OrderingFilter(
+            fields=(("username", "login"), "email"),
+            choices=[("login", "Login"), ("-email", "Email descending")],
         )
-        multiple = self.render(ordering, {"q-term": "-email,username"})
-        self.assertEqual(multiple.tag, "material-textfield")
-        self.assertEqual(multiple.get("value"), "-email,username")
+        for value in ("-email", "-email,login"):
+            group = self.render(ordering, {"q-term": value})
+            self.assertEqual(group.get("data-csv"), "q-term")
+            controls = group.findall("./div/material-select")
+            self.assertEqual(
+                [c.find("material-option[@selected]").get("value") for c in controls],
+                value.split(","),
+            )
+            self.assertEqual(
+                [o.text for o in controls[0]], ["Login", "Email descending"]
+            )
 
     def test_link_choices_keep_other_filters_and_reset_pagination(self):
         group = self.render(

@@ -108,6 +108,9 @@ msgstr "De"
 msgid "To"
 msgstr "À"
 
+msgid "Move up"
+msgstr "Monter"
+
 msgid "Value"
 msgstr "Valeur"
 

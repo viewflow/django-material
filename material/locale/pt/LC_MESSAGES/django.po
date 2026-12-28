@@ -107,6 +107,9 @@ msgstr "De"
 msgid "To"
 msgstr "Até"
 
+msgid "Move up"
+msgstr "Mover para cima"
+
 msgid "Value"
 msgstr "Valor"
 

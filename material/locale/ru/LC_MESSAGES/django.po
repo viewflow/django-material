@@ -109,6 +109,9 @@ msgstr "От"
 msgid "To"
 msgstr "До"
 
+msgid "Move up"
+msgstr "Вверх"
+
 msgid "Value"
 msgstr "Значение"
 
