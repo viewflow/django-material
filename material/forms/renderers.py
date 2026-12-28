@@ -1111,7 +1111,7 @@ class FilterValuesRenderer(WidgetRenderer):
             if field.errors:
                 root.set("aria-invalid", "true")
             for index, item in enumerate(values or [None], 1):
-                self.append_value(root, attrs, item, index)
+                self.append_value(root, attrs, item, index, single=len(values) <= 1)
             if not attrs.get("disabled"):
                 template = ElementTree.SubElement(root, "template")
                 self.append_value(template, attrs, None, 0)
@@ -1165,7 +1165,7 @@ class FilterValuesRenderer(WidgetRenderer):
             group.set("data-required", "")
         return group
 
-    def append_value(self, root, attrs, value, index):
+    def append_value(self, root, attrs, value, index, *, single=False):
         row = ElementTree.SubElement(root, "div", {"class": "mf-filter-value"})
         ordered = isinstance(self.widget, forms.Select)
         label = f"{gettext('Order') if ordered else gettext('Value')} {index}"
@@ -1176,6 +1176,9 @@ class FilterValuesRenderer(WidgetRenderer):
         renderer = self.get_renderer(self.widget)(row, self.bound_field)
         renderer.label = label
         control = renderer.create_root(context)
+        # With more than one priority the row already has a remove button.
+        if ordered and not single:
+            control.attrib.pop("clearable", None)
         for attr in ("aria-label", "help-text", "error", "error-text", "required"):
             control.attrib.pop(attr, None)
         if not attrs.get("disabled"):

@@ -1280,6 +1280,7 @@ class AgendaSelectionTests(BrowserTestCase):
             sheet.get_by_role("option", name="Meeting", exact=True).click()
             apply.click()
             self.page.wait_for_url("**sort=starts_at%2Cmeeting")
+            expect(group.get_by_role("button", name="Clear selection")).to_have_count(0)
             first = self.page.locator("tbody tr").first
             expect(first).to_contain_text("Sound check")
             group.get_by_role("button", name="Move up Order 2").click()
@@ -1287,6 +1288,7 @@ class AgendaSelectionTests(BrowserTestCase):
             self.page.wait_for_url("**sort=meeting%2Cstarts_at")
             expect(first).to_contain_text("Doors open")
             group.get_by_role("button", name="Delete Order 1").click()
+            expect(group.get_by_role("button", name="Clear selection")).to_be_visible()
             apply.click()
             self.page.wait_for_url("**sort=starts_at")
             expect(first).to_contain_text("Sound check")

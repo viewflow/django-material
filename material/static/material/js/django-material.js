@@ -540,8 +540,9 @@
       focus = row.nextElementSibling === template ? row.previousElementSibling : row.nextElementSibling;
       row.remove();
     }
-    group.querySelectorAll('.mf-filter-value').forEach((item, index) => {
+    group.querySelectorAll('.mf-filter-value').forEach((item, index, rows) => {
       const field = item.firstElementChild;
+      if (field.matches('material-select')) field.clearable = rows.length === 1;
       field.label = field.getAttribute('label').replace(/\d+$/, index + 1);
       if (group.id) field.id = `${group.id}_${index + 1}`;
       item.querySelectorAll('material-icon-button').forEach(action => {
