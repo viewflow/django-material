@@ -55,7 +55,7 @@ class StockViewset(ProductViewset):
 
 
 class EntryViewset(ProductViewset):
-    form_save_actions = ("continue", "add_another")
+    form_save_actions = ("continue", "add_another", "save_as_new")
 
     def has_add_permission(self, user):
         return not Product.objects.filter(code="last").exists()
@@ -235,6 +235,20 @@ class ObjectURLTests(TestCase):
         self.assertRedirects(
             self.client.post(change, data), reverse("entry:detail", args=[7, "A/B"])
         )
+
+    def test_save_as_new_checks_the_source_and_redirects_with_the_new_key(self):
+        Product.objects.create(code="A/B", name="Published")
+        source = reverse("entry:change", args=[7, "A/B"])
+        data = {"_saveasnew": "1", "code": "A/B", "name": "Draft"}
+        # The source is readable, but cannot be edited.
+        self.assertEqual(self.client.post(source, data).status_code, 200)
+        self.assertEqual(Product.objects.get().name, "Published")
+        data["code"] = "C/D"
+        self.assertRedirects(
+            self.client.post(source, data), reverse("entry:detail", args=[7, "C/D"])
+        )
+        self.assertEqual(Product.objects.get(pk="A/B").name, "Published")
+        self.assertEqual(Product.objects.get(pk="C/D").name, "Draft")
 
     def test_save_actions_are_opt_in(self):
         add = "/product/add/"

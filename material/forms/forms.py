@@ -236,6 +236,10 @@ class ModelFormMixin(FormMixin):
             pass
     """
 
+    def __init__(self, *args, save_as_new=False, **kwargs):
+        self.save_as_new = save_as_new
+        super().__init__(*args, **kwargs)
+
     def _init_fields(self):
         _exclude_value_fields(self, getattr(self, "layout", None))
         super()._init_fields()

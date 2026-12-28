@@ -92,7 +92,10 @@ class FormSetPermissionsMixin:
                 identity.queryset = self.get_queryset()
         if index >= self.initial_form_count():
             if not self.can_add or (
-                pk and form[pk.name].is_hidden and form[pk.name].data
+                pk
+                and not getattr(self, "save_as_new", False)
+                and form[pk.name].is_hidden
+                and form[pk.name].data
             ):
                 self._denied = True
             return

@@ -292,6 +292,9 @@ class ModelViewset(
 ):
     """List/Create/Update/Delete for a model."""
 
+    # "continue", "add_another" and "save_as_new". The last one submits
+    # edits to create_form_class. Include only the fields and inline formsets
+    # that may be copied there. Omitted fields use their model defaults.
     form_save_actions = ()
 
     def get_object_url(self, request, obj):

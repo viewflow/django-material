@@ -94,10 +94,32 @@ class UpdateModelView(_ModelFormViewMixin, generic.UpdateView):
                 raise Http404
         obj = super().get_object()
 
-        if not self.has_change_permission(self.request, obj):
+        if "_saveasnew" in self.request.POST:
+            if not self.can_save_as_new(obj):
+                raise PermissionDenied
+        elif not self.has_change_permission(self.request, obj):
             raise PermissionDenied
 
         return obj
+
+    def can_save_as_new(self, obj=None):
+        return (
+            "save_as_new" in getattr(self.viewset, "form_save_actions", ())
+            and self.has_add_permission(self.request)
+            and self.viewset.has_view_permission(
+                self.request.user, obj if obj is not None else self.object
+            )
+        )
+
+    def post(self, request, *args, **kwargs):
+        if "_saveasnew" not in request.POST:
+            return super().post(request, *args, **kwargs)
+
+        # Check the source in the current scope, then bind only the create form.
+        self.get_object()
+        options = self.viewset.get_create_view_kwargs(save_as_new=True)
+        create = self.viewset.create_view_class.as_view(**options)
+        return create(request, **self.viewset.get_route_kwargs(request.resolver_match))
 
     def get_template_names(self):
         """

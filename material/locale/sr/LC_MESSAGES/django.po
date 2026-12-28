@@ -341,6 +341,9 @@ msgstr "Сачувај и настави са изменама"
 msgid "Save and add another"
 msgstr "Сачувај и додај следећи"
 
+msgid "Save as new"
+msgstr "Сачувај као нови"
+
 #, python-format
 msgid "%(total)s item"
 msgid_plural "%(total)s items"

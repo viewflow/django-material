@@ -218,7 +218,7 @@ class AgendaViewset(ModelViewset):
     icon = "event_note"
     model = Agenda
     form_class = forms.AgendaForm
-    form_save_actions = ("continue", "add_another")
+    form_save_actions = ("continue", "add_another", "save_as_new")
     queryset = Agenda.objects.prefetch_related("topics")
     list_columns = ("meeting", "starts_at", "first_topic", "total_minutes")
     list_filterset_class = AgendaFilterSet

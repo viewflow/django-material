@@ -13,6 +13,7 @@ from django.http import Http404
 from django.utils.functional import cached_property
 
 from material.forms import FormAjaxCompleteMixin, FormDependentSelectMixin, Span
+from material.forms.forms import ModelFormMixin
 from material.forms.renderers import _exclude_value_fields, _layout_nodes
 from material.utils import has_object_perm, viewprop
 
@@ -82,6 +83,8 @@ class _ModelFormViewMixin(
 ):
     """Save the parent and all related forms in one transaction."""
 
+    save_as_new = False
+
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         if self.parent_object is not None and kwargs.get("instance") is None:
@@ -91,7 +94,12 @@ class _ModelFormViewMixin(
         return kwargs
 
     def get_form(self, form_class=None):
-        form = super().get_form(form_class)
+        if form_class is None:
+            form_class = self.get_form_class()
+        kwargs = self.get_form_kwargs()
+        if self.save_as_new and issubclass(form_class, ModelFormMixin):
+            kwargs["save_as_new"] = True
+        form = form_class(**kwargs)
         _exclude_value_fields(form, getattr(form, "layout", None) or self.layout)
         if self.parent_object is not None:
             # Keep the relationship in Django's uniqueness validation. A disabled

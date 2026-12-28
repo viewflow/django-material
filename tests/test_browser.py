@@ -917,7 +917,9 @@ class SignupFormTests(BrowserTestCase):
             "cafe-alexe"
         )
         self.page.get_by_role("button", name="Remove Emails 2").click()
-        self.page.get_by_role("textbox", name="Description 2").fill("Team work")
+        description = self.page.get_by_role("textbox", name="Description 2")
+        expect(description).to_have_value("Café 北")
+        description.fill("Team work")
         expect(self.page.get_by_role("textbox", name="Slug 2")).to_have_value(
             "team-work"
         )
@@ -1159,6 +1161,40 @@ class SignupFormTests(BrowserTestCase):
 
 
 class AgendaFormTests(BrowserTestCase):
+    def test_retry_save_as_new_after_a_topic_error(self):
+        root = self.live_server_url + "/forms/agenda/"
+        self.page.goto(root + "add/")
+        main = self.page.locator("main")
+        meeting = main.get_by_role("textbox", name="Meeting")
+        meeting.fill("Monday standup")
+        for i, title in enumerate(["Schedule", "Blockers"], 1):
+            main.get_by_role("button", name="Add Topics").click()
+            main.get_by_role("textbox", name=f"Subject {i}").fill(title)
+            main.get_by_role("textbox", name=f"Minutes {i}").fill("10")
+        main.get_by_role("button", name="Save and continue editing").click()
+        expect(main.get_by_role("heading", level=1)).to_have_text("Monday standup")
+        subject = main.get_by_role("textbox", name="Subject 1")
+        meeting.fill("Tuesday standup")
+        subject.fill("")
+        main.get_by_role("button", name="Remove Topics 2").click()
+        expect(main.get_by_role("button", name="Undo Topics 2")).to_be_visible()
+        main.get_by_role("button", name="Save as new").click()
+        expect(subject).to_have_accessible_description("This field is required.")
+        expect(meeting).to_have_value("Tuesday standup")
+        expect(main.get_by_role("heading", level=1)).to_have_text("New")
+        expect(main.get_by_role("button", name="Save as new")).to_have_count(0)
+        subject.fill("Priorities")
+        main.get_by_role("button", name="Save", exact=True).click()
+        expect(self.page).to_have_url(root)
+        expect(main.get_by_role("link", name="Monday standup")).to_be_visible()
+        main.get_by_role("link", name="Tuesday standup").click()
+        expect(subject).to_have_value("Priorities")
+        expect(main.get_by_role("textbox", name="Subject 2")).to_have_count(0)
+        self.page.goto(root)
+        main.get_by_role("link", name="Monday standup").click()
+        expect(subject).to_have_value("Schedule")
+        expect(main.get_by_role("textbox", name="Subject 2")).to_have_value("Blockers")
+
     def test_save_actions_keep_topics_and_the_return_to_filtered_results(self):
         root = self.live_server_url + "/forms/agenda/"
         listing = root + "?upcoming=on"

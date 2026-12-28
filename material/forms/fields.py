@@ -386,8 +386,12 @@ class FormSetField(CompositeField):
         """
         kwargs = self.get_kwargs(form, name)
         formset_class = self.get_formset_class(form, name)
+        data = form.data if form.is_bound else None
+        if data is not None and kwargs.get("save_as_new"):
+            # Django clears each inline's PK and FK in place.
+            data = data.copy()
         formset = formset_class(
-            form.data if form.is_bound else None,
+            data,
             form.files if form.is_bound else None,
             **kwargs,
         )
@@ -524,4 +528,17 @@ class InlineFormSetField(ModelFormSetField):
     def get_kwargs(self, form, name):  # noqa D102
         kwargs = super().get_kwargs(form, name)
         kwargs.setdefault("instance", form.instance)
+        if getattr(form, "save_as_new", False):
+            kwargs["save_as_new"] = True
         return kwargs
+
+    def get_formset(self, form, name):
+        formset = super().get_formset(form, name)
+        if formset.is_bound and formset.save_as_new:
+            # Django treats every copy as an extra. The original rows lost
+            # their keys, so even a row containing only defaults has changed.
+            count = formset.management_form.cleaned_data["INITIAL_FORMS"]
+            for row in formset.forms[: max(0, count)]:
+                if not row.has_changed():
+                    row.changed_data.append(formset.model._meta.pk.name)
+        return formset
