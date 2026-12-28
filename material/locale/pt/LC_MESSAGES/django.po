@@ -68,6 +68,9 @@ msgstr "Não foi possível ler o arquivo. O formato está correto?"
 msgid "Imported %(count)d rows."
 msgstr "Linhas importadas: %(count)d."
 
+msgid "You do not have permission to change these items."
+msgstr "Não tem permissão para alterar estes itens."
+
 msgid "YYYY"
 msgstr "AAAA"
 

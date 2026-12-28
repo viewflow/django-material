@@ -70,6 +70,9 @@ msgstr "Не удалось прочитать файл. Формат выбра
 msgid "Imported %(count)d rows."
 msgstr "Импортировано строк: %(count)d."
 
+msgid "You do not have permission to change these items."
+msgstr "У вас нет прав на изменение этих записей."
+
 msgid "YYYY"
 msgstr "ГГГГ"
 

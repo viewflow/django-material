@@ -689,7 +689,8 @@
     const atMin = active <= Number(managementField(formset, 'MIN_NUM_FORMS').value);
     const atMax = active >= Number(managementField(formset, 'MAX_NUM_FORMS').value);
     managementField(formset, 'TOTAL_FORMS').value = rows.length;
-    formset.querySelector(':scope > material-button').disabled = atMax;
+    const add = formset.querySelector(':scope > material-button');
+    if (add) add.disabled = atMax;
     rows.forEach((row, index) => {
       row.ariaLabel = `${label} ${index + 1}`.trim();
       // A screen reader can list fields outside the context of their group.
@@ -701,7 +702,12 @@
         field.setAttribute('aria-label', field.mfRowLabel);
       });
       const handle = rowControl(row, '[data-order]');
+      const edit = rowControl(row, '[data-edit-row]');
       const checkbox = rowDeletion(row);
+      if (edit) {
+        edit.setAttribute('aria-label', `${edit.dataset.editRow} ${row.ariaLabel}`);
+        edit.hidden = Boolean(checkbox?.checked);
+      }
       if (handle) {
         formset.elements.namedItem(handle.dataset.order).value = index + 1;
         handle.title = gettext('Drag handle');
@@ -758,7 +764,7 @@
       updateFormset(formset);
       const next = rows[index] ?? rows[index - 1];
       const focus = next && rowControl(next, '[data-remove]:enabled');
-      (focus ?? formset.querySelector(':scope > material-button')).focus();
+      (focus ?? formset.querySelector(':scope > material-button'))?.focus();
     } else {
       checkbox.checked = !checkbox.checked;
       updateFormset(formset);

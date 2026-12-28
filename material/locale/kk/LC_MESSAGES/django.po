@@ -67,6 +67,9 @@ msgstr "Файлды оқу мүмкін болмады. Форматы дұры
 msgid "Imported %(count)d rows."
 msgstr "Импортталған жолдар саны: %(count)d."
 
+msgid "You do not have permission to change these items."
+msgstr "Бұл элементтерді өзгертуге рұқсатыңыз жоқ."
+
 msgid "YYYY"
 msgstr "YYYY"
 

@@ -115,7 +115,8 @@ class CompositeField(BaseCompositeField):
             "prefix": self.get_prefix(form, name),
             "initial": self.get_initial(form, name),
         }
-        kwargs.update(self.default_kwargs)
+        extra = self.default_kwargs
+        kwargs.update(extra(form) if callable(extra) else extra)
         return kwargs
 
 
@@ -356,7 +357,8 @@ class FormSetField(CompositeField):
     First argument is a formset class that is instantiated by this
     FormSetField.
     You can pass the ``kwargs`` argument to specify kwargs values that
-    are used when the ``formset_class`` is instantiated.
+    are used when the ``formset_class`` is instantiated. A callable receives
+    the parent form, e.g. kwargs=lambda form: {"request": form.request}.
     """
 
     prefix_name = "formset"

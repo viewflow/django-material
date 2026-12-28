@@ -68,6 +68,14 @@ class FormView(FormAjaxCompleteMixin, FormDependentSelectMixin, generic.FormView
         return form_result(self.request, self.title, form_data(form))
 
 
+class TabularOrderView(FormView):
+    form_class = forms.TabularOrderForm
+    title = "Order table"
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), "request": self.request}
+
+
 class SignupView(FormView):
     form_class = forms.SignupForm
     title = "Sample signup"
@@ -292,7 +300,13 @@ class FormsApp(Application):
             "questionnaire/", forms.QuestionnaireForm, "Questionnaire", "checklist"
         ),
         form_path("order/", forms.OrderForm, "Formset", "list_alt"),
-        form_path("order-table/", forms.TabularOrderForm, "Order table", "table_rows"),
+        menu_path(
+            "order-table/",
+            TabularOrderView.as_view(),
+            name="order-table",
+            title=TabularOrderView.title,
+            icon="table_rows",
+        ),
         menu_path(
             "signup/",
             SignupView.as_view(),

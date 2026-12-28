@@ -45,7 +45,7 @@ from django.urls import NoReverseMatch
 from django.utils import timezone
 from django.utils.formats import get_format, sanitize_separators
 from django.utils.html import format_html, format_html_join, strip_tags
-from django.utils.http import urlencode
+from django.utils.http import urlencode, url_has_allowed_host_and_scheme
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext, gettext_lazy
 from django_filters import widgets as filter_widgets
@@ -849,7 +849,21 @@ class FormSetWidgetRenderer(WidgetRenderer):
             },
         )
 
-    def append_delete(self, row, fields, form, label):
+    def append_actions(self, row, fields, form, label):
+        url = getattr(form, "formset_edit_url", None)
+        if url and url_has_allowed_host_and_scheme(str(url), allowed_hosts=set()):
+            ElementTree.SubElement(
+                row,
+                "material-icon-button",
+                {
+                    "variant": "standard",
+                    "icon": "edit",
+                    "href": str(url),
+                    "target": "_blank",
+                    "data-edit-row": gettext("Edit"),
+                    "aria-label": f"{gettext('Edit')} {label}",
+                },
+            )
         if "DELETE" not in form.fields or form.fields["DELETE"].disabled:
             return
 
@@ -890,7 +904,7 @@ class FormSetWidgetRenderer(WidgetRenderer):
         if self.bound_field.value().can_order:
             self.append_order(row, fields, form, label)
         row.append(fields)
-        self.append_delete(row, fields, form, label)
+        self.append_actions(row, fields, form, label)
 
     def render(self, template_name, context, request=None):
         formset = context["widget"]["value"]
@@ -901,6 +915,7 @@ class FormSetWidgetRenderer(WidgetRenderer):
         FormLayout().append_errors(formset.non_form_errors(), root)
         FormLayout().append_hidden_fields(formset.management_form, root)
 
+        self.can_add = getattr(formset, "can_add", True) and formset.max_num != 0
         forms_root = self.create_body(root, formset)
         rows = formset
         if formset.can_order:
@@ -919,6 +934,8 @@ class FormSetWidgetRenderer(WidgetRenderer):
         for number, form in enumerate(rows, 1):
             self.render_form(forms_root, form, number)
 
+        if not self.can_add:
+            return root
         self.render_form(ElementTree.SubElement(root, "template"), formset.empty_form)
 
         attrs = {"type": "button", "variant": "tonal", "icon": "add"}
@@ -949,7 +966,8 @@ class TabularFormSetWidgetRenderer(FormSetWidgetRenderer):
         if formset.can_order:
             control_heading(gettext("Order"))
         self.columns = {}
-        for field in self.get_fields(formset.empty_form):
+        empty = formset.empty_form
+        for field in self.get_fields(empty):
             label = _plain_text(field.label or field.name)
             ElementTree.SubElement(header, "th", {"scope": "col"}).text = label
             attrs = {"data-column": label}
@@ -958,8 +976,17 @@ class TabularFormSetWidgetRenderer(FormSetWidgetRenderer):
             self.columns[field.name] = attrs
         if not self.columns:
             ElementTree.SubElement(header, "th", {"scope": "col"})
-        if formset.can_delete:
-            control_heading(gettext("Delete"))
+        edit = any(getattr(form, "formset_edit_url", None) for form in formset)
+        self.actions = (
+            edit
+            or (self.can_add and "DELETE" in empty.fields)
+            or any(
+                "DELETE" in form.fields and not form.fields["DELETE"].disabled
+                for form in formset
+            )
+        )
+        if self.actions:
+            control_heading(gettext("Actions") if edit else gettext("Delete"))
         return ElementTree.SubElement(table, "tbody", {"class": "mf-forms"})
 
     def render_cell(self, layout, cell, field, number):
@@ -1009,8 +1036,8 @@ class TabularFormSetWidgetRenderer(FormSetWidgetRenderer):
             self.append_order(handle, first, form, label)
         for name, cell in cells.items():
             self.render_cell(layout, cell, form[name], number)
-        if formset.can_delete:
-            self.append_delete(
+        if self.actions:
+            self.append_actions(
                 ElementTree.SubElement(row, "td", {"class": "mf-control"}),
                 first,
                 form,

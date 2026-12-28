@@ -66,6 +66,9 @@ msgstr "파일을 읽을 수 없습니다. 형식이 맞나요?"
 msgid "Imported %(count)d rows."
 msgstr "%(count)d개 행을 가져왔습니다."
 
+msgid "You do not have permission to change these items."
+msgstr "이 항목을 변경할 권한이 없습니다."
+
 msgid "YYYY"
 msgstr "YYYY"
 

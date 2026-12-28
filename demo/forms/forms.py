@@ -12,6 +12,7 @@ from material.forms import (
     FormField,
     FormSet,
     FormSetField,
+    FormSetPermissionsMixin,
     InlineCalendar,
     InlineFormSetField,
     JSONEditorWiget,
@@ -391,6 +392,13 @@ class OrderForm(Form):
     )
 
 
+class HireItems(FormSetPermissionsMixin, forms.BaseFormSet):
+    """Staff can remove confirmed bookings. Anyone can discard an extra line."""
+
+    def has_delete_permission(self, item):
+        return self.request.user.is_staff
+
+
 class TabularOrderForm(OrderForm):
     """Equipment hire for the festival, with editable line items."""
 
@@ -398,6 +406,7 @@ class TabularOrderForm(OrderForm):
     items = FormSetField(
         forms.formset_factory(
             ItemForm,
+            formset=HireItems,
             extra=0,
             can_order=True,
             can_delete=True,
@@ -406,6 +415,7 @@ class TabularOrderForm(OrderForm):
             max_num=20,
             validate_max=True,
         ),
+        kwargs=lambda form: {"request": form.request},
         initial=[
             {"product": "Stage barrier, 2 m", "price": "12.50", "quantity": 12},
             {"product": "Folding table, 180 cm", "price": "8.00", "quantity": 6},
@@ -414,6 +424,10 @@ class TabularOrderForm(OrderForm):
         ],
     )
     layout = Layout(Row(Span("customer", desktop=8), "total"), TabularFormSet("items"))
+
+    def __init__(self, *args, request, **kwargs):
+        self.request = request
+        super().__init__(*args, **kwargs)
 
 
 class TopicForm(forms.ModelForm):

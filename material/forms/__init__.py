@@ -20,6 +20,7 @@ from .renderers import (
     Tag,
 )
 from .forms import Form, ModelForm
+from .formsets import FormSetPermissionsMixin
 from .fields import (
     FormField,
     ModelFormField,
@@ -78,6 +79,7 @@ __all__ = (
     "FormSet",
     "TabularFormSet",
     "FormSetField",
+    "FormSetPermissionsMixin",
     "get_ajax_suggestions",
     "get_dependent_select_options",
     "InlineFormSetField",

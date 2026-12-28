@@ -38,6 +38,7 @@ from demo.forms.viewset import AgendaFilterSet
 from material.forms import (
     FormSet,
     FormSetField,
+    FormSetPermissionsMixin,
     InlineFormSetField,
     Layout,
     SlugInput,
@@ -1589,6 +1590,38 @@ class InlineFormSetTests(BrowserTestCase):
         parent.children.create(address="Second")
         super().setUp()
         self.page.goto(f"{self.live_server_url}/edit/{parent.pk}/")
+
+    def test_locked_row_keeps_its_value_without_add_or_remove_controls(self):
+        class Addresses(FormSetPermissionsMixin, forms.BaseInlineFormSet):
+            def has_add_permission(self):
+                return False
+
+            def has_change_permission(self, address):
+                return address.address != "First"
+
+            def has_delete_permission(self, address):
+                return False
+
+            def get_edit_url(self, address):
+                return f"/edit/{address.parent_id}/"
+
+        field = InlineFormSetField(
+            model=TestFormChildModel, fields=["address"], formset=Addresses
+        )
+        self.enterContext(patch.dict(CardForm.base_composite_fields, children=field))
+        self.page.reload()
+        expect(self.page.get_by_role("button", name="Add Children")).to_have_count(0)
+        expect(self.page.get_by_role("button", name="Remove Children")).to_have_count(0)
+        first = self.page.get_by_role("textbox", name="Address 1")
+        second = self.page.get_by_role("textbox", name="Address 2")
+        expect(first).to_be_disabled()
+        expect(self.page.get_by_role("link", name="Edit Children 2")).to_be_visible()
+        second.fill("Updated")
+        with self.page.expect_response(lambda r: r.request.method == "POST") as saved:
+            self.page.get_by_role("button", name="Save", exact=True).click()
+        self.assertEqual(saved.value.status, 302)
+        expect(first).to_have_value("First")
+        expect(second).to_have_value("Updated")
 
     def test_tabular_inlines_keep_ids_and_respect_limits(self):
         layout = Layout("name", TabularFormSet("children"))

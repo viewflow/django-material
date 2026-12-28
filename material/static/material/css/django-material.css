@@ -690,6 +690,8 @@ material-card > .mf-formset-row > material-icon-button {
 }
 
 material-card > .mf-formset-row > [data-remove] { inset-inline-end: -0.75rem; }
+material-card > .mf-formset-row > [data-edit-row] { inset-inline-end: -0.75rem; }
+material-card > .mf-formset-row:has(> [data-remove]) > [data-edit-row] { inset-inline-end: 2.25rem; }
 material-card > .mf-formset-row > [data-order] { inset-inline-start: -0.75rem; }
 material-card > .mf-formset-row:has(> [data-order])::before { padding-inline-start: 2.5rem; }
 
@@ -712,6 +714,7 @@ material-card > .mf-formset-row:has(> [data-order])::before { padding-inline-sta
   vertical-align: top;
 }
 .mf-tabular .mf-control { inline-size: 3rem; padding-inline: 0; }
+.mf-tabular .mf-control:has([data-edit-row] + input) { inline-size: 6rem; white-space: nowrap; }
 .mf-tabular .mf-control > material-icon-button { margin-block-start: 0.25rem; }
 .mf-tabular .mf-errors { margin-block-end: 0.5rem; }
 

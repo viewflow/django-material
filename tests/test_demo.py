@@ -514,6 +514,14 @@ class Test(TestCase):
                 self.assertNotContains(response, "<body data-brand")
                 self.assertContains(response, "<title>Cities - Atlas</title>")
 
+    def test_nonstaff_can_add_items_but_only_remove_new_ones(self):
+        self.client.force_login(User.objects.create_user("buyer"))
+        response = self.client.get("/forms/order-table/")
+        self.assertContains(response, "Add Items")
+        self.assertContains(response, "data-remove", count=1)
+        self.assertContains(response, "formset-items-__prefix__-DELETE")
+        self.assertNotContains(response, "formset-items-0-DELETE")
+
     def test_tabular_order_requires_at_least_one_item(self):
         response = self.client.post(
             "/forms/order-table/",

@@ -66,6 +66,9 @@ msgstr "无法读取文件。格式正确吗？"
 msgid "Imported %(count)d rows."
 msgstr "已导入 %(count)d 行。"
 
+msgid "You do not have permission to change these items."
+msgstr "您没有权限修改这些项目。"
+
 msgid "YYYY"
 msgstr "YYYY"
 

@@ -68,6 +68,9 @@ msgstr "ファイルを読み込めません。形式は正しいですか?"
 msgid "Imported %(count)d rows."
 msgstr "%(count)d 行をインポートしました。"
 
+msgid "You do not have permission to change these items."
+msgstr "これらの項目を変更する権限がありません。"
+
 msgid "YYYY"
 msgstr "YYYY"
 
