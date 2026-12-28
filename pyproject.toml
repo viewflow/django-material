@@ -40,6 +40,7 @@ dependencies = ["django>=6.1", "django-filter>=26.2"]
 fsm = ["django-fsm>=5.1.2"]
 import-export = ["django-import-export>=4.4"]
 jsonstore = ["django-jsonstore>=26.11"]
+swagger = ["drf-spectacular-sidecar>=2026.10.1"]
 wizard = ["django-formtools>=2.7"]
 
 [project.urls]
@@ -58,6 +59,7 @@ dev = [
     "django-fsm>=5.1.2",
     "django-import-export>=4.4",
     "django-jsonstore>=26.11",
+    "drf-spectacular-sidecar>=2026.10.1",
     "html5lib>=1.1",
     "pillow>=13.0",
     "ruff>=0.17",

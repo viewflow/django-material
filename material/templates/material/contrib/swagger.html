@@ -1,0 +1,20 @@
+{% extends request.resolver_match.app.base_template_name|default:'material/base_page.html' %}
+{% load i18n static %}
+
+{% block extrahead %}{{ block.super }}
+  <link rel="stylesheet" href="{% static 'drf_spectacular_sidecar/swagger-ui-dist/swagger-ui.css' %}" {% csp_nonce_attr %}>
+  <link rel="stylesheet" href="{% static 'material/css/swagger.css' %}" {% csp_nonce_attr %}>
+  <script defer src="{% static 'drf_spectacular_sidecar/swagger-ui-dist/swagger-ui-bundle.js' %}" {% csp_nonce_attr %}></script>
+  <script defer src="{% static 'material/js/swagger.js' %}" {% csp_nonce_attr %}></script>
+{% endblock %}
+
+{% block title %}{{ view.title }} - {% firstof branding.title site.title 'Django Material' %}{% endblock %}
+{% block page-icon %}<span class="mf-icon">{{ view.icon }}</span>{% endblock %}
+{% block page-title %}{{ view.title }}{% endblock %}
+{% block content %}
+  <mf-swagger class="mf-pane" hx-boost="false" data-schema="{{ schema_url }}"{% if api_root %} data-api-root="{{ api_root }}"{% endif %}>
+    {% csrf_token %}
+    <p role="alert" hidden>{% trans "Could not load the API schema." %} <a href="{{ schema_url }}">{% trans "OpenAPI schema" %}</a></p>
+    <div data-viewer></div>
+  </mf-swagger>
+{% endblock %}

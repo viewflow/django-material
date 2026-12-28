@@ -232,6 +232,15 @@ msgstr "下载 PNG"
 msgid "No transitions."
 msgstr "没有状态转换。"
 
+msgid "API reference"
+msgstr "API 参考"
+
+msgid "Could not load the API schema."
+msgstr "无法加载 API 架构。"
+
+msgid "OpenAPI schema"
+msgstr "OpenAPI 架构"
+
 msgid "Cancel"
 msgstr "取消"
 

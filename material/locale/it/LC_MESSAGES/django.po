@@ -236,6 +236,15 @@ msgstr "Scarica PNG"
 msgid "No transitions."
 msgstr "Nessuna transizione."
 
+msgid "API reference"
+msgstr "Documentazione API"
+
+msgid "Could not load the API schema."
+msgstr "Impossibile caricare lo schema dell’API."
+
+msgid "OpenAPI schema"
+msgstr "Schema OpenAPI"
+
 msgid "Cancel"
 msgstr "Annulla"
 

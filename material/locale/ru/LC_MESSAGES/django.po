@@ -239,6 +239,15 @@ msgstr "Скачать PNG"
 msgid "No transitions."
 msgstr "Нет переходов."
 
+msgid "API reference"
+msgstr "Справочник API"
+
+msgid "Could not load the API schema."
+msgstr "Не удалось загрузить схему API."
+
+msgid "OpenAPI schema"
+msgstr "Схема OpenAPI"
+
 msgid "Cancel"
 msgstr "Отменить"
 

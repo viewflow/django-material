@@ -237,6 +237,15 @@ msgstr "Преузми PNG"
 msgid "No transitions."
 msgstr "Нема прелаза."
 
+msgid "API reference"
+msgstr "API документација"
+
+msgid "Could not load the API schema."
+msgstr "Није могуће учитати API шему."
+
+msgid "OpenAPI schema"
+msgstr "OpenAPI шема"
+
 msgid "Cancel"
 msgstr "Откажи"
 

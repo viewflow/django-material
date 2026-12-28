@@ -234,6 +234,15 @@ msgstr "PNG をダウンロード"
 msgid "No transitions."
 msgstr "遷移はありません。"
 
+msgid "API reference"
+msgstr "API リファレンス"
+
+msgid "Could not load the API schema."
+msgstr "API スキーマを読み込めませんでした。"
+
+msgid "OpenAPI schema"
+msgstr "OpenAPI スキーマ"
+
 msgid "Cancel"
 msgstr "キャンセル"
 

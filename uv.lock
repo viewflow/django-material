@@ -556,6 +556,9 @@ import-export = [
 jsonstore = [
     { name = "django-jsonstore" },
 ]
+swagger = [
+    { name = "drf-spectacular-sidecar" },
+]
 wizard = [
     { name = "django-formtools" },
 ]
@@ -570,6 +573,7 @@ dev = [
     { name = "django-fsm" },
     { name = "django-import-export" },
     { name = "django-jsonstore" },
+    { name = "drf-spectacular-sidecar" },
     { name = "html5lib" },
     { name = "pillow" },
     { name = "ruff" },
@@ -587,8 +591,9 @@ requires-dist = [
     { name = "django-fsm", marker = "extra == 'fsm'", specifier = ">=5.1.2" },
     { name = "django-import-export", marker = "extra == 'import-export'", specifier = ">=4.4" },
     { name = "django-jsonstore", marker = "extra == 'jsonstore'", specifier = ">=26.11" },
+    { name = "drf-spectacular-sidecar", marker = "extra == 'swagger'", specifier = ">=2026.10.1" },
 ]
-provides-extras = ["fsm", "import-export", "jsonstore", "wizard"]
+provides-extras = ["fsm", "import-export", "jsonstore", "swagger", "wizard"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -599,6 +604,7 @@ dev = [
     { name = "django-fsm", specifier = ">=5.1.2" },
     { name = "django-import-export", specifier = ">=4.4" },
     { name = "django-jsonstore", specifier = ">=26.11" },
+    { name = "drf-spectacular-sidecar", specifier = ">=2026.10.1" },
     { name = "html5lib", specifier = ">=1.1" },
     { name = "pillow", specifier = ">=13.0" },
     { name = "ruff", specifier = ">=0.17" },
@@ -613,6 +619,18 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/7b/23/ea3a45c92502f5ce03735e02bbd9ce2f140817a0768f728cfa7307f7acc5/docutils-0.23.2.tar.gz", hash = "sha256:fec9e0c783ddf63dd47727924e28382f5ba2ceae089eb68f150781cd8c4a8bee", size = 2305517, upload-time = "2026-12-17T21:28:22.487Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/47/c2/147f3302953496a8cd6e4ae53f51b8d1633e684f3bf2f298507a7e9cf5eb/docutils-0.23.2-py3-none-any.whl", hash = "sha256:6a1fd7a2f948c0f79c004e7667a1e33a7bd201c3eacdcdede797bf5d5ac23d57", size = 635073, upload-time = "2026-12-17T21:28:13.77Z" },
+]
+
+[[package]]
+name = "drf-spectacular-sidecar"
+version = "2026.10.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "django" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/23/7f/e95c51746e66cae4b6ca35912ad2a211dee979647e9fce4f3b5aca780630/drf_spectacular_sidecar-2026.10.1.tar.gz", hash = "sha256:ec8d20b2594e8a10ebf22e5bab62ec313c7cf8793753a050290b209e16e81c9c", size = 2633804, upload-time = "2026-10-01T17:20:35.255Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/55/09/13509939a12e953759fa2f281b28dc14813c8c331addf3838fccdc71b364/drf_spectacular_sidecar-2026.10.1-py3-none-any.whl", hash = "sha256:fe1d005d8ac9b5d0472f2fe5deeb2e7d6dcffaa24118044f22578b4b8c4b31f2", size = 2656316, upload-time = "2026-10-01T17:20:33.813Z" },
 ]
 
 [[package]]

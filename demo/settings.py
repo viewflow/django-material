@@ -20,6 +20,7 @@ INSTALLED_APPS = [
     "demo.crud.atlas",
     "demo.forms",
     "django_filters",
+    "drf_spectacular_sidecar",
     "import_export",
     "formtools",
     "django.contrib.admin",

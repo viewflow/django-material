@@ -67,6 +67,7 @@ class Test(TestCase):
         for url in (
             "/",
             "/atlas/city/",
+            "/atlas/api/",
             "/atlas/city/add/",
             f"/atlas/city/{city}/detail/",
             f"/atlas/city/{city}/change/",

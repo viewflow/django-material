@@ -29,6 +29,7 @@ from material.views import Action, NoCountPaginator
 from material.views.search import get_search_results
 
 from . import models, filters, forms
+from .api import AtlasAPI
 
 
 class CityViewset(
@@ -353,4 +354,5 @@ class AtlasApp(Application):
         CountryViewset(),
         ocean_viewset(),
         SeaViewset(),
+        AtlasAPI(),
     ]

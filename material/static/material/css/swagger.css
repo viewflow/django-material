@@ -1,0 +1,41 @@
+mf-swagger {
+  display: block;
+  min-inline-size: 0;
+}
+
+mf-swagger [role="alert"] { color: var(--md-sys-color-error); }
+mf-swagger .swagger-ui .info { margin: 0 0 1rem; }
+mf-swagger .swagger-ui .wrapper { padding: 0; }
+mf-swagger .swagger-ui .info .title { font-size: 1.5rem; font-family: inherit; }
+mf-swagger .swagger-ui .info .title small { top: 0; vertical-align: middle; }
+mf-swagger .swagger-ui .scheme-container { padding: 0; }
+:root mf-swagger .swagger-ui,
+:root mf-swagger .swagger-ui .scheme-container { background: transparent; box-shadow: none; }
+mf-swagger .swagger-ui .opblock-tag { font-size: 1.125rem; }
+mf-swagger .swagger-ui .opblock .opblock-summary .view-line-link.copy-to-clipboard {
+  width: 24px;
+  margin: 0 5px;
+}
+
+/* The distribution uses data: images. Keep the site's self-only image policy. */
+html:root mf-swagger .swagger-ui select {
+  appearance: auto;
+  background-image: none;
+}
+
+html:root mf-swagger .swagger-ui .copy-to-clipboard button,
+html:root mf-swagger .swagger-ui .model-toggle::after,
+html:root mf-swagger .swagger-ui .checkbox input[type=checkbox]:checked + label > .item {
+  background-image: none;
+  mask-image: none;
+}
+
+mf-swagger .swagger-ui .copy-to-clipboard button::after,
+mf-swagger .swagger-ui .model-toggle::after,
+mf-swagger .swagger-ui .checkbox input[type=checkbox]:checked + label > .item::after {
+  font: 1.25rem 'Material Symbols Outlined';
+}
+
+mf-swagger .swagger-ui .copy-to-clipboard button::after { content: 'content_copy' / ''; color: white; }
+mf-swagger .swagger-ui .model-toggle::after { content: 'chevron_right' / ''; }
+mf-swagger .swagger-ui .checkbox input[type=checkbox]:checked + label > .item::after { content: 'check' / ''; }

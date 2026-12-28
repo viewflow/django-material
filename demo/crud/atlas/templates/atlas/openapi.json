@@ -1,0 +1,47 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Atlas",
+    "version": "1.0",
+    "description": "Find a country code, then compare the cities recorded in the atlas."
+  },
+  "servers": [{"url": "{% url 'atlas:api:index' %}"}],
+  "paths": {
+    "/countries/": {
+      "get": {
+        "tags": ["Geography"],
+        "summary": "Find country codes",
+        "parameters": [
+          {"name": "q", "in": "query", "schema": {"type": "string"}, "example": "land"}
+        ],
+        "responses": {
+          "200": {"description": "Up to 20 matching countries"}
+        }
+      }
+    },
+    "/population/": {
+      "post": {
+        "tags": ["Geography"],
+        "summary": "Compare city populations",
+        "description": "Totals include only the cities listed in the atlas.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {"type": "string", "minLength": 2, "maxLength": 3},
+                "minItems": 1, "maxItems": 20
+              },
+              "example": ["DK", "FI", "SE"]
+            }
+          }
+        },
+        "responses": {
+          "200": {"description": "City count and combined population by country"},
+          "400": {"description": "Invalid list of country codes"}
+        }
+      }
+    }
+  }
+}

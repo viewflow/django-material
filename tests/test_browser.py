@@ -128,6 +128,121 @@ class ToolbarTests(BrowserTestCase):
                 self.assertEqual(logo.bounding_box(), position)
 
 
+class SwaggerTests(BrowserTestCase):
+    fixtures = ["users.json", "atlas.json"]
+    root = "/atlas/api/"
+
+    def execute_population(self):
+        viewer = self.page.locator("mf-swagger")
+        viewer.get_by_role("button", name="Compare city populations").click()
+        viewer.get_by_role("button", name="Try it out").click()
+        viewer.get_by_role("button", name="Execute", exact=True).click()
+
+    @override_settings(SECURE_CSP=demo_settings.SECURE_CSP)
+    def test_session_post_and_return_to_docs_under_csp(self):
+        page = self.page
+        requests = []
+        page.on("request", lambda request: requests.append(request))
+        page.add_init_script(
+            """window.violations = [];
+            addEventListener('securitypolicyviolation', e => violations.push(e.blockedURI))"""
+        )
+        page.goto(self.live_server_url + "/atlas/city/")
+        start = page.evaluate("performance.timeOrigin")
+        scripts = page.locator('script[src$="swagger-ui-bundle.js"]')
+        expect(scripts).to_have_count(0)
+        for visit in range(2):
+            page.emulate_media(color_scheme="dark" if not visit else "light")
+            page.get_by_role("link", name="API reference", exact=True).click()
+            expect(page.locator("mf-swagger .swagger-ui .info")).to_have_count(1)
+            expect(page.locator("html.dark-mode")).to_have_count(0 if visit else 1)
+            expect(scripts).to_have_count(1)
+            self.assertEqual(page.evaluate("performance.timeOrigin"), start)
+            with page.expect_response(
+                self.live_server_url + self.root + "population/"
+            ) as submitted:
+                self.execute_population()
+            self.assertEqual(submitted.value.status, 200)
+            self.assertIn("x-csrftoken", submitted.value.request.headers)
+            expect(page.locator(".live-responses-table")).to_contain_text("Finland")
+            self.assertNotIn(
+                "x-csrftoken", page.locator("mf-swagger").inner_text().lower()
+            )
+            if not visit:
+                page.get_by_role("link", name="Cities", exact=True).click()
+                expect(page.locator("mf-swagger")).to_have_count(0)
+                expect(page.locator("html.dark-mode")).to_have_count(0)
+        country = page.locator(".opblock-get")
+        country.get_by_role("button", name="Find country codes").click()
+        country.get_by_role("button", name="Try it out").click()
+        country.get_by_role("button", name="Execute", exact=True).click()
+        expect(country.locator(".live-responses-table")).to_contain_text("Finland")
+        self.assertEqual(page.evaluate("window.violations"), [])
+        self.assertEqual(sum(req.url.endswith("schema.json") for req in requests), 2)
+        self.assertEqual(sum(req.method == "POST" for req in requests), 2)
+        for req in requests:
+            self.assertTrue(req.url.startswith(self.live_server_url + "/"), req.url)
+            if req.method == "GET":
+                self.assertFalse("x-csrftoken" in req.headers, req.url)
+
+    def test_external_and_out_of_scope_servers_receive_no_django_token(self):
+        page = self.page
+        schema = page.request.get(
+            self.live_server_url + self.root + "schema.json"
+        ).json()
+        page.route("**/schema.json", lambda route: route.fulfill(json=schema))
+        for server in (
+            "https://outside.invalid/atlas/api",
+            self.live_server_url + "/atlas/api-other",
+        ):
+            schema["servers"] = [{"url": server}]
+            url = server + "/population/"
+            page.route(
+                url,
+                lambda route: route.fulfill(
+                    json={},
+                    headers={"access-control-allow-origin": self.live_server_url},
+                ),
+            )
+            page.goto(self.live_server_url + self.root)
+            with page.expect_request(
+                lambda req: req.url == url and req.method == "POST"
+            ) as sent:
+                self.execute_population()
+            self.assertFalse("x-csrftoken" in sent.value.headers, url)
+
+    def test_a_write_cannot_redirect_the_token_to_another_endpoint(self):
+        page = self.page
+        followed = []
+        page.route(
+            "**/outside/",
+            lambda route: followed.append(route.request) or route.fulfill(json={}),
+        )
+        page.route(
+            "**/population/",
+            lambda route: route.fulfill(status=307, headers={"Location": "/outside/"}),
+        )
+        page.goto(self.live_server_url + self.root)
+        with page.expect_event(
+            "requestfailed", predicate=lambda req: req.url.endswith("/population/")
+        ):
+            self.execute_population()
+        self.assertFalse(followed)
+
+    def test_unavailable_schema_keeps_the_site_navigation(self):
+        self.page.route(
+            "**/schema.json", lambda route: route.fulfill(status=503, body="Offline")
+        )
+        self.page.goto(self.live_server_url + self.root)
+        alert = self.page.locator("mf-swagger > [role=alert]")
+        expect(alert).to_be_visible()
+        expect(alert.get_by_role("link")).to_have_attribute(
+            "href", self.root + "schema.json"
+        )
+        self.page.get_by_role("link", name="Cities", exact=True).click()
+        expect(self.page).to_have_url(self.live_server_url + "/atlas/city/")
+
+
 class WidgetsFormTests(BrowserTestCase):
     def fill_required_fields(self):
         self.page.locator("input[name=char]").fill("Sample")

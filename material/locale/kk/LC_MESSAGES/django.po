@@ -234,6 +234,15 @@ msgstr "PNG файлын жүктеп алу"
 msgid "No transitions."
 msgstr "Ауысулар жоқ."
 
+msgid "API reference"
+msgstr "API анықтамасы"
+
+msgid "Could not load the API schema."
+msgstr "API схемасын жүктеу мүмкін болмады."
+
+msgid "OpenAPI schema"
+msgstr "OpenAPI схемасы"
+
 msgid "Cancel"
 msgstr "Бас тарту"
 
