@@ -323,6 +323,18 @@ msgstr[1] ""
 msgstr[2] ""
 "%(objects_count)s објеката и све што је повезано са њима биће обрисани."
 
+msgid "History"
+msgstr "Историјат"
+
+msgid "Version"
+msgstr "Верзија"
+
+msgid "No changes yet"
+msgstr "Још нема измена"
+
+msgid "Order"
+msgstr "Редослед"
+
 msgid "Related"
 msgstr "Повезано"
 

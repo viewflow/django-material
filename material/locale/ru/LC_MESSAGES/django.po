@@ -323,6 +323,18 @@ msgstr[1] "Будут удалены %(objects_count)s объекта и всё,
 msgstr[2] "Будет удалено %(objects_count)s объектов и всё, что с ними связано."
 msgstr[3] "Будет удалено %(objects_count)s объекта и всё, что с ними связано."
 
+msgid "History"
+msgstr "История"
+
+msgid "Version"
+msgstr "Версия"
+
+msgid "No changes yet"
+msgstr "Изменений пока нет"
+
+msgid "Order"
+msgstr "Порядок"
+
 msgid "Related"
 msgstr "Связанные объекты"
 

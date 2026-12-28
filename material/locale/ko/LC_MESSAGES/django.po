@@ -310,6 +310,18 @@ msgid_plural ""
 "to them."
 msgstr[0] "객체 %(objects_count)s개와 관련된 모든 항목이 삭제됩니다."
 
+msgid "History"
+msgstr "변경 이력"
+
+msgid "Version"
+msgstr "버전"
+
+msgid "No changes yet"
+msgstr "아직 변경 사항이 없습니다"
+
+msgid "Order"
+msgstr "순서"
+
 msgid "Related"
 msgstr "관련 항목"
 

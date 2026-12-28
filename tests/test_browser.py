@@ -1311,6 +1311,17 @@ class AgendaFormTests(BrowserTestCase):
         expect(main.get_by_role("textbox", name="Meeting")).to_have_value(
             "Spring review"
         )
+        main.get_by_role("button", name="Actions", exact=True).click()
+        main.get_by_role("menuitem", name="History").click()
+        expect(main.get_by_role("heading", level=1)).to_have_text("History")
+        entries = main.locator("material-list-item")
+        expect(entries).to_have_count(2)
+        expect(entries.first).to_contain_text("Changed starts at")
+        expect(entries.first).to_have_attribute("overline", re.compile("admin"))
+        main.get_by_role("link", name="Spring review").click()
+        expect(main.get_by_role("textbox", name="Meeting")).to_have_value(
+            "Spring review"
+        )
 
     def test_topic_order_is_saved_only_after_a_valid_submission(self):
         self.page.set_viewport_size({"width": 1440, "height": 980})

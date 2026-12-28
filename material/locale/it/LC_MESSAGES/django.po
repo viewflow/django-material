@@ -325,6 +325,18 @@ msgstr[1] ""
 "Verranno eliminati %(objects_count)s oggetti e tutto ciò che è collegato ad "
 "essi."
 
+msgid "History"
+msgstr "Cronologia"
+
+msgid "Version"
+msgstr "Versione"
+
+msgid "No changes yet"
+msgstr "Ancora nessuna modifica"
+
+msgid "Order"
+msgstr "Ordine"
+
 msgid "Related"
 msgstr "Elementi collegati"
 

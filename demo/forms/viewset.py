@@ -17,6 +17,7 @@ from django_filters import BooleanFilter, DateTimeFromToRangeFilter, FilterSet
 from formtools.wizard.views import SessionWizardView
 
 from demo.crud.atlas.models import City
+from material.contrib.history import AdminHistoryMixin
 from material.forms import FormAjaxCompleteMixin, FormDependentSelectMixin
 from material.urls import Application, ModelViewset, menu_path
 from material.utils import Icon
@@ -132,6 +133,7 @@ class RescheduleMeeting(BaseObjectActionView):
 
     def form_valid(self, form):
         form.save()
+        self.viewset.log_action(self.request, [self.object], fields=["starts_at"])
         return super().form_valid(form)
 
     def message_user(self):
@@ -190,6 +192,7 @@ class RescheduleMeetings(BaseBulkActionView):
         if self.problem or not self.schedule.is_valid():
             return self.form_invalid(form)
         self.schedule.save()
+        self.viewset.log_action(self.request, self.object_list, fields=["starts_at"])
         count = len(self.object_list)
         messages.success(
             self.request, f"Rescheduled {count} meeting{'s' if count != 1 else ''}."
@@ -214,7 +217,7 @@ class AgendaFilterSet(FilterSet):
         return upcoming_meetings(queryset) if value else queryset
 
 
-class AgendaViewset(ModelViewset):
+class AgendaViewset(AdminHistoryMixin, ModelViewset):
     icon = "event_note"
     model = Agenda
     form_class = forms.AgendaForm

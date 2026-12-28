@@ -251,7 +251,7 @@ class DeleteBulkActionView(_DeletionMixin, BaseBulkActionView):
         try:
             with transaction.atomic(using=self._deletion_db):
                 self.check_object_permissions(self.object_list)
-                self._summary(self.get_deleted_objects(), check_only=True)
+                self._prepare_deletion()
                 self.object_list.delete()
         except _BLOCKED as error:
             return self._blocked_response(form, error)

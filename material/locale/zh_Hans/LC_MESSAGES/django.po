@@ -310,6 +310,18 @@ msgid_plural ""
 "to them."
 msgstr[0] "%(objects_count)s 个对象及其相关的全部内容都将被删除。"
 
+msgid "History"
+msgstr "历史记录"
+
+msgid "Version"
+msgstr "版本"
+
+msgid "No changes yet"
+msgstr "暂无更改"
+
+msgid "Order"
+msgstr "顺序"
+
 msgid "Related"
 msgstr "相关"
 

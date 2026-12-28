@@ -322,6 +322,18 @@ msgstr[1] ""
 "%(objects_count)s objetos e tudo o que está relacionado com eles serão "
 "apagados."
 
+msgid "History"
+msgstr "Histórico"
+
+msgid "Version"
+msgstr "Versão"
+
+msgid "No changes yet"
+msgstr "Ainda não há alterações"
+
+msgid "Order"
+msgstr "Ordem"
+
 msgid "Related"
 msgstr "Relacionados"
 

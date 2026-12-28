@@ -314,6 +314,18 @@ msgid_plural ""
 msgstr[0] ""
 "%(objects_count)s 件のオブジェクトと、関連するものがすべて削除されます。"
 
+msgid "History"
+msgstr "履歴"
+
+msgid "Version"
+msgstr "バージョン"
+
+msgid "No changes yet"
+msgstr "変更履歴はありません"
+
+msgid "Order"
+msgstr "順序"
+
 msgid "Related"
 msgstr "関連"
 

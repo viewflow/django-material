@@ -323,6 +323,18 @@ msgstr[1] ""
 "%(objects_count)s Objekte und alles, was damit verknüpft ist, werden "
 "gelöscht."
 
+msgid "History"
+msgstr "Verlauf"
+
+msgid "Version"
+msgstr "Version"
+
+msgid "No changes yet"
+msgstr "Noch keine Änderungen"
+
+msgid "Order"
+msgstr "Reihenfolge"
+
 msgid "Related"
 msgstr "Verknüpft"
 

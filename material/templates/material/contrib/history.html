@@ -1,0 +1,31 @@
+{% extends request.resolver_match.app.base_template_name|default:'material/base_page.html' %}
+{% load i18n l10n material %}
+
+{% block page-icon %}<span class="mf-icon">{{ view.icon }}</span>{% endblock %}
+{% block page-title %}{{ view.title }}{% endblock %}
+{% block page-subtitle %}
+  <material-breadcrumbs aria-label="{{ view.title }}">
+    {% if view.parent_object %}<a href="{% reverse viewset.parent 'detail' pk=view.parent_object.pk %}">{{ view.parent_object }}</a>{% endif %}
+    <a data-list-link href="{% reverse viewset 'list' %}">{{ view.model|verbose_name_plural|capfirst }}</a>
+    {% if object_url %}<a href="{{ object_url }}">{{ object }}</a>{% else %}<span>{{ object }}</span>{% endif %}
+  </material-breadcrumbs>
+{% endblock %}
+
+{% block content %}
+  <div class="mf-pane mf-narrow">
+    {% if page_obj %}
+      <material-list segmented>
+        {% for entry in entries %}
+          <material-list-item
+              overline="{{ entry.time|date:'DATETIME_FORMAT' }}{% if entry.user %} · {{ entry.user.get_username }}{% endif %}{% if entry.changes %} · {{ entry.action|capfirst }}{% endif %}"
+              {% if entry.object_repr and entry.object_repr != object|stringformat:"s" %}supporting-text="{{ entry.object_repr }}"{% endif %}>
+            {{ entry.changes|default:entry.action|capfirst }}
+          </material-list-item>
+        {% endfor %}
+      </material-list>
+      {% if page_obj.has_other_pages %}
+        <material-pagination page="{{ page_obj.number|unlocalize }}" pages="{{ paginator.num_pages|unlocalize }}" href-template="{{ view|list_page_url }}"></material-pagination>
+      {% endif %}
+    {% else %}<p>{% trans "No changes yet" %}</p>{% endif %}
+  </div>
+{% endblock %}

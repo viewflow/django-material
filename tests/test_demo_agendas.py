@@ -2,6 +2,7 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.conf import settings
+from django.contrib.admin.models import ADDITION, CHANGE, LogEntry
 from django.contrib.auth.models import Permission, User
 from django.test import TestCase, override_settings
 from django.utils import timezone
@@ -70,6 +71,43 @@ class AgendaTests(TestCase):
             list(self.other.topics.values_list("subject", flat=True)),
             ["What went well", "What to improve"],
         )
+
+    def test_history_records_saved_topic_keys_and_fields_without_contents(self):
+        self.assertRedirects(
+            self.client.post(self.url, self.mixed_changes()), "/forms/agenda/"
+        )
+        log = LogEntry.objects.get()
+        self.assertEqual(log.action_flag, CHANGE)
+        self.assertEqual(log.user.username, "editor")
+        self.assertEqual(log.object_repr, "Team planning")
+        self.assertNotIn("Assign owners", log.change_message)
+        self.assertNotIn("Discuss proposals", log.change_message)
+        added = self.agenda.topics.get(subject="Discuss proposals")
+        page = self.client.get(f"/forms/agenda/{self.agenda.pk}/history/")
+        for text in [
+            "editor",
+            "meeting",
+            "subject",
+            f"Deleted topic “#{self.first.pk}”",
+            f"topic “#{self.second.pk}”",
+            f"Added topic “#{added.pk}”",
+        ]:
+            self.assertContains(page, text)
+
+    def test_save_as_new_starts_its_own_history(self):
+        self.client.post(self.url, {**self.data, "_saveasnew": "1"})
+        entry = LogEntry.objects.get()
+        self.assertEqual(entry.action_flag, ADDITION)
+        self.assertNotEqual(entry.object_id, str(self.agenda.pk))
+        self.assertEqual(entry.get_change_message().count("Added topic"), 2)
+
+    def test_reschedule_logs_only_the_confirmed_action(self):
+        url = f"/forms/agenda/{self.agenda.pk}/reschedule/"
+        self.client.get(url)
+        self.client.post(url, {"new_start": ""})
+        self.assertFalse(LogEntry.objects.exists())
+        self.client.post(url, {"new_start": "2028-03-04T11:00"})
+        self.assertIn("starts at", LogEntry.objects.get().get_change_message())
 
     def test_menu_count_matches_upcoming_filter_after_rescheduling(self):
         now = timezone.localtime()

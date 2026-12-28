@@ -318,6 +318,18 @@ msgstr[0] "%(objects_count)s нысан және оған қатысты бар�
 msgstr[1] ""
 "%(objects_count)s нысан және оларға қатысты барлық деректер жойылады."
 
+msgid "History"
+msgstr "Тарих"
+
+msgid "Version"
+msgstr "Нұсқа"
+
+msgid "No changes yet"
+msgstr "Әзірге өзгерістер жоқ"
+
+msgid "Order"
+msgstr "Реті"
+
 msgid "Related"
 msgstr "Байланысты"
 

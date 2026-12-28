@@ -153,8 +153,13 @@ class _ModelFormViewMixin(
         instance = getattr(form, "instance", None)
         model = type(instance) if instance is not None else self.model
         using = router.db_for_write(model, instance=instance)
+        action = "add" if self.object is None else "change"
         with transaction.atomic(using=using):
             response = super().form_valid(form)
+            if hasattr(self.viewset, "log_action"):
+                self.viewset.log_action(
+                    self.request, [self.object], action=action, form=form, using=using
+                )
             transaction.on_commit(self.message_user, using=using)
         return response
 

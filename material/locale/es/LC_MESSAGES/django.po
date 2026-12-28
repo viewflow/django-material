@@ -322,6 +322,18 @@ msgstr[0] "Se eliminará %(objects_count)s objeto y todo lo relacionado con él.
 msgstr[1] ""
 "Se eliminarán %(objects_count)s objetos y todo lo relacionado con ellos."
 
+msgid "History"
+msgstr "Historial"
+
+msgid "Version"
+msgstr "Versión"
+
+msgid "No changes yet"
+msgstr "Aún no hay cambios"
+
+msgid "Order"
+msgstr "Orden"
+
 msgid "Related"
 msgstr "Relacionado"
 

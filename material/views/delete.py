@@ -157,6 +157,14 @@ class _DeletionMixin:
         collector.collect(self._selection)
         return collector.data.items()
 
+    def _prepare_deletion(self):
+        self._summary(self.get_deleted_objects(), check_only=True)
+        # Capture the selected objects before delete() clears their keys.
+        if hasattr(self.viewset, "log_action"):
+            self.viewset.log_action(
+                self.request, self._selection, action="delete", using=self._deletion_db
+            )
+
     def get_context_data(self, *, deletion_error=None, **kwargs):
         context = super().get_context_data(**kwargs)
         if deletion_error is None and not context["form"].errors:
@@ -235,7 +243,7 @@ class DeleteModelView(_DeletionMixin, _ViewsetQuerysetMixin, generic.DeleteView)
         )
         try:
             with transaction.atomic(using=self._deletion_db):
-                self._summary(self.get_deleted_objects(), check_only=True)
+                self._prepare_deletion()
                 self.object.delete()
         except _BLOCKED as error:
             return self._blocked_response(form, error)
