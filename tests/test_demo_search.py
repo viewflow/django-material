@@ -1,13 +1,15 @@
-"""Run the optional ranking tests with PostgreSQL or in-memory Whoosh.
+"""Run the optional tests with PostgreSQL, in-memory Whoosh or the Elasticsearch client.
 
 MATERIAL_POSTGRES_DB=atlas uv run --with 'psycopg[binary]' manage.py test tests.test_demo_search
-uv run --with django-haystack --with whoosh-reloaded manage.py test tests.test_demo_search --settings=tests.settings
+uv run --with django-haystack --with whoosh-reloaded --with django-elasticsearch-dsl manage.py test tests.test_demo_search --settings=tests.settings
 """
 
 import csv
 from importlib.util import find_spec
 from io import StringIO
+from types import SimpleNamespace
 from unittest import skipUnless
+from unittest.mock import patch
 from urllib.parse import urlencode
 
 from django.conf import settings
@@ -18,7 +20,11 @@ from django.urls import path
 
 from demo.branding.sites import DemoSite
 from demo.crud.atlas.models import Continent, Ocean
-from demo.crud.atlas.viewset import HaystackOceanViewset, OceanViewset
+from demo.crud.atlas.viewset import (
+    ElasticsearchOceanViewset,
+    HaystackOceanViewset,
+    OceanViewset,
+)
 
 # Only published entries are eligible. Split the matches across two pages.
 published = Ocean.objects.filter(slug__isnull=False)
@@ -26,7 +32,8 @@ oceans = OceanViewset(app_name="oceans", queryset=published, list_paginate_by=2)
 indexed = HaystackOceanViewset(
     app_name="indexed", queryset=published, list_paginate_by=2
 )
-urlpatterns = [path("", DemoSite(viewsets=[oceans, indexed]).urls)]
+elastic = ElasticsearchOceanViewset(app_name="elastic", queryset=published)
+urlpatterns = [path("", DemoSite(viewsets=[oceans, indexed, elastic]).urls)]
 
 
 @override_settings(ROOT_URLCONF=__name__)
@@ -163,6 +170,59 @@ class OceanSearchTests(TestCase):
             ranked = [o.pk for o in results]
         self.assertEqual(ranked, ["Pacific", "Atlantic", "Indian"])
         self.assertEqual(self.check_filtered_export(), ranked)
+
+    @skipUnless(find_spec("django_elasticsearch_dsl"), "Use django-elasticsearch-dsl")
+    def test_elasticsearch_indexes_both_search_fields(self):
+        from demo.crud.atlas.documents import OceanDocument
+
+        ocean = Ocean.objects.get(name="Pacific")
+        self.assertEqual(
+            OceanDocument().prepare(ocean),
+            {"name": ocean.name, "description": ocean.description},
+        )
+        query = elastic.get_search("Pacific").to_dict()["query"]["multi_match"]
+        self.assertEqual(query["fields"], ["name^3", "description"])
+        self.assertEqual(query["query"], "Pacific")
+
+    @patch.object(ElasticsearchOceanViewset, "get_search")
+    def test_elasticsearch_uses_every_batch_and_breaks_ties_by_name(self, get_search):
+        self.url = "/elastic/"
+
+        def batches():
+            # Stale, private, filtered out, duplicate, then two tied hits.
+            for batch in (
+                [("Tethys", 6), ("Pacific", 5)],
+                [("Southern", 4), ("Arctic", 3)],
+                [("Pacific", 2), ("Atlantic", 1)],
+                [("Indian", 1)],
+            ):
+                for key, score in batch:
+                    yield SimpleNamespace(meta=SimpleNamespace(id=key, score=score))
+
+        search = get_search.return_value
+        search.sort.return_value.iterate.side_effect = batches
+        self.assertEqual(
+            self.check_filtered_export(), ["Pacific", "Atlantic", "Indian"]
+        )
+        get_search.assert_called_with("Pacific")
+        search.sort.assert_called_with("_score", "name.raw")
+
+    @patch.object(ElasticsearchOceanViewset, "get_search")
+    def test_elasticsearch_empty_or_failed_search_never_exports_all(self, get_search):
+        self.url = "/elastic/"
+        params = {"_search": "missing", "area_min": 20000000}
+        search = get_search.return_value.sort.return_value
+        search.iterate.return_value = []
+        self.assertEqual(self.page(params), [])
+        self.assertEqual(self.export(params), [])
+
+        def interrupted():
+            yield SimpleNamespace(meta=SimpleNamespace(id="Pacific"))
+            raise TimeoutError("Second batch unavailable")
+
+        search.iterate.side_effect = interrupted
+        with self.assertRaises(TimeoutError):
+            self.export(params)
 
     def test_phrase_and_no_matches(self):
         for term, expected in (

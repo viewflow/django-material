@@ -224,6 +224,16 @@ class OceanViewset(ExportViewsetMixin, UpdateViewMixin, ReadonlyModelViewset):
         return super().get_detail_page_object_actions(request, obj, *actions)
 
 
+def ranked_matches(queryset, keys):
+    """Keep the first rank of each key and let the scoped queryset drop stale hits."""
+    keys = list(dict.fromkeys(keys))
+    if not keys:
+        return queryset.none()
+    # One WHEN per hit is practical for a small catalog like this one.
+    rank = Case(*(When(pk=pk, then=i) for i, pk in enumerate(keys)))
+    return queryset.filter(pk__in=keys).order_by(rank)
+
+
 class HaystackOceanViewset(OceanViewset):
     """Reuse the Atlas index for both the list and the export."""
 
@@ -232,12 +242,29 @@ class HaystackOceanViewset(OceanViewset):
 
         hits = SearchQuerySet().models(queryset.model).auto_query(search_term)
         # Reading hit.object would fetch each row separately and bypass the scope.
-        keys = [hit.pk for hit in hits]
-        if not keys:
-            return queryset.none()
-        # One WHEN per hit is practical for a small catalog like this one.
-        rank = Case(*(When(pk=pk, then=i) for i, pk in enumerate(keys)))
-        return queryset.filter(pk__in=keys).order_by(rank)
+        return ranked_matches(queryset, (hit.pk for hit in hits))
+
+
+class ElasticsearchOceanViewset(OceanViewset):
+    """Search the application's existing document, including hits beyond page one."""
+
+    list_paginate_by = 2
+
+    def get_search(self, search_term):
+        from .documents import OceanDocument
+
+        return (
+            OceanDocument.search()
+            .query("multi_match", query=search_term, fields=["name^3", "description"])
+            .source(False)
+            .params(allow_partial_search_results=False)
+            .extra(size=2)
+        )
+
+    def get_search_results(self, request, queryset, search_term):
+        # The unique name breaks score ties across independent page requests.
+        search = self.get_search(search_term).sort("_score", "name.raw")
+        return ranked_matches(queryset, (hit.meta.id for hit in search.iterate()))
 
 
 class SeaViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
@@ -286,6 +313,14 @@ class SeaViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
     #     return None
 
 
+def ocean_viewset():
+    if apps.is_installed("django_elasticsearch_dsl"):
+        return ElasticsearchOceanViewset()
+    if apps.is_installed("haystack"):
+        return HaystackOceanViewset()
+    return OceanViewset()
+
+
 class AtlasApp(Application):
     title = "CRUD sample"
     icon = "extension"
@@ -295,6 +330,6 @@ class AtlasApp(Application):
         CityViewset(),
         ContinentViewset(),
         CountryViewset(),
-        HaystackOceanViewset() if apps.is_installed("haystack") else OceanViewset(),
+        ocean_viewset(),
         SeaViewset(),
     ]
