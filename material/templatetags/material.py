@@ -232,6 +232,7 @@ def task_status(
           {% task_status state status_url progress=percent result_url=download %}
         {% endpartialdef %}
 
+    Pass Django's TaskResult.status or Celery's AsyncResult.state as state.
     Supply local paths and a percentage from 0 to 100, or None when unknown.
     Check access on every request, including the download. Map custom worker
     states in the application. Never use an exception or traceback as the message.
@@ -256,18 +257,18 @@ def task_status(
             })
     """
     state = force_str(state).upper()
-    if state in ("PENDING", "RECEIVED"):
+    if state in ("PENDING", "RECEIVED", "READY"):
         label = _("Waiting…")
-    elif state in ("STARTED", "PROGRESS"):
+    elif state in ("STARTED", "PROGRESS", "RUNNING"):
         label = _("In progress…")
     elif state == "RETRY":
         label = _("Retrying…")
-    elif state == "SUCCESS":
+    elif state in ("SUCCESS", "SUCCESSFUL"):
         return {
             "message": message or _("Task completed."),
             "result_url": _local_path(result_url),
         }
-    elif state == "FAILURE":
+    elif state in ("FAILURE", "FAILED"):
         return {"message": message or _("Task failed.")}
     elif state in ("REVOKED", "CANCELLED"):
         return {"message": message or _("Task cancelled.")}

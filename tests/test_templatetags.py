@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth.models import User
+from django.tasks import TaskResultStatus
 from django.template import Context, Template, TemplateSyntaxError
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import path
@@ -26,6 +27,18 @@ class TaskStatusTests(SimpleTestCase):
                 }
             )
         )
+
+    def test_django_task_statuses_render_like_their_celery_equivalents(self):
+        for status, state in (
+            (TaskResultStatus.READY, "PENDING"),
+            (TaskResultStatus.RUNNING, "STARTED"),
+            (TaskResultStatus.SUCCESSFUL, "SUCCESS"),
+            (TaskResultStatus.FAILED, "FAILURE"),
+        ):
+            with self.subTest(status=status):
+                self.assertHTMLEqual(
+                    self.render(status, percent=50), self.render(state, percent=50)
+                )
 
     def test_progress_is_optional_and_not_localized_in_the_attribute(self):
         with translation.override("de"):
