@@ -1,5 +1,6 @@
 """Edit only the permitted objects on the current list page."""
 
+import json
 from copy import copy
 
 from django import forms
@@ -35,6 +36,23 @@ def editable_column(model, name, columns, links, parent):
         and not field.generated
         and field.name == name
     )
+
+
+def _initial_value(bound):
+    """The saved value for comparison after redisplaying an invalid form."""
+    field = bound.field
+    widget = field.widget
+    value = field.prepare_value(bound.initial)
+    if isinstance(widget, forms.CheckboxInput):
+        return widget.check_test(value)
+    if isinstance(widget, (forms.PasswordInput, forms.FileInput)):
+        return ""
+    value = widget.format_value(value)
+    if isinstance(widget, forms.Select) and isinstance(value, list):
+        if widget.allow_multiple_selected:
+            return sorted(value)
+        return value[0] if value else ""
+    return value or ""
 
 
 class _PageFormSet(forms.BaseModelFormSet):
@@ -147,6 +165,14 @@ class EditableListViewMixin:
                 attrs["aria-label"] = (
                     f"{self.list_columns[name].header()} — {form.instance}"
                 )
+                # Browsers compute steps relative to min. At the BigIntegerField
+                # lower bound, even a step of one on a small value disappears.
+                if isinstance(field.widget, forms.NumberInput):
+                    minimum = attrs.get("min")
+                    if isinstance(minimum, int) and abs(minimum) >= 2**53:
+                        del attrs["min"]
+                if form.is_bound and name in form.changed_data:
+                    attrs["data-original"] = json.dumps(_initial_value(form[name]))
         context["list_formset"] = formset
         return context
 

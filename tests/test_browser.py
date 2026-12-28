@@ -1817,6 +1817,16 @@ class NestedCityTests(BrowserTestCase):
         expect(first).to_be_visible()
         expect(save).to_be_hidden()
         original = first.input_value()
+        changed = self.page.locator(".cell-edit[data-changed]")
+        first.press("ArrowUp")
+        second.focus()
+        expect(first).to_have_value(str(int(original) + 1))
+        expect(changed).to_have_count(1)
+        expect(save).to_be_visible()
+        first.press("ArrowDown")
+        expect(first).to_have_value(original)
+        expect(changed).to_have_count(0)
+        expect(save).to_be_hidden()
         first.fill("123")
         self.page.locator("[data-list-save]").get_by_role("link", name="Cancel").click()
         expect(first).to_have_value(original)
@@ -1826,6 +1836,10 @@ class NestedCityTests(BrowserTestCase):
         expect(second).to_have_attribute("aria-invalid", "true")
         expect(second).to_be_focused()
         expect(first).to_have_value("2300000")
+        expect(changed).to_have_count(2)
+        first.fill(original)
+        expect(changed).to_have_count(1)
+        first.fill("2300000")
         second.fill("1500000")
         save.click()
         expect(self.page.locator("material-snackbar")).to_have_js_property(
@@ -1833,9 +1847,29 @@ class NestedCityTests(BrowserTestCase):
         )
         expect(self.page).to_have_url(url)
         expect(save).to_be_hidden()
+        expect(changed).to_have_count(0)
         self.page.reload()
         expect(first).to_have_value("2300000")
         expect(second).to_have_value("1500000")
+
+    def test_show_all_edits_cities_from_both_pages_together(self):
+        self.page.goto(self.live_server_url + "/atlas/country/39/cities/")
+        inputs = self.page.get_by_role("spinbutton")
+        expect(inputs).to_have_count(10)
+        self.page.get_by_role("link", name="Show all").click()
+        expect(inputs).to_have_count(11)
+        inputs.first.fill("2400000")
+        inputs.last.fill("710000")
+        self.page.get_by_role("button", name="Save", exact=True).click()
+        expect(self.page.locator("material-snackbar")).to_have_js_property(
+            "message", "Changes saved."
+        )
+        self.page.reload()
+        expect(inputs).to_have_count(11)
+        expect(inputs.first).to_have_value("2400000")
+        expect(inputs.last).to_have_value("710000")
+        self.page.get_by_role("link", name="Show pages").click()
+        expect(inputs).to_have_count(10)
 
     def test_edit_a_city_and_follow_the_breadcrumbs_back_to_its_country(self):
         page = self.page

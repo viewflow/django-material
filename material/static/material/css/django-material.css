@@ -382,13 +382,56 @@ a.mf-skip:focus {
   margin-inline-start: 0.25rem;
 }
 
+.mf-list td .cell-edit {
+  box-sizing: border-box;
+  width: calc(100% + 1rem);
+  padding: 0.5rem;
+  scroll-margin-block: 6rem;
+  border-radius: 0.5rem 0.5rem 0 0;
+  background: color-mix(in srgb, var(--md-sys-color-primary) 5%, transparent);
+  box-shadow: inset 0 -1px var(--md-sys-color-outline-variant);
+  caret-color: var(--md-sys-color-primary);
+  transition: background-color var(--md-motion-effects), box-shadow var(--md-motion-effects);
+}
+
+.mf-list td.numeric .cell-edit { max-width: 12rem; }
+
+.mf-list td .cell-edit:hover {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 9%, transparent);
+  box-shadow: inset 0 -1px var(--md-sys-color-on-surface);
+}
+
+.mf-list td .cell-edit:focus {
+  outline: 2px solid transparent;
+  background: var(--md-sys-color-surface-container-highest);
+  box-shadow: inset 0 -2px var(--md-sys-color-primary);
+}
+
+.mf-list td .cell-edit[data-changed]:where(:not(:focus)) {
+  background: color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent);
+  color: var(--md-sys-color-primary);
+  box-shadow: inset 0 -2px var(--md-sys-color-primary);
+}
+
 .mf-list td input.cell-edit[type="checkbox"] {
   width: 1.125rem;
   min-width: 0;
   margin: 0;
+  padding: 0;
+  accent-color: var(--md-sys-color-primary);
+  box-shadow: none;
 }
 
-.mf-list .cell-edit[aria-invalid] { outline: 2px solid var(--md-sys-color-error); }
+.mf-list td input.cell-edit[type="checkbox"]:is(:focus-visible, [data-changed]) {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 3px;
+}
+
+.mf-list td .cell-edit[aria-invalid="true"] {
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+  box-shadow: inset 0 -2px var(--md-sys-color-error);
+}
 
 .mf-list .errorlist {
   margin: 0;

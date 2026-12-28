@@ -121,6 +121,19 @@ class ListEditTests(TestCase):
                 self.assertEqual(Stock.objects.get(pk="A/1").quantity, 5)
                 self.assertFalse(LogEntry.objects.exists())
 
+    def test_invalid_form_keeps_original_checkbox_and_number_values(self):
+        data = self.data(**{"form-1-quantity": "-2"})
+        del data["form-0-available"]
+        page = self.client.post("/stock/", data)
+        forms = page.context["list_formset"]
+        self.assertEqual(
+            forms[0].fields["available"].widget.attrs["data-original"], "true"
+        )
+        self.assertNotIn("data-original", forms[0].fields["quantity"].widget.attrs)
+        self.assertEqual(
+            forms[1].fields["quantity"].widget.attrs["data-original"], '"5"'
+        )
+
     def test_tampered_page_and_lost_permissions_cannot_change_any_rows(self):
         for change in (
             {"form-1-code": "B"},

@@ -158,6 +158,7 @@
 
     const list = body.querySelector('.mf-list');
     prepareListLinks(body, url, list);
+    prepareListEdits(body);
     if (!list || session.get('selection')?.key !== listKey(list, url)) session.set('selection', null);
     if (list) restoreSelection(list, body);
   };
@@ -428,9 +429,31 @@
 
   const rowBoxes = (list) => [...list.querySelectorAll('tbody .cell-select material-checkbox')];
 
-  addEventListener('input', ({target}) => {
-    if (target.matches?.('#list-edit .cell-edit')) document.querySelector('[data-list-save]')?.removeAttribute('hidden');
-  });
+  const cellValue = (field) => {
+    if (field.type === 'checkbox') return field.checked;
+    if (field.type === 'select-multiple') return [...field.selectedOptions].map(option => option.value).sort();
+    return field.value;
+  };
+
+  const prepareListEdits = (body) => {
+    const form = body.querySelector('#list-edit');
+    const toolbar = body.querySelector('[data-list-save]');
+    if (!form || !toolbar) return;
+    const refresh = () => { toolbar.hidden = !form.querySelector('.cell-edit[data-changed]'); };
+    for (const field of form.querySelectorAll('.cell-edit')) {
+      // On a validation error the displayed value is already an edit.
+      const original = JSON.stringify(field.hasAttribute('data-original')
+        ? JSON.parse(field.dataset.original) : cellValue(field));
+      const changed = () => field.toggleAttribute('data-changed',
+        field.validity?.badInput || JSON.stringify(cellValue(field)) !== original);
+      changed();
+      field.addEventListener('input', () => {
+        changed();
+        refresh();
+      });
+    }
+    refresh();
+  };
 
   const showSelection = (list, body = document) => {
     const form = body.querySelector('.mf-bulk');
