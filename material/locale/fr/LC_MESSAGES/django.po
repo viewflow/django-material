@@ -221,6 +221,21 @@ msgid_plural "%(objects_count)s objects will be exported."
 msgstr[0] "%(objects_count)s objet sera exporté."
 msgstr[1] "%(objects_count)s objets seront exportés."
 
+msgid "State diagram"
+msgstr "Diagramme d’états"
+
+msgid "States and transitions"
+msgstr "États et transitions"
+
+msgid "Current state"
+msgstr "État actuel"
+
+msgid "Download PNG"
+msgstr "Télécharger le PNG"
+
+msgid "No transitions."
+msgstr "Aucune transition."
+
 msgid "Cancel"
 msgstr "Annuler"
 

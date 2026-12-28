@@ -219,6 +219,21 @@ msgid_plural "%(objects_count)s objects will be exported."
 msgstr[0] "%(objects_count)s нысан экспортталады."
 msgstr[1] "%(objects_count)s нысан экспортталады."
 
+msgid "State diagram"
+msgstr "Күйлер диаграммасы"
+
+msgid "States and transitions"
+msgstr "Күйлер мен ауысулар"
+
+msgid "Current state"
+msgstr "Ағымдағы күй"
+
+msgid "Download PNG"
+msgstr "PNG файлын жүктеп алу"
+
+msgid "No transitions."
+msgstr "Ауысулар жоқ."
+
 msgid "Cancel"
 msgstr "Бас тарту"
 

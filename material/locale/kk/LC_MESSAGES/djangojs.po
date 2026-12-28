@@ -31,6 +31,15 @@ msgstr "Қолжетімді"
 msgid "Breadcrumbs"
 msgstr "Навигация жолы"
 
+msgid "Zoom in"
+msgstr "Үлкейту"
+
+msgid "Zoom out"
+msgstr "Кішірейту"
+
+msgid "Fit to screen"
+msgstr "Экранға сыйғызу"
+
 msgid "Cancel"
 msgstr "Бас тарту"
 

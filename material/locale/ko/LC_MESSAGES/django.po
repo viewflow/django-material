@@ -217,6 +217,21 @@ msgid "%(objects_count)s object will be exported."
 msgid_plural "%(objects_count)s objects will be exported."
 msgstr[0] "객체 %(objects_count)s개를 내보냅니다."
 
+msgid "State diagram"
+msgstr "상태 다이어그램"
+
+msgid "States and transitions"
+msgstr "상태 및 전이"
+
+msgid "Current state"
+msgstr "현재 상태"
+
+msgid "Download PNG"
+msgstr "PNG 다운로드"
+
+msgid "No transitions."
+msgstr "전이가 없습니다."
+
 msgid "Cancel"
 msgstr "취소"
 

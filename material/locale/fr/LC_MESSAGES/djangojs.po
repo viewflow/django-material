@@ -31,6 +31,15 @@ msgstr "Disponibles"
 msgid "Breadcrumbs"
 msgstr "Fil d'Ariane"
 
+msgid "Zoom in"
+msgstr "Zoom avant"
+
+msgid "Zoom out"
+msgstr "Zoom arrière"
+
+msgid "Fit to screen"
+msgstr "Adapter à l’écran"
+
 msgid "Cancel"
 msgstr "Annuler"
 

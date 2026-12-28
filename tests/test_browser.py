@@ -1,5 +1,6 @@
 """Run with Chrome and uv run --with playwright manage.py test --settings=tests.settings tests.test_browser."""
 
+import base64
 import json
 import re
 from datetime import date, timedelta
@@ -1450,6 +1451,56 @@ class AgendaSelectionTests(BrowserTestCase):
             meeting="Doors open", starts_at=self.start + timedelta(hours=1)
         )
         super().setUp()
+
+    @override_settings(SECURE_CSP=demo_settings.SECURE_CSP)
+    def test_agenda_charts_after_boosted_navigation_and_full_image_export(self):
+        page = self.page
+        root = self.live_server_url + "/forms/agenda/"
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.add_init_script(
+            """window.violations = [];
+            addEventListener('securitypolicyviolation', e => violations.push(e.blockedURI))"""
+        )
+        page.goto(root)
+        start = page.evaluate("performance.timeOrigin")
+        main = page.locator("main")
+        scripts = page.locator('script[src$="dagre.min.js"]')
+        expect(scripts).to_have_count(0)
+        preview = page.get_by_role("button", name="State diagram", exact=True)
+        dialog = page.get_by_role("dialog", name="State diagram")
+        for index in range(2):
+            main.get_by_role("button", name="Actions", exact=True).click()
+            main.get_by_role("menuitem", name="State diagram").click()
+            expect(preview).to_be_visible()
+            expect(scripts).to_have_count(1)
+            self.assertEqual(page.evaluate("performance.timeOrigin"), start)
+            if index == 0:
+                expect(page).to_have_url(root + "chart/")
+                preview.click()
+                expect(dialog).to_be_visible()
+                page.keyboard.press("Escape")
+                expect(preview).to_be_focused()
+                main.get_by_role("link", name="Agendas").click()
+                main.get_by_role("link", name="Sound check").click()
+        expect(page).to_have_url(re.compile(r"/agenda/\d+/chart/$"))
+        canvas = main.locator("canvas")
+        png = canvas.evaluate("el => el.toDataURL().split(',')[1]")
+        preview.click()
+        expect(dialog).to_be_visible()
+        page.set_viewport_size({"width": 390, "height": 760})
+        viewer = page.locator("material-diagram")
+        zoom = viewer.get_by_role("button", name="Zoom in")
+        zoom.click()
+        zoom.click()
+        self.assertGreater(canvas.bounding_box()["width"], 390)
+        with page.expect_download() as capture:
+            viewer.get_by_role("button", name="Download PNG").click()
+        download = capture.value
+        self.assertRegex(download.suggested_filename, r"^agenda-\d+-states\.png$")
+        self.assertEqual(download.path().read_bytes(), base64.b64decode(png))
+        self.assertEqual(page.evaluate("window.violations"), [])
+        self.assertEqual(errors, [])
 
     def test_reapply_and_clear_repeated_filter_values(self):
         meeting = filters.MultipleChoiceFilter(

@@ -32,6 +32,15 @@ msgstr "Доступно"
 msgid "Breadcrumbs"
 msgstr "Путања навигације"
 
+msgid "Zoom in"
+msgstr "Увећај"
+
+msgid "Zoom out"
+msgstr "Умањи"
+
+msgid "Fit to screen"
+msgstr "Уклопи у екран"
+
 msgid "Cancel"
 msgstr "Откажи"
 

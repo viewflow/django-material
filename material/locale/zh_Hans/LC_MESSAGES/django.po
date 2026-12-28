@@ -217,6 +217,21 @@ msgid "%(objects_count)s object will be exported."
 msgid_plural "%(objects_count)s objects will be exported."
 msgstr[0] "将导出 %(objects_count)s 个对象。"
 
+msgid "State diagram"
+msgstr "状态图"
+
+msgid "States and transitions"
+msgstr "状态与转换"
+
+msgid "Current state"
+msgstr "当前状态"
+
+msgid "Download PNG"
+msgstr "下载 PNG"
+
+msgid "No transitions."
+msgstr "没有状态转换。"
+
 msgid "Cancel"
 msgstr "取消"
 

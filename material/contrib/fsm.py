@@ -6,6 +6,7 @@ State, e.g. ReviewFlow.stage. A separate flow persists its own state in its
 setter or on_success hook. Keep external effects in transaction.on_commit().
 """
 
+import re
 from copy import copy
 from inspect import getattr_static
 
@@ -14,13 +15,90 @@ from django.db import router, transaction
 from django.forms import modelform_factory
 from django.http import HttpResponse
 from django.urls import path
-from django.utils.translation import gettext as _
-from django_fsm import ConcurrentTransition, FSMFieldMixin, TransitionNotAllowed
-from django_fsm.base import TransitionBoundMethod
+from django.utils.text import slugify
+from django.utils.translation import gettext_lazy as _
+from django_fsm import ConcurrentTransition, FSMFieldMixin, TransitionNotAllowed, chart
+from django_fsm.base import StateDescriptor, TransitionBoundMethod
+from django_fsm.chart import dot_text, get_state_name
 
 from material.forms import ModelForm
 from material.urls import ViewsetMeta
-from material.views import Action, BaseObjectActionView
+from material.utils import Icon
+from material.views import Action, BaseObjectActionView, DetailModelView
+
+
+class _ChartState(StateDescriptor):
+    """Limit django-fsm 5.1's chart to the requested state on multi-state models."""
+
+    def get_transitions(self):
+        return {
+            method: rules
+            for method, rules in super().get_transitions().items()
+            if method._state is self._state
+        }
+
+
+def _chart_rows(dot, current):
+    # Read only the two quoted statement forms produced by django_fsm.chart.
+    # Both the renderer and the text alternative consume these same rows.
+    rows = {}
+    for match in re.finditer(
+        r'^"([^"]*)"(?: -> "([^"]*)")? \[label="([^"]*)"\];$', dot, re.MULTILINE
+    ):
+        source, target, label = match.groups()
+        if target is None:
+            rows[source] = {
+                "label": label,
+                "current": source == current,
+                "edges": [],
+                "id": len(rows),
+            }
+        else:
+            rows[source]["edges"].append(
+                (label, rows[target]["label"], rows[target]["id"])
+            )
+    return rows.values()
+
+
+class FlowChartView(DetailModelView):
+    """Show the state machine, optionally marking one visible record's state."""
+
+    title = _("State diagram")
+    icon = Icon("account_tree")
+    template_name = "material/contrib/fsm_chart.html"
+
+    def get_object(self):
+        if self.pk_url_kwarg not in self.kwargs:
+            view = self.viewset.list_view_class(**self.viewset.get_list_view_kwargs())
+            view.setup(self.request, *self.args, **self.kwargs)
+            if not view.has_view_permission(self.request.user):
+                raise PermissionDenied
+            return None
+        if hasattr(self.viewset, "detail_view_class"):
+            view = self.viewset.detail_view_class(
+                **self.viewset.get_detail_view_kwargs()
+            )
+            view.setup(self.request, *self.args, **self.kwargs)
+            return view.get_object()
+        return super().get_object()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        state = self.viewset.get_flow_state(self.request)
+        owner = self.model if isinstance(state, FSMFieldMixin) else state._owner
+        descriptor = _ChartState(state._state, owner)
+        current = None
+        name = self.model._meta.model_name
+        if self.object is not None:
+            flow = self.viewset.get_object_flow(self.request, self.object)
+            current = dot_text(get_state_name(descriptor.get(flow)))
+            context["object_url"] = self.viewset.get_object_url(
+                self.request, self.object
+            )
+            name += "-" + slugify(self.object.pk, allow_unicode=True)
+        context["states"] = _chart_rows(chart(descriptor), current)
+        context["filename"] = f"{name}-states.png"
+        return context
 
 
 class ModelTransitionView(BaseObjectActionView):
@@ -96,6 +174,7 @@ class FlowViewsMixin(metaclass=ViewsetMeta):
 
     flow_state = None
     transition_view_class = ModelTransitionView
+    chart_view_class = FlowChartView
 
     def get_flow_state(self, request):
         # An FSMField is a descriptor on the model. Never bind it to a viewset.
@@ -146,9 +225,48 @@ class FlowViewsMixin(metaclass=ViewsetMeta):
             request, obj, *self._transition_actions(request, obj), *actions
         )
 
+    def _chart_actions(self, request, obj=None):
+        if not self.has_view_permission(request.user, obj):
+            return ()
+        params = {"pk": obj.pk} if obj is not None else {}
+        kwargs = self.get_route_kwargs(request.resolver_match, **params)
+        url = self.reverse(
+            "object_chart" if obj is not None else "chart", kwargs=kwargs
+        )
+        view = self.chart_view_class
+        return (Action(view.title, url=url, icon=view.icon),)
+
+    def get_list_page_actions(self, request, *actions):
+        return super().get_list_page_actions(
+            request, *self._chart_actions(request), *actions
+        )
+
+    def get_detail_page_actions(self, request, obj, *actions):
+        return super().get_detail_page_actions(
+            request, obj, *self._chart_actions(request, obj), *actions
+        )
+
     def get_update_page_actions(self, request, obj, *actions):
         return super().get_update_page_actions(
-            request, obj, *self._transition_actions(request, obj), *actions
+            request,
+            obj,
+            *self._transition_actions(request, obj),
+            *self._chart_actions(request, obj),
+            *actions,
+        )
+
+    @property
+    def chart_path(self):
+        view = self.chart_view_class
+        return path("chart/", view.as_view(**self.filter_kwargs(view)), name="chart")
+
+    @property
+    def object_chart_path(self):
+        view = self.chart_view_class
+        return path(
+            "<material_pk:pk>/chart/",
+            view.as_view(**self.filter_kwargs(view)),
+            name="object_chart",
         )
 
     @property

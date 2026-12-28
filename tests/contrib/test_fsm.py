@@ -78,6 +78,43 @@ class ReviewTests(TestCase):
         self.notify = Mock()
         self.enterContext(patch.object(Review, "notify", self.notify))
 
+    def test_readonly_chart_respects_object_scope_and_permission(self):
+        url = self.url + "chart/"
+        self.assertContains(self.client.get(self.detail), f'data-href="{url}"')
+        page = self.client.get(url)
+        self.assertContains(page, "<strong>new</strong> · Current state")
+        self.assertContains(page, "<strong>approved</strong>")
+        self.assertContains(page, f'href="{self.detail}"')
+        for title, status in (("Private", 404), ("Hidden", 403)):
+            Review.objects.update(title=title)
+            self.assertEqual(self.client.get(url).status_code, status)
+        self.notify.assert_not_called()
+
+    def test_chart_labels_are_text_and_only_the_selected_state_is_shown(self):
+        class Manuscript:
+            stage = State(str, default="items")
+            billing = State(str)
+
+            @stage.transition(
+                source="items",
+                target="done",
+                label='Review "final" </span><script>x</script>',
+            )
+            def review(self):
+                pass
+
+            @billing.transition(source="free", target="paid")
+            def charge(self):
+                pass
+
+        with patch.object(Reviews, "flow_state", Manuscript.stage):
+            response = self.client.get("/review/chart/")
+        self.assertContains(
+            response, "Review “final” &lt;/span&gt;&lt;script&gt;x&lt;/script&gt;"
+        )
+        self.assertNotContains(response, "<script>x</script>")
+        self.assertNotContains(response, "paid")
+
     def test_confirm_without_fields_and_ignore_replayed_post(self):
         page = self.client.get(self.detail)
         self.assertContains(page, f'href="{self.approve}"')

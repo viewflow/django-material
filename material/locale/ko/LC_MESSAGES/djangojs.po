@@ -31,6 +31,15 @@ msgstr "사용 가능"
 msgid "Breadcrumbs"
 msgstr "탐색 경로"
 
+msgid "Zoom in"
+msgstr "확대"
+
+msgid "Zoom out"
+msgstr "축소"
+
+msgid "Fit to screen"
+msgstr "화면에 맞추기"
+
 msgid "Cancel"
 msgstr "취소"
 

@@ -31,6 +31,15 @@ msgstr "Verfügbar"
 msgid "Breadcrumbs"
 msgstr "Navigationspfad"
 
+msgid "Zoom in"
+msgstr "Vergrößern"
+
+msgid "Zoom out"
+msgstr "Verkleinern"
+
+msgid "Fit to screen"
+msgstr "An Bildschirm anpassen"
+
 msgid "Cancel"
 msgstr "Abbrechen"
 

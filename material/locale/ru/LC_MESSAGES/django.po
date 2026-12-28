@@ -224,6 +224,21 @@ msgstr[1] "Будут экспортированы %(objects_count)s объек�
 msgstr[2] "Будет экспортировано %(objects_count)s объектов."
 msgstr[3] "Будет экспортировано %(objects_count)s объекта."
 
+msgid "State diagram"
+msgstr "Диаграмма состояний"
+
+msgid "States and transitions"
+msgstr "Состояния и переходы"
+
+msgid "Current state"
+msgstr "Текущее состояние"
+
+msgid "Download PNG"
+msgstr "Скачать PNG"
+
+msgid "No transitions."
+msgstr "Нет переходов."
+
 msgid "Cancel"
 msgstr "Отменить"
 

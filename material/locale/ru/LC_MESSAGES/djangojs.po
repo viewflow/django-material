@@ -33,6 +33,15 @@ msgstr "Доступные"
 msgid "Breadcrumbs"
 msgstr "Навигационная цепочка"
 
+msgid "Zoom in"
+msgstr "Увеличить"
+
+msgid "Zoom out"
+msgstr "Уменьшить"
+
+msgid "Fit to screen"
+msgstr "Вписать в экран"
+
 msgid "Cancel"
 msgstr "Отмена"
 

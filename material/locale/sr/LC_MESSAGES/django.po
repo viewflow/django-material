@@ -222,6 +222,21 @@ msgstr[0] "%(objects_count)s објекат ће бити извезен."
 msgstr[1] "%(objects_count)s објекта ће бити извезена."
 msgstr[2] "%(objects_count)s објеката ће бити извезено."
 
+msgid "State diagram"
+msgstr "Дијаграм стања"
+
+msgid "States and transitions"
+msgstr "Стања и прелази"
+
+msgid "Current state"
+msgstr "Тренутно стање"
+
+msgid "Download PNG"
+msgstr "Преузми PNG"
+
+msgid "No transitions."
+msgstr "Нема прелаза."
+
 msgid "Cancel"
 msgstr "Откажи"
 

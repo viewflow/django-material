@@ -31,6 +31,15 @@ msgstr "Disponibles"
 msgid "Breadcrumbs"
 msgstr "Ruta de navegación"
 
+msgid "Zoom in"
+msgstr "Acercar"
+
+msgid "Zoom out"
+msgstr "Alejar"
+
+msgid "Fit to screen"
+msgstr "Ajustar a la pantalla"
+
 msgid "Cancel"
 msgstr "Cancelar"
 

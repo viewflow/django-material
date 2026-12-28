@@ -219,6 +219,21 @@ msgid "%(objects_count)s object will be exported."
 msgid_plural "%(objects_count)s objects will be exported."
 msgstr[0] "%(objects_count)s 件のオブジェクトをエクスポートします。"
 
+msgid "State diagram"
+msgstr "状態遷移図"
+
+msgid "States and transitions"
+msgstr "状態と遷移"
+
+msgid "Current state"
+msgstr "現在の状態"
+
+msgid "Download PNG"
+msgstr "PNG をダウンロード"
+
+msgid "No transitions."
+msgstr "遷移はありません。"
+
 msgid "Cancel"
 msgstr "キャンセル"
 

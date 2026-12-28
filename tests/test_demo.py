@@ -96,6 +96,8 @@ class Test(TestCase):
             "/forms/signup/",
             "/forms/agenda/",
             "/forms/agenda/add/",
+            "/forms/agenda/chart/",
+            f"/forms/agenda/{agenda.pk}/chart/",
             f"/forms/agenda/{agenda.pk}/change/",
             f"/forms/agenda/{agenda.pk}/reschedule/",
             f"/forms/agenda/{agenda.pk}/transition/approve/",

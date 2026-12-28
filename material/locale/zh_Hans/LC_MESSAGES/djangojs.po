@@ -31,6 +31,15 @@ msgstr "可选"
 msgid "Breadcrumbs"
 msgstr "面包屑导航"
 
+msgid "Zoom in"
+msgstr "放大"
+
+msgid "Zoom out"
+msgstr "缩小"
+
+msgid "Fit to screen"
+msgstr "适合屏幕"
+
 msgid "Cancel"
 msgstr "取消"
 

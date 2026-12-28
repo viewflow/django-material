@@ -1,0 +1,45 @@
+{% extends request.resolver_match.app.base_template_name|default:'material/base_page.html' %}
+{% load i18n l10n material static %}
+
+{% block extrahead %}{{ block.super }}{% if states %}
+  <script defer src="{% static 'material/js/dagre.min.js' %}" {% csp_nonce_attr %}></script>
+  <script defer src="{% static 'material/js/fsm-chart.js' %}" {% csp_nonce_attr %}></script>
+{% endif %}{% endblock %}
+
+{% block page-icon %}<span class="mf-icon">{{ view.icon }}</span>{% endblock %}
+{% block page-title %}{{ view.title }}{% endblock %}
+{% block page-subtitle %}
+  <material-breadcrumbs aria-label="{{ view.title }}">
+    {% if view.parent_object %}<a href="{% reverse viewset.parent 'detail' pk=view.parent_object.pk %}">{{ view.parent_object }}</a>{% endif %}
+    <a data-list-link href="{% reverse viewset 'list' %}">{{ view.model|verbose_name_plural|capfirst }}</a>
+    {% if object_url %}<a href="{{ object_url }}">{{ object }}</a>{% elif object %}<span>{{ object }}</span>{% endif %}
+  </material-breadcrumbs>
+{% endblock %}
+
+{% block content %}
+  <mf-state-chart class="mf-pane mf-narrow" data-filename="{{ filename }}">
+    {% if states %}
+      {% trans "Download PNG" as download %}
+      <material-diagram label="{{ view.title }}" hidden>
+        <canvas aria-hidden="true"></canvas>
+        <material-icon-button slot="actions" data-export variant="standard" icon="download" aria-label="{{ download }}"></material-icon-button>
+      </material-diagram>
+      <details class="mf-fieldset" open>
+        <summary>{% trans "States and transitions" %}</summary>
+        <div class="mf-column">
+          {% for state in states %}
+            <div data-state="{{ state.id|unlocalize }}"{% if state.current %} aria-current="step"{% endif %}>
+              <strong>{{ state.label }}</strong>{% if state.current %} · {% trans "Current state" %}{% endif %}
+              {% for label, target, index in state.edges %}
+                <div data-target="{{ index|unlocalize }}"><span>{{ label }}</span> → {{ target }}</div>
+              {% endfor %}
+            </div>
+          {% endfor %}
+        </div>
+      </details>
+      <div class="mf-actions"><material-button data-export variant="tonal" icon="download" hidden>{{ download }}</material-button></div>
+    {% else %}
+      {% trans "No transitions." %}
+    {% endif %}
+  </mf-state-chart>
+{% endblock %}

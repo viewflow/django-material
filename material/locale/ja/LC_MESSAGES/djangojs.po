@@ -31,6 +31,15 @@ msgstr "利用可能"
 msgid "Breadcrumbs"
 msgstr "パンくずリスト"
 
+msgid "Zoom in"
+msgstr "拡大"
+
+msgid "Zoom out"
+msgstr "縮小"
+
+msgid "Fit to screen"
+msgstr "画面に合わせる"
+
 msgid "Cancel"
 msgstr "キャンセル"
 

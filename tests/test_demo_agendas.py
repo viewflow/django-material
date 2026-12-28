@@ -72,6 +72,31 @@ class AgendaTests(TestCase):
             ["What went well", "What to improve"],
         )
 
+    def test_chart_requires_view_access_and_tracks_the_current_state(self):
+        chart = "/forms/agenda/chart/"
+        record = f"/forms/agenda/{self.agenda.pk}/chart/"
+        listing = self.client.get("/forms/agenda/")
+        self.assertContains(listing, f'data-href="{chart}"')
+        self.assertNotContains(listing, "dagre.min.js")
+        self.assertContains(self.client.get(self.url), f'data-href="{record}"')
+        response = self.client.get(chart)
+        self.assertContains(response, "dagre.min.js", count=1)
+        self.assertNotContains(response, 'aria-current="step"')
+        self.assertContains(response, "Reopen review", count=2)
+        self.client.post(f"/forms/agenda/{self.agenda.pk}/transition/approve/")
+        page = self.client.get(record)
+        self.assertContains(page, "<strong>Approved</strong> · Current state")
+        self.assertContains(page, f'href="{self.url}"')
+        user = User.objects.create_user("viewer", is_staff=True)
+        self.client.force_login(user)
+        for endpoint in (chart, record):
+            self.assertEqual(self.client.get(endpoint).status_code, 403)
+        user.user_permissions.add(
+            *Permission.objects.filter(codename__in=["view_agenda", "view_topic"])
+        )
+        for endpoint in (chart, record):
+            self.assertEqual(self.client.get(endpoint).status_code, 200)
+
     def test_review_actions_follow_the_saved_agenda_state(self):
         base = f"/forms/agenda/{self.agenda.pk}/transition/"
         approve, reject, reopen = (
