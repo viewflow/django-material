@@ -28,7 +28,8 @@ from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from django.views import generic
 
-from material.utils import Icon, _order_for_pagination, has_object_perm, viewprop
+from material.utils import Icon, _order_for_pagination, has_object_perm
+from .base import _ViewsetQuerysetMixin
 from .filters import FilterableViewMixin
 from .search import SearchableViewMixin
 
@@ -452,7 +453,7 @@ class NoCountPaginator(BasePaginator):
         return _NoCountPage(rows, number, self)
 
 
-class BaseListModelView(generic.ListView):
+class BaseListModelView(_ViewsetQuerysetMixin, generic.ListView):
     viewset = None
     columns = None
     object_link_columns = None
@@ -564,12 +565,6 @@ class BaseListModelView(generic.ListView):
         if self.page_actions:
             actions = self.page_actions + actions
         return actions
-
-    @viewprop
-    def queryset(self):
-        if self.viewset is not None and hasattr(self.viewset, "get_queryset"):
-            return self.viewset.get_queryset(self.request)
-        return None
 
     def get_template_names(self):
         """

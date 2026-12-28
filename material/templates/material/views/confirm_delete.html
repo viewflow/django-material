@@ -3,7 +3,7 @@
 
 {% block form-header-menu %}{% endblock %}
 
-{% block breadcrumbs_items %}{% block confirm-header-subtitle %}<a data-list-link href="{% reverse viewset 'list' %}">{{ view.model|verbose_name_plural|capfirst }}</a>{% endblock %}{% endblock %}
+{% block breadcrumbs_items %}{% block confirm-header-subtitle %}{% include "material/includes/model_breadcrumbs.html" %}{% endblock %}{% endblock %}
 
 {% block form-fields %}
   {% if deletion_blocked %}

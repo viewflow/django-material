@@ -20,7 +20,8 @@ from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from django.views import generic
 
-from material.utils import DEFAULT, has_object_perm, viewprop
+from material.utils import DEFAULT, has_object_perm
+from .base import _ViewsetQuerysetMixin
 
 
 class _CascadeDenied(Exception):
@@ -180,15 +181,9 @@ class _DeletionMixin:
 
 
 @method_decorator(login_required, name="dispatch")
-class DeleteModelView(_DeletionMixin, generic.DeleteView):
+class DeleteModelView(_DeletionMixin, _ViewsetQuerysetMixin, generic.DeleteView):
     viewset = None
     title = _("Delete")
-
-    @viewprop
-    def queryset(self):
-        if self.viewset is not None and hasattr(self.viewset, "get_queryset"):
-            return self.viewset.get_queryset(self.request)
-        return None
 
     def get_object(self):
         pk = self.kwargs.get(self.pk_url_kwarg)

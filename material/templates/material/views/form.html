@@ -10,7 +10,7 @@
   {% if detail_url %}<a href="{{ detail_url }}">{{ view.object }}</a>{% else %}{{ view.object }}{% endif %}
 {% else %}{% trans 'New' %}{% endif %}{% endblock %}{% endblock %}
 
-{% block page-subtitle %}{% block form-header-subtitle %}{% block breadcrumbs_items %}<a data-list-link href="{% reverse viewset 'list' %}">{{ view.model|verbose_name_plural|capfirst }}</a>{% endblock %}{% endblock %}{% endblock %}
+{% block page-subtitle %}{% block form-header-subtitle %}{% block breadcrumbs_items %}{% include "material/includes/model_breadcrumbs.html" %}{% endblock %}{% endblock %}{% endblock %}
 
 {% block page-toolbar-actions %}{% block form-header-menu %}{% include 'material/includes/view_action_menu.html' %}{% endblock %}{{ block.super }}{% endblock %}
 
@@ -22,7 +22,10 @@
           {% csrf_token %}
           {% block form-fields %}{% if form.layout %}{% render form form.layout %}{% else %}{% render form view.layout %}{% endif %}{% endblock %}
           {% block form-actions %}
-            <div class="mf-actions">{% block form-actions-list %}{% include 'material/includes/form_actions.html' %}{% endblock %}</div>
+            <div class="mf-actions">{% block form-actions-list %}
+              {% include 'material/includes/form_actions.html' %}
+              {% if view.parent_object %}<material-button variant="text" data-list-link href="{% reverse viewset 'list' %}">{% trans 'Cancel' %}</material-button>{% endif %}
+            {% endblock %}</div>
           {% endblock %}
         </form>
       {% endblock form %}

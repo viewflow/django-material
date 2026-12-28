@@ -8,6 +8,8 @@
 from urllib.parse import urlsplit
 
 from django.contrib.admin.utils import quote, unquote
+from django.core.exceptions import ImproperlyConfigured
+from django.db.models import ForeignKey
 from django.http import QueryDict
 from django.urls import path, register_converter
 from django.utils.translation import gettext_lazy as _
@@ -51,8 +53,17 @@ register_converter(_ModelPKConverter, "material_pk")
 
 
 class BaseModelViewset(Viewset):
+    """Mount a child on the parent's detail viewset with its foreign key::
+
+        cities_path = route("<int:country_pk>/cities/", CityViewset(parent_field="country"))
+
+    The route parameter identifies the parent. Keep the foreign key in the
+    ModelForm for uniqueness checks. The view sets it and hides the input.
+    """
+
     model = DEFAULT
     queryset = DEFAULT
+    parent_field = None
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -66,13 +77,30 @@ class BaseModelViewset(Viewset):
             return self.model._meta.object_name.lower()
         return attr
 
+    def _get_urls(self):
+        if self.parent_field:
+            field = self.model._meta.get_field(self.parent_field)
+            if (
+                not isinstance(field, ForeignKey)
+                or field.name != self.parent_field
+                or not hasattr(self.parent, "detail_view_class")
+                or field.related_model is not self.parent.model
+                or len(self.extra_kwargs or ()) != 1
+                or "pk" in self.extra_kwargs
+            ):
+                raise ImproperlyConfigured(
+                    "parent_field requires a foreign key to the parent detail "
+                    "viewset and a route with one parameter distinct from pk."
+                )
+        return super()._get_urls()
+
     def filter_kwargs(self, view_class, **kwargs):
         return super().filter_kwargs(
             view_class,
             **{
                 "model": self.model,
                 "viewset": self,
-                "queryset": self.queryset,
+                "queryset": DEFAULT if hasattr(self, "get_queryset") else self.queryset,
                 **kwargs,
             },
         )

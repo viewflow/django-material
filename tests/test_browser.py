@@ -1657,6 +1657,34 @@ class InlineFormSetTests(BrowserTestCase):
         expect(second.get_by_role("button")).to_have_count(0)
 
 
+class NestedCityTests(BrowserTestCase):
+    fixtures = ["atlas.json", "users.json"]
+
+    def test_edit_a_city_and_follow_the_breadcrumbs_back_to_its_country(self):
+        page = self.page
+        country = self.live_server_url + "/atlas/country/178/"
+        page.goto(country + "detail/")
+        main = page.locator("main")
+        main.get_by_role("link", name="Cities 10").click()
+        expect(page).to_have_url(country + "cities/")
+        main.get_by_role("link", name="Almaty", exact=True).click()
+        main.get_by_role("link", name="Change", exact=True).click()
+        expect(page).to_have_url(country + "cities/3000/change/")
+        expect(main.get_by_role("link", name="Cancel")).to_have_attribute(
+            "href", "/atlas/country/178/cities/"
+        )
+        main.get_by_role("textbox", name="Population").fill("2300000")
+        main.get_by_role("button", name="Save", exact=True).click()
+        expect(page).to_have_url(country + "cities/3000/detail/")
+        expect(main.get_by_text("2300000", exact=True)).to_be_visible()
+        crumbs = main.get_by_role("navigation", name="Countries")
+        crumbs.get_by_role("link", name="Cities").click()
+        expect(page).to_have_url(country + "cities/")
+        main.get_by_role("link", name="Kazakhstan", exact=True).click()
+        expect(page).to_have_url(country + "detail/")
+        expect(main.locator("h1")).to_have_text("Kazakhstan")
+
+
 class ObjectCardTests(BrowserTestCase):
     fixtures = ["atlas.json", "users.json"]
 

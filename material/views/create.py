@@ -15,7 +15,6 @@ from django.utils.translation import gettext_lazy as _
 from django.views import generic
 
 from material.forms import ModelForm
-from material.utils import viewprop
 
 from .base import _ModelFormViewMixin
 
@@ -50,12 +49,6 @@ class CreateModelView(_ModelFormViewMixin, generic.CreateView):
         messages.add_message(
             self.request, messages.SUCCESS, message, fail_silently=True
         )
-
-    @viewprop
-    def queryset(self):
-        if self.viewset is not None and hasattr(self.viewset, "get_queryset"):
-            return self.viewset.get_queryset(self.request)
-        return None
 
     def get_form_widgets(self):
         if self.form_widgets is not None:

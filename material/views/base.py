@@ -9,6 +9,8 @@ from typing import Any
 
 from django import forms
 from django.db import router, transaction
+from django.http import Http404
+from django.utils.functional import cached_property
 
 from material.forms import FormAjaxCompleteMixin, FormDependentSelectMixin, Span
 from material.forms.renderers import _exclude_value_fields, _layout_nodes
@@ -36,14 +38,72 @@ class FormLayoutMixin(object):
                 return "__all__"
 
 
+class _ViewsetQuerysetMixin:
+    """Scope the base queryset before list filters, search and bulk selection."""
+
+    @cached_property
+    def parent_object(self):
+        if not getattr(self.viewset, "parent_field", None):
+            return None
+        (key,) = self.viewset.extra_kwargs
+        if key not in self.kwargs:
+            raise Http404
+        # Resolve through the same queryset and permissions as a direct visit.
+        parent = self.viewset.parent
+        view = parent.detail_view_class(**parent.get_detail_view_kwargs())
+        kwargs = parent.get_route_kwargs(
+            self.request.resolver_match, pk=self.kwargs[key]
+        )
+        view.setup(self.request, **kwargs)
+        return view.get_object()
+
+    @viewprop
+    def queryset(self):
+        if self.viewset is not None and hasattr(self.viewset, "get_queryset"):
+            return self.viewset.get_queryset(self.request)
+        return None
+
+    def _parent_queryset(self, queryset):
+        if self.parent_object is not None:
+            queryset = queryset.filter(
+                **{self.viewset.parent_field: self.parent_object}
+            )
+        return queryset
+
+    def get_queryset(self):
+        return self._parent_queryset(super().get_queryset())
+
+
 class _ModelFormViewMixin(
-    FormLayoutMixin, FormDependentSelectMixin, FormAjaxCompleteMixin
+    _ViewsetQuerysetMixin,
+    FormLayoutMixin,
+    FormDependentSelectMixin,
+    FormAjaxCompleteMixin,
 ):
     """Save the parent and all related forms in one transaction."""
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        if self.parent_object is not None and kwargs.get("instance") is None:
+            kwargs["instance"] = self.model(
+                **{self.viewset.parent_field: self.parent_object}
+            )
+        return kwargs
 
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         _exclude_value_fields(form, getattr(form, "layout", None) or self.layout)
+        if self.parent_object is not None:
+            # Keep the relationship in Django's uniqueness validation. A disabled
+            # field uses the instance's initial value even on a forged POST.
+            name = self.viewset.parent_field
+            if name in form.fields:
+                field = form.fields[name]
+                field.disabled = True
+                field.widget = forms.HiddenInput()
+                form.initial[name] = self.model._meta.get_field(name).value_from_object(
+                    form.instance
+                )
         return form
 
     def has_add_permission(self, request):

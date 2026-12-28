@@ -23,7 +23,7 @@ from django.views.generic.list import MultipleObjectMixin
 
 from material.forms import FormAjaxCompleteMixin, FormDependentSelectMixin
 from material.utils import has_object_perm
-from .base import BulkActionForm
+from .base import BulkActionForm, _ViewsetQuerysetMixin
 from .delete import _BLOCKED, _DeletionMixin
 from .detail import DetailModelView
 from .filters import FilterableViewMixin
@@ -120,7 +120,11 @@ class BaseObjectActionView(
 
 
 class BaseBulkActionView(
-    SearchableViewMixin, FilterableViewMixin, MultipleObjectMixin, generic.FormView
+    SearchableViewMixin,
+    FilterableViewMixin,
+    _ViewsetQuerysetMixin,
+    MultipleObjectMixin,
+    generic.FormView,
 ):
     """
     An action for the rows selected in a list.
@@ -154,16 +158,18 @@ class BaseBulkActionView(
             **super().get_form_kwargs(),
         }
 
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        if self.parent_object is not None and "pk" in form.fields:
+            # Check the entire selection before even a custom action can use it.
+            field = form.fields["pk"]
+            queryset = self._parent_queryset(field.queryset)
+            if self.queryset is not None:
+                queryset = queryset.filter(pk__in=self.queryset)
+            field.queryset = queryset
+        return form
+
     def get_queryset(self):
-        # Scope the base queryset through the viewset, the same way the list
-        # view does, so a "Select All" bulk action never operates on records
-        # outside the viewset's scope (e.g. other accounts' rows).
-        if (
-            self.queryset is None
-            and self.viewset is not None
-            and hasattr(self.viewset, "get_queryset")
-        ):
-            self.queryset = self.viewset.get_queryset(self.request)
         queryset = super().get_queryset()
         pks = self.request.POST.getlist("pk")
         select_all = self.request.POST.get("select_all")

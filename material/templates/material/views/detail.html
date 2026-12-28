@@ -5,7 +5,7 @@
 
 {% block page-title %}{{ view.object }}{% endblock %}
 
-{% block page-subtitle %}{% block detail-header %}<a data-list-link href="{% reverse viewset 'list' %}">{{ view.model|verbose_name_plural|capfirst }}</a>{% endblock %}{% endblock %}
+{% block page-subtitle %}{% block detail-header %}{% include "material/includes/model_breadcrumbs.html" %}{% endblock %}{% endblock %}
 
 {% block page-toolbar-actions %}{% include 'material/includes/view_action_menu.html' %}{{ block.super }}{% endblock %}
 

@@ -1,0 +1,4 @@
+{% load material %}{% if view.parent_object %}<material-breadcrumbs aria-label="{{ viewset.parent.title }}">
+  <a href="{% reverse viewset.parent 'detail' pk=view.parent_object.pk %}">{{ view.parent_object }}</a>
+{% endif %}<a data-list-link href="{% reverse viewset 'list' %}">{{ view.model|verbose_name_plural|capfirst }}</a>{% if view.parent_object %}
+</material-breadcrumbs>{% endif %}

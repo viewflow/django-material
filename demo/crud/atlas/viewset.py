@@ -18,6 +18,7 @@ from material.urls import (
     ModelViewset,
     ReadonlyModelViewset,
     UpdateViewMixin,
+    route,
 )
 from material.utils import Icon
 from material.views import Action, NoCountPaginator
@@ -143,6 +144,15 @@ class ContinentViewset(
 
 class CountryViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
     icon = "nature_people"
+    cities_path = route(
+        "<int:country_pk>/cities/",
+        CityViewset(
+            parent_field="country",
+            list_columns=("name", "population", "is_capital"),
+            list_filter_fields=("is_capital",),
+            list_filter_counts=("is_capital",),
+        ),
+    )
     update_form_class = forms.CountryForm
     model = models.Country
     list_date_hierarchy = "independence_day"

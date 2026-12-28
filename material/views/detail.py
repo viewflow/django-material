@@ -14,22 +14,16 @@ from django.urls import NoReverseMatch
 from django.utils.decorators import method_decorator
 from django.views import generic
 
-from material.utils import get_object_data, has_object_perm, viewprop
+from material.utils import get_object_data, has_object_perm
 
-from .base import FormLayoutMixin
+from .base import FormLayoutMixin, _ViewsetQuerysetMixin
 
 
 @method_decorator(login_required, name="dispatch")
-class DetailModelView(FormLayoutMixin, generic.DetailView):
+class DetailModelView(_ViewsetQuerysetMixin, FormLayoutMixin, generic.DetailView):
     viewset = None
     page_actions = None
     object_actions = None
-
-    @viewprop
-    def queryset(self):
-        if self.viewset is not None and hasattr(self.viewset, "get_queryset"):
-            return self.viewset.get_queryset(self.request)
-        return None
 
     def has_view_permission(self, user, obj=None):
         if self.viewset is not None and hasattr(self.viewset, "has_view_permission"):
@@ -46,17 +40,45 @@ class DetailModelView(FormLayoutMixin, generic.DetailView):
         return get_object_data(self.object)
 
     def get_related_lists(self):
-        """
-        The lists of the site with the objects that refer to this one: viewset,
-        field, url and count. A list has to have a filter by the field. The name
-        of the field is only for a model that refers to the object twice.
-        """
+        """Prefer a dedicated child route to a filter on a site-wide list."""
         site = getattr(self.request.resolver_match, "site", None)
-        relations = self.object._meta.related_objects if site else ()
+        children = {
+            (child.model, child.parent_field): child
+            for child in getattr(self.viewset, "_children", ())
+            if getattr(child, "parent_field", None)
+        }
+        relations = self.object._meta.related_objects if site or children else ()
         models = [relation.related_model for relation in relations]
         result = []
         for model, relation in zip(models, relations):
-            viewset, field = site._viewset_models.get(model), relation.field
+            field = relation.field
+            name = field.verbose_name if models.count(model) > 1 else ""
+            child = children.get((model, field.name))
+            if child is not None:
+                if not child.has_view_permission(self.request.user):
+                    continue
+                (key,) = child.extra_kwargs
+                kwargs = child.get_route_kwargs(
+                    self.request.resolver_match, **{key: self.object.pk}
+                )
+                view = child.list_view_class(
+                    **child.get_list_view_kwargs(filterset_data=QueryDict())
+                )
+                view.setup(self.request, **kwargs)
+                view.parent_object = self.object
+                count = view.get_queryset().count()
+                if count or (
+                    hasattr(child, "has_add_permission")
+                    and child.has_add_permission(self.request.user)
+                ):
+                    result.append(
+                        (child, name, child.reverse("index", kwargs=kwargs), count)
+                    )
+                continue
+
+            viewset = site._viewset_models.get(model) if site else None
+            if getattr(viewset, "parent_field", None):
+                continue
             if not hasattr(viewset, "list_view_class") or not all(
                 item.has_view_permission(self.request.user)
                 for item in (viewset.parent, viewset)
@@ -78,7 +100,6 @@ class DetailModelView(FormLayoutMixin, generic.DetailView):
             objects = view.get_queryset()
             filterset = getattr(view, "filterset", None)
             if filterset and filterset.form.cleaned_data.get(field.name):
-                name = field.verbose_name if models.count(model) > 1 else ""
                 if count := objects.count():
                     result.append((viewset, name, f"{url}?{query}", count))
         return result

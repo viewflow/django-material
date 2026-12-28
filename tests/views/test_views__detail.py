@@ -71,7 +71,7 @@ class BookForm(ModelForm):
 
 class LetterViewset(ModelViewset):
     model = DetailLetter
-    list_filter_fields = ["author"]
+    parent_field = "author"
 
 
 class AuthorViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
@@ -396,14 +396,22 @@ class Test(TestCase):
         for title in ("B", "Secret"):
             DetailBook.objects.create(title=title, author=self.author, editor=other)
 
-        (item,) = self.lists("detailauthor", self.author)
+        items = self.get("detailauthor", self.author)
         url = f"/books/detailbook/?author={self.author.pk}"
-        self.assertIn(f'supporting-text="Author" trailing-text="2" href="{url}"', item)
+        self.assertIn(f'supporting-text="Author" trailing-text="2" href="{url}"', items)
         self.assertEqual(self.client.get(url).context["paginator"].count, 2)
 
-        # No filter by the editor, no books and no address without a parameter
-        DetailLetter.objects.create(author=other)
-        self.assertEqual(self.lists("detailauthor", other), [])
+        # A dedicated child route works even without an author filter.
+        url = f"/books/detailauthor/{self.author.pk}/letters/"
+        self.assertIn(f'trailing-text="0" href="{url}"', items)
+        own = DetailLetter.objects.create(author=self.author)
+        foreign = DetailLetter.objects.create(author=other)
+        self.assertEqual(list(self.client.get(url).context["object_list"]), [own])
+        self.assertEqual(self.client.get(f"{url}{foreign.pk}/change/").status_code, 404)
+        (letters,) = self.lists("detailauthor", other)
+        self.assertIn(
+            f'trailing-text="1" href="/books/detailauthor/{other.pk}/letters/"', letters
+        )
 
     def test_list_by_a_key_with_special_characters(self):
         tag = DetailTag.objects.create(name="C++ & co")
@@ -416,7 +424,7 @@ class Test(TestCase):
 
     def test_lists_need_permission(self):
         DetailShelf.objects.create(author=self.author)
-        self.assertEqual(len(self.lists("detailauthor", self.author)), 2)
+        self.assertEqual(len(self.lists("detailauthor", self.author)), 3)
 
         self.login(DetailAuthor, DetailBook, DetailShelf)
         (item,) = self.lists("detailauthor", self.author)
