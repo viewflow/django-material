@@ -100,6 +100,18 @@ msgstr "Қосу"
 msgid "Time"
 msgstr "Уақыты"
 
+msgid "From"
+msgstr "Бастап"
+
+msgid "To"
+msgstr "Дейін"
+
+msgid "Value"
+msgstr "Мән"
+
+msgid "Condition"
+msgstr "Шарт"
+
 msgid "All"
 msgstr "Барлығы"
 

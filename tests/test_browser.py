@@ -1153,6 +1153,41 @@ class AgendaSelectionTests(BrowserTestCase):
         )
         super().setUp()
 
+    def test_filter_meetings_by_start_time(self):
+        self.page.goto(self.live_server_url + "/forms/agenda/")
+        self.page.locator("[data-toggle=filter]").click()
+        sheet = self.page.locator("#filter")
+        times = sheet.get_by_role("group", name="Meeting start")
+        start = times.get_by_role("textbox", name="From", exact=True)
+        end = times.get_by_role("textbox", name="To", exact=True)
+        apply = sheet.get_by_role("button", name="Filter", exact=True)
+        start.click()
+        start.fill(self.start.strftime("%Y-%m-%d 09:30"))
+        start.press("Tab")
+        end.fill(self.start.strftime("%Y-%m-%d 10:30"))
+        end.press("Tab")
+        apply.click()
+        rows = self.page.locator("tbody tr")
+        expect(rows).to_have_count(1)
+        expect(rows.first).to_contain_text("Sound check")
+        self.assertEqual(
+            parse_qs(urlsplit(self.page.url).query),
+            {
+                "starts_at_after": [self.start.strftime("%Y-%m-%dT09:30")],
+                "starts_at_before": [self.start.strftime("%Y-%m-%dT10:30")],
+            },
+        )
+        end.fill("")
+        end.press("Tab")
+        apply.click()
+        expect(rows).to_have_count(2)
+        self.assertEqual(
+            parse_qs(urlsplit(self.page.url).query),
+            {
+                "starts_at_after": [self.start.strftime("%Y-%m-%dT09:30")],
+            },
+        )
+
     def test_cancel_and_reschedule_all_upcoming_meetings(self):
         listing = self.live_server_url + "/forms/agenda/?upcoming=on"
         self.page.goto(listing)

@@ -103,6 +103,18 @@ msgstr "Добавить"
 msgid "Time"
 msgstr "Время"
 
+msgid "From"
+msgstr "От"
+
+msgid "To"
+msgstr "До"
+
+msgid "Value"
+msgstr "Значение"
+
+msgid "Condition"
+msgstr "Условие"
+
 msgid "All"
 msgstr "Все"
 

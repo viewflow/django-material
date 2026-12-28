@@ -13,7 +13,7 @@ from django.urls import path
 from django.utils import formats, timezone
 from django.utils.functional import cached_property
 from django.views import generic
-from django_filters import BooleanFilter, FilterSet
+from django_filters import BooleanFilter, DateTimeFromToRangeFilter, FilterSet
 from formtools.wizard.views import SessionWizardView
 
 from demo.crud.atlas.models import City
@@ -200,6 +200,7 @@ class AgendaFilterSet(FilterSet):
         initial=False,
         method="filter_upcoming",
     )
+    starts_at = DateTimeFromToRangeFilter(label="Meeting start")
 
     def filter_upcoming(self, queryset, name, value):
         return upcoming_meetings(queryset) if value else queryset

@@ -99,6 +99,18 @@ msgstr "添加"
 msgid "Time"
 msgstr "时间"
 
+msgid "From"
+msgstr "从"
+
+msgid "To"
+msgstr "到"
+
+msgid "Value"
+msgstr "值"
+
+msgid "Condition"
+msgstr "条件"
+
 msgid "All"
 msgstr "全部"
 

@@ -815,7 +815,13 @@ material-card > .mf-formset-row:has(> [data-order])::before { padding-inline-sta
 /* A group of controls may occupy only part of a form row. */
 .mf-group:has(> .mf-row) { container: mf-form / inline-size; }
 
-.mf-group > legend + .mf-date { margin-block-start: 0.5rem; }
+.mf-group > legend + :is(.mf-date, .mf-filter-pair, .mf-filter-links) { margin-block-start: 0.5rem; }
+
+.mf-filter-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
 
 .mf-choices {
   row-gap: 0;

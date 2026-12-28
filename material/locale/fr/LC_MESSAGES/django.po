@@ -102,6 +102,18 @@ msgstr "Ajouter"
 msgid "Time"
 msgstr "Heure"
 
+msgid "From"
+msgstr "De"
+
+msgid "To"
+msgstr "À"
+
+msgid "Value"
+msgstr "Valeur"
+
+msgid "Condition"
+msgstr "Condition"
+
 msgid "All"
 msgstr "Tous"
 

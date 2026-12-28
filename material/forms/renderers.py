@@ -26,7 +26,7 @@ from contextlib import contextmanager
 from datetime import datetime
 from functools import lru_cache
 from typing import List, Optional, Type, Union
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import urlsplit
 from xml.etree import ElementTree
 
 from django import forms
@@ -42,8 +42,10 @@ from django.template.defaultfilters import urlize
 from django.urls import NoReverseMatch
 from django.utils.formats import get_format, sanitize_separators
 from django.utils.html import format_html, format_html_join, strip_tags
+from django.utils.http import urlencode
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext, gettext_lazy
+from django_filters import widgets as filter_widgets
 
 from material.utils import MARKER, _field_data
 from . import widgets
@@ -966,6 +968,85 @@ class SplitDateTimeRenderer(MultiValueRender):
     labels = [None, gettext_lazy("Time")]
 
 
+class FilterRangeRenderer(WidgetRenderer):
+    """Keep django-filter's suffixed names and label each end of the range."""
+
+    labels = (gettext_lazy("From"), gettext_lazy("To"))
+
+    def render(self, template_name, context, request=None):
+        with _group(self, context) as root:
+            if self.bound_field.errors:
+                root.set("aria-invalid", "true")
+            if aria_label := context["widget"]["attrs"].get("aria-label"):
+                root.set("aria-label", str(aria_label))
+            row = ElementTree.SubElement(
+                root, "div", {"class": "mf-row mf-filter-pair"}
+            )
+            fields = getattr(self.field, "fields", None) or [self.field] * 2
+            for field, widget, part, label in zip(
+                fields,
+                self.widget.widgets,
+                context["widget"]["subwidgets"],
+                self.labels,
+            ):
+                # DateRangeWidget uses plain text inputs for dates, times and datetimes.
+                if type(widget) is forms.TextInput and isinstance(
+                    self.widget, filter_widgets.DateRangeWidget
+                ):
+                    widget = field.widget
+                cell = ElementTree.SubElement(
+                    row, "div", {"class": _span_class(6, 4, 4)}
+                )
+                renderer = WidgetRenderer.get_renderer(widget)(cell, self.bound_field)
+                renderer.field, renderer.widget, renderer.label = field, widget, label
+                control = renderer.create_root({"widget": part})
+                # MultiValueField reports a single error list for the pair.
+                for attr in ("aria-label", "help-text", "error", "error-text"):
+                    control.attrib.pop(attr, None)
+        return root
+
+
+class FilterLookupRenderer(FilterRangeRenderer):
+    labels = (gettext_lazy("Value"), gettext_lazy("Condition"))
+
+
+class FilterLinksRenderer(WidgetRenderer):
+    """Link to each choice and keep the current value when submitting other filters."""
+
+    def render(self, template_name, context, request=None):
+        widget = context["widget"]
+        name = widget["name"]
+        data = self.bound_field.form.data.copy()
+        data.pop("page", None)
+        with _group(self, context) as root:
+            links = ElementTree.SubElement(root, "div", {"class": "mf-filter-links"})
+            for _, options, _ in widget["optgroups"]:
+                for option in options:
+                    key = str(option["value"])
+                    label = _plain_text(option["label"])
+                    if not key and label == model_fields.BLANK_CHOICE_DASH[0][1]:
+                        label = gettext("All")
+                    data[name] = key
+                    chip = {
+                        "variant": "filter",
+                        "label": label,
+                        "href": "?" + urlencode(data, doseq=True),
+                    }
+                    if option["selected"]:
+                        chip["selected"] = ""
+                        chip["aria-current"] = "true"
+                        if not widget["attrs"].get("disabled"):
+                            ElementTree.SubElement(
+                                root,
+                                "input",
+                                {"type": "hidden", "name": name, "value": key},
+                            )
+                    if widget["attrs"].get("disabled"):
+                        chip["disabled"] = ""
+                    ElementTree.SubElement(links, "material-chip", chip)
+        return root
+
+
 def append_options(root: ElementTree.Element, optgroups, counts=None):
     """
     Append the choices of a select.
@@ -1108,6 +1189,7 @@ class FormLayout:
         Append a single form field to the XML structure, applying the appropriate widget renderer.
         """
         widget = bound_field.field.widget
+        value = bound_field.value()
         if renderer_class is None:
             if (
                 _is_hidden(bound_field)
@@ -1116,6 +1198,13 @@ class FormLayout:
             ):
                 # An ordinary input with type="hidden" still formats its own value.
                 renderer_class = HiddenInputRenderer
+            elif (
+                isinstance(widget, filter_widgets.BaseCSVWidget)
+                and isinstance(value, (list, tuple))
+                and len(value) > 1
+            ):
+                # django-filter delegates multiple values to a text input, even for a select.
+                renderer_class = WidgetRenderer.get_renderer(widget.surrogate)
             else:
                 renderer_class = WidgetRenderer.get_renderer(widget)
 
@@ -1128,9 +1217,13 @@ class FormLayout:
         if bound_field.auto_id and "id" not in widget.attrs:
             attrs.setdefault("id", bound_field.auto_id)
 
+        if isinstance(widget, filter_widgets.LinkWidget):
+            # LinkWidget writes HTML directly. Select supplies the same choices
+            # to the registered renderer through Django's normal widget context.
+            widget = forms.Select(attrs=widget.attrs, choices=widget.choices)
         widget.render(
             name=bound_field.html_name,
-            value=bound_field.value(),
+            value=value,
             attrs=attrs,
             renderer=renderer_class(root, bound_field, layout_node),
         )
@@ -1782,6 +1875,9 @@ WIDGET_RENDERERS = {
     forms.NumberInput: NumberInputRenderer,
     forms.MultiWidget: MultiValueRender,
     forms.SplitDateTimeWidget: SplitDateTimeRenderer,
+    filter_widgets.RangeWidget: FilterRangeRenderer,
+    filter_widgets.LookupChoiceWidget: FilterLookupRenderer,
+    filter_widgets.LinkWidget: FilterLinksRenderer,
     widgets.JSONEditorWiget: JSONFieldRenderer,
     widgets.FormWidget: FormWidgetRenderer,
     widgets.FormSetWidget: FormSetWidgetRenderer,

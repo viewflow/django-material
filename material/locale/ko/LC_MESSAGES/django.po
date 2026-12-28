@@ -99,6 +99,18 @@ msgstr "추가"
 msgid "Time"
 msgstr "시간"
 
+msgid "From"
+msgstr "최소"
+
+msgid "To"
+msgstr "최대"
+
+msgid "Value"
+msgstr "값"
+
+msgid "Condition"
+msgstr "조건"
+
 msgid "All"
 msgstr "전체"
 

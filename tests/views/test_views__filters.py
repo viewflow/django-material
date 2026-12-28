@@ -1,11 +1,120 @@
+from urllib.parse import parse_qs, urlsplit
+
+import django_filters as filters
+from django import forms
 from django.contrib.admin.models import ADDITION, CHANGE, DELETION, LogEntry
 from django.contrib.auth.models import Group, User
 from django.db.models import Count
+from django.http import QueryDict
 from django.test import RequestFactory, TestCase
 from django_filters import ChoiceFilter, FilterSet, ModelChoiceFilter
+from django_filters.widgets import LinkWidget
 
 from material.forms.renderers import FormLayout
 from material.views import ListModelView
+
+
+class FilterWidgetTests(TestCase):
+    def render(self, field, data=None):
+        class Search(FilterSet):
+            term = field
+
+        form = Search(data, queryset=User.objects.all(), prefix="q").form
+        (control,) = FormLayout().render_form(form)
+        return control
+
+    def test_range_controls_use_their_own_names_labels_and_values(self):
+        for kind, tag, suffixes, value in (
+            (filters.RangeFilter, "textfield", ("min", "max"), "1.50"),
+            (filters.NumericRangeFilter, "textfield", ("min", "max"), "0"),
+            (
+                filters.DateFromToRangeFilter,
+                "date-field",
+                ("after", "before"),
+                "2027-01-04",
+            ),
+            (filters.TimeRangeFilter, "time-field", ("after", "before"), "11:15"),
+            (
+                filters.DateTimeFromToRangeFilter,
+                "datetime-field",
+                ("after", "before"),
+                "2027-01-04T11:15",
+            ),
+            (
+                filters.IsoDateTimeFromToRangeFilter,
+                "datetime-field",
+                ("after", "before"),
+                "2027-01-04T11:15",
+            ),
+        ):
+            with self.subTest(kind=kind):
+                names = [f"q-term_{suffix}" for suffix in suffixes]
+                group = self.render(
+                    kind(label="Range", help_text="Inclusive"), {names[1]: value}
+                )
+                self.assertEqual(group.findtext("legend"), "Range")
+                self.assertEqual(group.findtext("p"), "Inclusive")
+                first, last = group.findall(f".//material-{tag}")
+                self.assertEqual([first.get("name"), last.get("name")], names)
+                self.assertEqual(
+                    [first.get("label"), last.get("label")], ["From", "To"]
+                )
+                self.assertIsNone(first.get("value"))
+                self.assertEqual(last.get("value"), value)
+                self.assertNotEqual(first.get("id"), last.get("id"))
+
+    def test_invalid_endpoint_and_explicit_offset_are_not_lost(self):
+        group = self.render(
+            filters.IsoDateTimeFromToRangeFilter(label="Departure"),
+            {"q-term_after": "2027-01-04T11:15:30+05:00", "q-term_before": "bad"},
+        )
+        start, end = group.findall(".//material-textfield")
+        self.assertEqual(start.get("value"), "2027-01-04T11:15:30+05:00")
+        self.assertEqual(end.get("value"), "bad")
+        self.assertEqual(group.findtext("p[@role='alert']"), "Enter a valid date/time.")
+        self.assertEqual(group.get("aria-invalid"), "true")
+        self.assertIsNone(group.find(".//*[@error]"))
+        self.assertIsNone(group.find(".//*[@error-text]"))
+
+    def test_lookup_choices_retain_the_operator(self):
+        group = self.render(
+            filters.LookupChoiceFilter(
+                field_class=forms.DecimalField,
+                lookup_choices=[("gt", "More than"), ("lt", "Less than")],
+                label="Price",
+            ),
+            {"q-term": "20", "q-term_lookup": "lt"},
+        )
+        value = group.find(".//material-textfield[@name='q-term']")
+        lookup = group.find(".//material-select[@name='q-term_lookup']")
+        self.assertEqual((value.get("label"), value.get("value")), ("Value", "20"))
+        self.assertEqual(lookup.get("label"), "Condition")
+        self.assertEqual(lookup.find("material-option[@selected]").get("value"), "lt")
+
+    def test_ordering_switches_to_csv_input_for_multiple_values(self):
+        ordering = filters.OrderingFilter(fields=("username", "email"))
+        single = self.render(ordering, {"q-term": "-email"})
+        self.assertEqual(single.tag, "material-select")
+        self.assertEqual(
+            single.find("material-option[@selected]").get("value"), "-email"
+        )
+        multiple = self.render(ordering, {"q-term": "-email,username"})
+        self.assertEqual(multiple.tag, "material-textfield")
+        self.assertEqual(multiple.get("value"), "-email,username")
+
+    def test_link_choices_keep_other_filters_and_reset_pagination(self):
+        group = self.render(
+            ChoiceFilter(widget=LinkWidget, choices=[("a", "First"), ("b", "Second")]),
+            QueryDict("q-term=b&team=1&team=2&page=3"),
+        )
+        all_items, first, second = group.findall(".//material-chip")
+        self.assertEqual(all_items.get("label"), "All")
+        self.assertEqual(
+            parse_qs(urlsplit(first.get("href")).query),
+            {"q-term": ["a"], "team": ["1", "2"]},
+        )
+        self.assertEqual(second.get("aria-current"), "true")
+        self.assertEqual(group.find("input[@name='q-term']").get("value"), "b")
 
 
 class LogFilters(FilterSet):

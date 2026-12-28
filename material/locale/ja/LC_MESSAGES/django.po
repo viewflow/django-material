@@ -101,6 +101,18 @@ msgstr "追加"
 msgid "Time"
 msgstr "時刻"
 
+msgid "From"
+msgstr "下限"
+
+msgid "To"
+msgstr "上限"
+
+msgid "Value"
+msgstr "値"
+
+msgid "Condition"
+msgstr "条件"
+
 msgid "All"
 msgstr "すべて"
 
