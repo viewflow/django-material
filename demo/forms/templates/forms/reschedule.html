@@ -14,7 +14,7 @@
       <p><strong>{{ first.meeting }}</strong>{% if first.starts_at %} · {{ first.starts_at }}{% endif %}</p>
     {% endwith %}
     {% render form %}
-    {% render view.schedule %}
+    {% render view.schedule.new_start %}
   {% endif %}
 {% endblock %}
 

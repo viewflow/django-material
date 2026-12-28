@@ -1087,16 +1087,7 @@ class FormLayout:
         if hidden_fields:
             wrapper = ElementTree.SubElement(root, "div", {"hidden": "hidden"})
             for bound_field in hidden_fields:
-                widget = bound_field.field.widget
-                if isinstance(widget, forms.widgets.Input) and not isinstance(
-                    widget, forms.HiddenInput
-                ):
-                    # An ordinary input with type="hidden" still formats its own value.
-                    self.append_field(
-                        wrapper, bound_field, renderer_class=HiddenInputRenderer
-                    )
-                else:
-                    self.append_field(wrapper, bound_field)
+                self.append_field(wrapper, bound_field)
 
     def append_visible_fields(self, form: forms.Form, root: ElementTree.Element):
         """
@@ -1116,10 +1107,18 @@ class FormLayout:
         """
         Append a single form field to the XML structure, applying the appropriate widget renderer.
         """
-        if renderer_class is None:
-            renderer_class = WidgetRenderer.get_renderer(bound_field.field.widget)
-
         widget = bound_field.field.widget
+        if renderer_class is None:
+            if (
+                _is_hidden(bound_field)
+                and isinstance(widget, forms.widgets.Input)
+                and not isinstance(widget, forms.HiddenInput)
+            ):
+                # An ordinary input with type="hidden" still formats its own value.
+                renderer_class = HiddenInputRenderer
+            else:
+                renderer_class = WidgetRenderer.get_renderer(widget)
+
         if bound_field.field.localize:
             widget.is_localized = True
         attrs = bound_field.build_widget_attrs({}, widget)
@@ -1135,6 +1134,14 @@ class FormLayout:
             attrs=attrs,
             renderer=renderer_class(root, bound_field, layout_node),
         )
+
+    def render_field(self, field: forms.BoundField, *, context=None):
+        """Render just the field and its errors, without a form wrapper."""
+        root = ElementTree.Element(None)  # Serialize only the children.
+        if _is_hidden(field):
+            self.append_errors(field.errors, root)
+        self.append_field(root, field)
+        return _render_html(root, context)
 
     def render_form(self, form: forms.Form) -> ElementTree.Element:
         """

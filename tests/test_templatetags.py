@@ -1,8 +1,84 @@
+from django import forms
 from django.contrib.auth.models import User
-from django.template import Template, Context
-from django.test import TestCase, RequestFactory, override_settings
+from django.template import Context, Template, TemplateSyntaxError
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import path
+
+from material.forms import Form, FormField, FormLayout, Layout
 from material.urls import Site, ModelViewset
+
+
+class RenderFieldTests(SimpleTestCase):
+    class Contact(forms.Form):
+        email = forms.EmailField(
+            label="Work email", help_text="For receipts", max_length=80
+        )
+        token = forms.CharField(widget=forms.HiddenInput)
+
+    def test_field_in_a_table_cell(self):
+        form = self.Contact({"billing-email": 'bad"><script>'}, prefix="billing")
+        html = Template("{% load material %}<td>{% render form.email %}</td>").render(
+            Context({"form": form})
+        )
+        self.assertHTMLEqual(
+            html,
+            '<td><material-textfield type="email" name="billing-email"'
+            ' id="id_billing-email" label="Work email" help-text="For receipts"'
+            ' value="bad&quot;&gt;&lt;script&gt;" maxlength="80" required error="error"'
+            ' error-text="Enter a valid email address."></material-textfield></td>',
+        )
+
+    def test_formset_cells_keep_row_names_without_repeating_hidden_fields(self):
+        contacts = forms.formset_factory(self.Contact, extra=2)(prefix="contacts")
+        html = Template(
+            "{% load material %}{% for row in contacts %}"
+            "<tr><td>{% render row.email %}</td></tr>{% endfor %}"
+        ).render(Context({"contacts": contacts}))
+        self.assertIn('name="contacts-0-email"', html)
+        self.assertIn('name="contacts-1-email"', html)
+        self.assertNotIn("token", html)
+
+    def test_hidden_field_shows_only_its_own_error(self):
+        hidden = forms.TextInput()
+        hidden.attrs["type"] = "hidden"
+        for widget in (forms.HiddenInput(), hidden):
+            with self.subTest(widget=widget):
+                form = self.Contact({})
+                form.fields["token"].widget = widget
+                html = Template("{% load material %}{% render form.token %}").render(
+                    Context({"form": form})
+                )
+                self.assertHTMLEqual(
+                    html,
+                    '<div class="mf-errors" role="alert" tabindex="-1">'
+                    "<p>This field is required.</p></div>"
+                    '<input type="hidden" name="token" id="id_token">',
+                )
+
+    def test_nested_split_field_matches_the_full_form(self):
+        class Schedule(forms.Form):
+            starts = forms.SplitDateTimeField()
+
+        class Meeting(Form):
+            schedule = FormField(Schedule)
+
+        form = Meeting(prefix="team")
+        html = Template("{% load material %}{% render form.schedule.starts %}").render(
+            Context({"form": form})
+        )
+        self.assertIn('name="team-form-schedule-starts_0"', html)
+        self.assertIn('name="team-form-schedule-starts_1"', html)
+        self.assertHTMLEqual(
+            f'<div class="mf-form">{html}</div>',
+            FormLayout().render(form.forms["schedule"]),
+        )
+
+    def test_layout_is_only_for_whole_forms(self):
+        template = Template("{% load material %}{% render form.email layout %}")
+        with self.assertRaisesMessage(TemplateSyntaxError, "layout"):
+            template.render(
+                Context({"form": self.Contact(), "layout": Layout("email")})
+            )
 
 
 @override_settings(ROOT_URLCONF=__name__)

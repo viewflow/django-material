@@ -118,50 +118,31 @@ class ViewsetURLNode(template.Node):
             return url
 
 
-@register.tag("render")
-class FormNode(template.Node):
+@register.simple_tag(takes_context=True)
+def render(context, form, layout=None):
+    """Render a form or one bound field in custom markup.
+
+        {% render form %}
+        {% render form layout %}
+        <td>{% render form.email %}</td>
+
+    When placing fields individually, include hidden fields and
+    form.non_field_errors once in the surrounding template.
     """
-    Render a django form with the Material fields.
 
-    Example:
-
-        {% render form [layout] %}
-    """
-
-    default_layout = FormLayout()
-
-    def __init__(self, parser, token):
-        bits = token.split_contents()
-
-        layout_expr = None
-        if len(bits) == 2:
-            tag, form_expr = bits
-        elif len(bits) == 3:
-            tag, form_expr, layout_expr = bits
-        else:
+    if isinstance(form, forms.BoundField):
+        if layout is not None:
             raise template.TemplateSyntaxError(
-                "Invalid syntax in material tag, expects only form and optional layout arguments."
+                "render accepts a layout only for a whole form."
             )
-
-        self.form_expr = parser.compile_filter(form_expr)
-        self.layout_expr = parser.compile_filter(layout_expr) if layout_expr else None
-
-    def render(self, context):
-        form = self.form_expr.resolve(context)
-        if not isinstance(form, forms.BaseForm):
-            raise template.TemplateSyntaxError(
-                "material tag first argument must be a form"
-            )
-
-        layout = None
-        if self.layout_expr:
-            layout = self.layout_expr.resolve(context)
-        if layout and not isinstance(layout, FormLayout):
-            raise template.TemplateSyntaxError(
-                "material tag second argument must be a layout"
-            )
-
-        return (layout or self.default_layout).render(form, context=context)
+        return FormLayout().render_field(form, context=context)
+    if not isinstance(form, forms.BaseForm):
+        raise template.TemplateSyntaxError("render expects a form or a bound field.")
+    if layout and not isinstance(layout, FormLayout):
+        raise template.TemplateSyntaxError(
+            "render expects a layout as its second argument."
+        )
+    return (layout or FormLayout()).render(form, context=context)
 
 
 @register.simple_tag(takes_context=True)
