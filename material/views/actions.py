@@ -46,6 +46,8 @@ class BaseObjectActionView(
     title = _("Submit")
     template_name = "material/views/confirm_action.html"
     form_class = forms.Form
+    # The action form has its own fields, independent of the record's edit layout.
+    layout = None
     summary_fields = ()
 
     def has_action_permission(self, request, obj):

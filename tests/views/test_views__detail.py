@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django import forms
 from django.contrib.auth.models import Permission, User
 from django.db import models
@@ -109,6 +111,15 @@ class FormBookViewset(BookViewset):
     form_class = BookForm
 
 
+class ByRequestViewset(BookViewset):
+    app_name = "byrequest"
+
+    def get_update_form_class(self, request):
+        if not request.user.is_superuser:
+            raise AssertionError("The edit form is only available to editors")
+        return BookForm
+
+
 class TotalView(DetailModelView):
     def get_object_data(self):
         yield from super().get_object_data()
@@ -157,6 +168,8 @@ site = Site(
             viewsets=[
                 BookViewset(),
                 FormBookViewset(),
+                ByRequestViewset(),
+                ByRequestViewset(app_name="custom", detail_layout=Layout("shop")),
                 OwnBookViewset(),
                 EditBookViewset(),
                 AuthorViewset(),
@@ -287,6 +300,38 @@ class Test(TestCase):
         html = self.get("formbook")
         self.assertLess(html.index(">Author<"), html.index(">Title<"))
         self.assertNotIn("Extra", html)
+
+    def test_detail_follows_the_form_selected_for_this_request(self):
+        edit = self.get("byrequest", page="change")
+        self.assertLess(edit.index('name="author"'), edit.index('name="title"'))
+        detail = self.get("byrequest")
+        self.assertLess(detail.index(">Author<"), detail.index(">Title<"))
+        self.assertNotIn("In {braces}", detail)
+        self.assertNotIn("Extra", detail)
+
+        self.login(DetailBook)
+        detail = self.get("byrequest")
+        self.assertIn("In {braces}", detail)
+        self.assertLess(detail.index(">Title<"), detail.index(">Author<"))
+
+    def test_detail_override_skips_the_edit_form_factory(self):
+        with patch.object(ByRequestViewset, "get_update_form_class") as factory:
+            detail = self.get("custom")
+            factory.assert_not_called()
+        self.assertLess(detail.index(">Shop<"), detail.index("mf-rest"))
+
+    def test_object_card_uses_the_request_layout_for_only_the_selected_values(self):
+        template = Template(
+            '{% load material %}{% object_card book "title" "author" %}'
+        )
+        with patch.object(BookForm, "__init__", side_effect=AssertionError):
+            response = self.client.get(f"/books/byrequest/{self.book.pk}/detail/")
+            html = template.render(
+                RequestContext(response.wsgi_request, {"book": self.book})
+            )
+        self.assertLess(html.index(">Author<"), html.index(">Title<"))
+        self.assertNotIn(">Pages<", html)
+        self.assertNotIn("<input", html)
 
     def test_own_layout_and_value(self):
         html = self.get("ownbook")

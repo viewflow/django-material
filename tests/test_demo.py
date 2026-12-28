@@ -123,6 +123,25 @@ class Test(TestCase):
             with self.subTest(query=query):
                 self.check(self.client.get(f"/atlas/city/?{query}"))
 
+    def test_sea_detail_and_edit_share_the_same_rows(self):
+        sea = Sea.objects.first()
+
+        def rows(page):
+            response = self.client.get(f"/atlas/sea/{sea.pk}/{page}/")
+            doc = html5lib.parse(response.content, namespaceHTMLElements=False)
+            return doc.findall('.//main//div[@class="mf-row"]')
+
+        edit, detail = rows("change"), rows("detail")
+        self.assertEqual([len(row) for row in edit], [2, 3])
+        for fields, values in zip(edit, detail, strict=True):
+            for cell, value in zip(fields, values, strict=True):
+                self.assertEqual(value.get("class"), cell.get("class"))
+                name = cell.find(".//*[@name]").get("name")
+                label = sea._meta.get_field(name).verbose_name.capitalize()
+                self.assertEqual(
+                    value.find('.//div[@class="mf-value"]/span').text, label
+                )
+
     def test_public_entry_and_material_record_have_different_addresses(self):
         ocean = Ocean.objects.get(pk="Atlantic")
         detail = "/atlas/ocean/Atlantic/detail/"

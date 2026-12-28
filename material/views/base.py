@@ -18,6 +18,12 @@ from material.forms.renderers import _exclude_value_fields, _layout_nodes
 from material.utils import has_object_perm, viewprop
 
 
+def _update_form_factory(viewset):
+    return getattr(viewset, "get_update_form_class", None) or getattr(
+        viewset, "get_form_class", None
+    )
+
+
 class FormLayoutMixin(object):
     """
     Mixin for FormView to infer View.fields definition from form Layout.

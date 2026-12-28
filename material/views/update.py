@@ -17,7 +17,7 @@ from django.views import generic
 
 from material.forms import ModelForm
 
-from .base import _ModelFormViewMixin
+from .base import _ModelFormViewMixin, _update_form_factory
 
 
 @method_decorator(login_required, name="dispatch")
@@ -73,17 +73,14 @@ class UpdateModelView(_ModelFormViewMixin, generic.UpdateView):
     def get_form_class(self):
         if self.form_class is not None:
             return self.form_class
-        elif self.viewset and hasattr(self.viewset, "get_update_form_class"):
-            return self.viewset.get_update_form_class(self.request)
-        elif self.viewset and hasattr(self.viewset, "get_form_class"):
-            return self.viewset.get_form_class(self.request)
-        else:
-            return modelform_factory(
-                self.model,
-                form=ModelForm,
-                fields=self.fields,
-                widgets=self.get_form_widgets(),
-            )
+        if factory := _update_form_factory(self.viewset):
+            return factory(self.request)
+        return modelform_factory(
+            self.model,
+            form=ModelForm,
+            fields=self.fields,
+            widgets=self.get_form_widgets(),
+        )
 
     def get_object(self):
         pk = self.kwargs.get(self.pk_url_kwarg)

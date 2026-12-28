@@ -14,9 +14,9 @@ from django.urls import NoReverseMatch
 from django.utils.decorators import method_decorator
 from django.views import generic
 
-from material.utils import get_object_data, has_object_perm
+from material.utils import get_object_data, has_object_perm, viewprop
 
-from .base import FormLayoutMixin, _ViewsetQuerysetMixin
+from .base import FormLayoutMixin, _update_form_factory, _ViewsetQuerysetMixin
 
 
 @method_decorator(login_required, name="dispatch")
@@ -24,6 +24,24 @@ class DetailModelView(_ViewsetQuerysetMixin, FormLayoutMixin, generic.DetailView
     viewset = None
     page_actions = None
     object_actions = None
+
+    @viewprop
+    def layout(self):
+        """Follow the edit template's form-first order unless detail_layout is set."""
+        if self.form_class is not None or self.viewset is None:
+            return super().layout
+        if not hasattr(self.viewset, "get_update_view_kwargs"):
+            form_class = getattr(self.viewset, "form_class", None)
+            return getattr(form_class, "layout", None) or getattr(
+                self.viewset, "form_layout", None
+            )
+
+        options = self.viewset.get_update_view_kwargs()
+        form_class = options.get("form_class")
+        if form_class is None and (factory := _update_form_factory(self.viewset)):
+            if self.viewset.has_change_permission(self.request.user, self.object):
+                form_class = factory(self.request)
+        return getattr(form_class, "layout", None) or options.get("layout")
 
     def has_view_permission(self, user, obj=None):
         if self.viewset is not None and hasattr(self.viewset, "has_view_permission"):
