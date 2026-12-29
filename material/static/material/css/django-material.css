@@ -1343,6 +1343,15 @@ a[slot="help-link"] { margin-inline-start: 0.3em; }
 
 [data-brand~="menu"] .mf-rail::part(sheet) { --sheet-color: var(--mf-brand); }
 
+/* Safari can use the page background while htmx replaces the sticky bar. */
+@media not print {
+  body[data-brand~="bar"],
+  [data-brand~="bar"] .mf-toolbar { background-color: var(--mf-brand); }
+
+  /* With a branded menu the sheet already has its own background below. */
+  [data-brand~="bar"]:not([data-brand~="menu"]) .mf-page { background-color: var(--mf-window); }
+}
+
 [data-brand~="bar"] .mf-toolbar::part(bar) { background: var(--mf-brand); }
 
 [data-brand~="bar"] .mf-toolbar material-button { --md-sys-color-primary: var(--mf-on-brand); }

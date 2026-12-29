@@ -84,6 +84,28 @@ class BrowserTestCase(StaticLiveServerTestCase):
 
 
 class ToolbarTests(BrowserTestCase):
+    def test_branded_window_matches_the_bar_and_keeps_the_content_background(self):
+        page = self.page
+        page.goto(self.live_server_url + "/atlas/city/")
+        body = page.locator("body")
+        bar = page.locator(".mf-toolbar [part=bar]")
+        background = "el => getComputedStyle(el).backgroundColor"
+        brand = bar.evaluate(background)
+        surface = page.locator(".mf-body").evaluate(background)
+        self.assertNotEqual(brand, surface)
+        expect(body).to_have_css("background-color", brand)
+
+        page.get_by_role("button", name="Branding").click()
+        page.locator('.demo-brand material-chip[value="menu"]').click()
+        expect(body).to_have_attribute("data-brand", "bar")
+        expect(body).to_have_css("background-color", brand)
+        expect(page.locator(".mf-page")).to_have_css("background-color", surface)
+
+        page.locator('.demo-brand material-chip[value="bar"]').click()
+        expect(body).not_to_have_attribute("data-brand", re.compile(".+"))
+        expect(body).to_have_css("background-color", surface)
+        expect(bar).to_have_css("background-color", surface)
+
     def test_home_search_opens_a_model_and_clears_an_empty_result(self):
         self.page.goto(self.live_server_url + "/")
         main = self.page.locator("main")
