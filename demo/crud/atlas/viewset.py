@@ -139,6 +139,7 @@ class ContinentViewset(
         "population",
     )
     list_filter_fields = ("oceans",)
+    update_form_class = forms.ContinentForm
     create_form_layout = Layout(
         "name",
         FieldSet(

@@ -272,6 +272,39 @@ class CheckboxSelectMultipleTests(SimpleTestCase):
         self.assertEqual(error.text, form.errors["colors"][0])
 
 
+class SelectQueryTests(TestCase):
+    def test_model_choices_without_a_blank_option_are_read_once(self):
+        Group.objects.create(name="Crew")
+        desk = Group.objects.create(name="Desk")
+
+        class Assignment(forms.Form):
+            team = forms.ModelChoiceField(
+                queryset=Group.objects.order_by("name"), empty_label=None
+            )
+
+        form = Assignment(initial={"team": desk.pk})
+        with self.assertNumQueries(1):
+            (control,) = FormLayout().render_form(form)
+        self.assertIn("required", control.attrib)
+        self.assertEqual([option.text for option in control], ["Crew", "Desk"])
+        self.assertEqual(control.find("material-option[@selected]").text, "Desk")
+
+    def test_callable_choices_are_fresh_on_each_render(self):
+        class Assignment(forms.Form):
+            team = forms.ChoiceField(
+                choices=lambda: Group.objects.values_list("pk", "name"),
+                required=False,
+            )
+
+        form = Assignment()
+        for name in ("Crew", "Desk"):
+            Group.objects.create(name=name)
+            with self.assertNumQueries(1):
+                (control,) = FormLayout().render_form(form)
+            self.assertNotIn("required", control.attrib)
+            self.assertIn(name, [option.text for option in control])
+
+
 class TransferTests(TestCase):
     def test_only_choices_from_the_field_queryset_can_be_shown_and_saved(self):
         crew = Group.objects.create(name="Stage crew")

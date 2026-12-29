@@ -1,8 +1,35 @@
 from django.utils.translation import gettext_lazy as _
 
-from material.forms import AjaxMultipleModelSelect, DependentModelSelect, ModelForm
+from material.forms import (
+    AjaxModelSelect,
+    AjaxMultipleModelSelect,
+    DependentModelSelect,
+    ModelForm,
+)
 
 from . import models
+
+
+class ContinentForm(ModelForm):
+    # City labels include the country, both on first display and in suggestions.
+    biggest_city = models.Continent._meta.get_field("biggest_city").formfield(
+        queryset=models.City.objects.select_related("country"),
+        widget=AjaxModelSelect(lookups=["name__istartswith"]),
+    )
+
+    class Meta:
+        model = models.Continent
+        fields = [
+            "area",
+            "oceans",
+            "hemisphere",
+            "population",
+            "population_density",
+            "largest_country",
+            "biggest_mountain",
+            "biggest_city",
+            "longest_river",
+        ]
 
 
 class CountryForm(ModelForm):

@@ -128,6 +128,28 @@ class Test(TestCase):
             with self.subTest(query=query):
                 self.check(self.client.get(f"/atlas/city/?{query}"))
 
+    def test_continent_city_labels_do_not_query_each_country(self):
+        url = "/atlas/continent/Asia/change/"
+        country_table = connection.ops.quote_name(Country._meta.db_table)
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get(url)
+        # One country count and the list of choices for largest_country.
+        self.assertLessEqual(
+            sum(f"FROM {country_table}" in q["sql"] for q in queries), 2
+        )
+        page = html5lib.parse(response.content, namespaceHTMLElements=False)
+        city = page.find(".//material-autocomplete[@name='biggest_city']")
+        (selected,) = city.findall("material-option")
+        self.assertEqual(selected.text, "Tokyo, Japan")
+        self.assertIn("selected", selected.attrib)
+
+        with CaptureQueriesContext(connection) as queries:
+            data = self.client.get(url, {"_autocomplete": "biggest_city"}).json()
+        self.assertFalse(any(f"FROM {country_table}" in q["sql"] for q in queries))
+        self.assertEqual(len(data["results"]), 25)
+        self.assertTrue(data["pagination"]["more"])
+        self.assertIn(", ", data["results"][0]["label"])
+
     def test_sea_detail_and_edit_share_the_same_rows(self):
         sea = Sea.objects.first()
 

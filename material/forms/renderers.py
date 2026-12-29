@@ -1554,7 +1554,17 @@ class FormLayout:
 
         if bound_field.field.localize:
             widget.is_localized = True
-        attrs = bound_field.build_widget_attrs({}, widget)
+        # SelectRenderer sets required itself. Django's native Select would
+        # query the first choice to check whether it can use that attribute.
+        attrs_widget = widget
+        if (
+            isinstance(widget, forms.Select)
+            and not widget.allow_multiple_selected
+            and issubclass(renderer_class, SelectRenderer)
+        ):
+            attrs_widget = copy(widget)
+            attrs_widget.choices = ()
+        attrs = bound_field.build_widget_attrs({}, attrs_widget)
         # The tags have own help and error texts, there is nothing to refer to
         attrs.pop("aria-describedby", None)
         attrs.pop("aria-invalid", None)
