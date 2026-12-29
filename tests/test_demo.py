@@ -156,6 +156,12 @@ class Test(TestCase):
         self.assertEqual(site.get_absolute_url(request, ocean), detail)
         self.assertEqual(ocean.get_absolute_url(), "/oceans/atlantic/")
         self.assertContains(response, 'href="/oceans/atlantic/">View on site')
+        self.assertContains(response, "<span>Area</span>")
+        self.assertNotContains(response, "<span>Slug</span>")
+        self.assertNotContains(response, "<span>Name</span>")
+        self.assertContains(
+            self.client.get("/atlas/ocean/Atlantic/change/"), 'name="slug"'
+        )
         self.client.logout()
         response = self.client.get(ocean.get_absolute_url())
         self.assertContains(response, ocean.formatted_area)

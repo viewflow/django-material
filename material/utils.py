@@ -9,6 +9,7 @@ import re
 from typing import Any, Iterator, List, Optional, Tuple, Type
 
 from django.contrib import auth
+from django.core.exceptions import ImproperlyConfigured
 from django.db import models
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
@@ -201,11 +202,29 @@ def _field_data(obj, field):
     return field, field.verbose_name.capitalize(), value
 
 
-def get_object_data(obj: models.Model) -> Iterator[Tuple[models.Field, str, Any]]:
-    """Yield the field, label and display value for each field of the object."""
-    many_to_many = obj._meta.many_to_many if obj.pk else ()
-    for field in (*obj._meta.fields, *many_to_many):
-        if field.auto_created or isinstance(field, models.AutoField):
+def _object_fields(opts, names):
+    fields = (*opts.fields, *opts.many_to_many)
+    if names is None:
+        return [
+            f
+            for f in fields
+            if not f.auto_created and not isinstance(f, models.AutoField)
+        ]
+    if not isinstance(names, (list, tuple)):
+        raise ImproperlyConfigured("Use a list or tuple of model field names.")
+    by_name = {f.name: f for f in fields}
+    for name in names:
+        if not isinstance(name, str) or name not in by_name:
+            raise ImproperlyConfigured(f"{name!r} is not a field on {opts.label}.")
+    return [by_name[name] for name in names]
+
+
+def get_object_data(
+    obj: models.Model, fields=None
+) -> Iterator[Tuple[models.Field, str, Any]]:
+    """Select fields before reading values, including deferred fields and relations."""
+    for field in _object_fields(obj._meta, fields):
+        if field.many_to_many and obj.pk is None:
             continue
         if item := _field_data(obj, field):
             yield item

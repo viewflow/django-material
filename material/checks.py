@@ -26,8 +26,14 @@ from .forms import (
 )
 from .forms.renderers import _layout_nodes
 from .urls import BaseModelViewset
-from .utils import DEFAULT
-from .views import Column, CreateModelView, ListModelView, UpdateModelView
+from .utils import DEFAULT, _object_fields
+from .views import (
+    Column,
+    CreateModelView,
+    DetailModelView,
+    ListModelView,
+    UpdateModelView,
+)
 from .views.columns import column_declarations, column_flags
 from .views.list import _column_source, _model_column
 from .views.list_edit import editable_column
@@ -72,6 +78,8 @@ def check_viewsets(app_configs, **kwargs):
         check = _ViewChecks(view, options)
         if issubclass(view, ListModelView):
             check.list_options()
+        elif issubclass(view, DetailModelView):
+            check.detail_options()
         elif issubclass(view, CreateModelView):
             check.form_options("create", CreateModelView)
         elif issubclass(view, UpdateModelView):
@@ -120,6 +128,15 @@ class _ViewChecks:
         obj = f"{cls.__module__}.{cls.__qualname__} ({self.model._meta.label})"
         msg = f"{setting} refers to {value!r}."
         self.errors.append(Error(msg, hint=hint or _HINTS[code], obj=obj, id=code))
+
+    def detail_options(self):
+        fields = self.option("fields")
+        if fields is None or hasattr(fields, "__get__"):
+            return
+        try:
+            _object_fields(self.model._meta, fields)
+        except ImproperlyConfigured as exc:
+            self.error("material.E009", "detail_fields", fields, str(exc))
 
     def list_options(self):
         if self.view.get_columns is ListModelView.get_columns:

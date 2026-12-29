@@ -22,7 +22,7 @@ from material.forms import (
     TabularFormSet,
     Value,
 )
-from material.urls import ModelViewset, Viewset, route
+from material.urls import ModelViewset, ReadonlyModelViewset, Viewset, route
 from material.views import Column, ListModelView
 
 
@@ -107,6 +107,21 @@ class ViewsetChecksTests(SimpleTestCase):
         for field in ("name", "id", "country__code", "country"):
             self.assertIn(f"(material.E008) list_editable refers to {field!r}", errors)
         self.assertNotIn("'population'", errors)
+
+    def test_detail_fields_must_name_fields_on_the_model(self):
+        class Countries(ReadonlyModelViewset):
+            model = Country
+            detail_fields = ("name", "populaton")
+
+        errors = self.errors(Countries())
+        self.assertIn("material.E009", errors)
+        self.assertIn("detail_fields", errors)
+        self.assertIn("populaton", errors)
+
+    def test_detail_fields_reject_a_bare_string(self):
+        errors = self.errors(ReadonlyModelViewset(model=City, detail_fields="name"))
+        self.assertIn("material.E009", errors)
+        self.assertIn("list or tuple", errors)
 
     def test_form_conflicts_widgets_and_formset_references(self):
         class Oceans(ModelViewset):

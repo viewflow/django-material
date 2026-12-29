@@ -12,6 +12,8 @@ class Test(TestCase):  # noqa: D101
 
         self.assertIn("username", names)
         self.assertNotIn("password", names)
+        selected = utils.get_object_data(user, ("username", "password"))
+        self.assertEqual([field.name for field, _, _ in selected], ["username"])
 
     def test_first_not_default(self):
         self.assertIsNone(utils.first_not_default(*[]))

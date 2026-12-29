@@ -427,12 +427,14 @@ class DetailViewMixin(metaclass=ViewsetMeta):
     Detail
     """
     detail_view_class = DetailModelView
+    detail_fields = DEFAULT
     detail_layout = DEFAULT
     detail_page_actions = DEFAULT
     detail_page_object_actions = DEFAULT
 
     def get_detail_view_kwargs(self, **kwargs):
         view_kwargs = {
+            "fields": self.detail_fields,
             "layout": self.detail_layout,
             **self.detail_view_kwargs,
             **kwargs,

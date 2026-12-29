@@ -24,13 +24,23 @@ from .related import RelatedPageMixin
 class DetailModelView(
     _ViewsetQuerysetMixin, FormLayoutMixin, RelatedPageMixin, generic.DetailView
 ):
+    """Show the saved model fields selected by `fields` (viewset `detail_fields`).
+
+    By default, follow the edit layout and append the remaining values.
+    An explicit list or tuple defines the values and their order. A separate
+    detail layout can group them without adding unselected fields.
+    """
+
     viewset = None
+    fields = None
     page_actions = None
     object_actions = None
 
     @viewprop
     def layout(self):
-        """Follow the edit template's form-first order unless detail_layout is set."""
+        """Use the edit layout only when no detail presentation was specified."""
+        if self.fields is not None:
+            return None
         if self.form_class is not None or self.viewset is None:
             return super().layout
         if not hasattr(self.viewset, "get_update_view_kwargs"):
@@ -58,7 +68,7 @@ class DetailModelView(
         """List of object fields to display.
         Choice fields values are expanded to readable choice label.
         """
-        return get_object_data(self.object)
+        return get_object_data(self.object, self.fields)
 
     def get_related_lists(self):
         """Prefer a dedicated child route to a filter on a site-wide list."""

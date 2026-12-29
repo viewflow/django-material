@@ -111,6 +111,11 @@ class FormBookViewset(BookViewset):
     form_class = BookForm
 
 
+class ShortBookViewset(FormBookViewset):
+    app_name = "shortbook"
+    detail_fields = ("pages", "title", "tags")
+
+
 class ByRequestViewset(BookViewset):
     app_name = "byrequest"
 
@@ -168,6 +173,10 @@ site = Site(
             viewsets=[
                 BookViewset(),
                 FormBookViewset(),
+                ShortBookViewset(),
+                ShortBookViewset(
+                    app_name="groupedbook", detail_layout=Layout(Row("title", "author"))
+                ),
                 ByRequestViewset(),
                 ByRequestViewset(app_name="custom", detail_layout=Layout("shop")),
                 OwnBookViewset(),
@@ -300,6 +309,48 @@ class Test(TestCase):
         html = self.get("formbook")
         self.assertLess(html.index(">Author<"), html.index(">Title<"))
         self.assertNotIn("Extra", html)
+
+    def test_detail_fields_limit_the_page_and_card_but_leave_the_form_intact(self):
+        self.book.tags.add(DetailTag.objects.create(name="Reference"))
+        url = f"/books/shortbook/{self.book.pk}/detail/"
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        self.assertLess(html.index(">Pages<"), html.index(">Title<"))
+        self.assertIn(">Reference</a>", html)
+        self.assertNotIn(">Author<", html)
+        self.assertNotIn(">Notes<", html)
+        template = Template(
+            '{% load material %}{% object_card book "title" "author" %}'
+        )
+        card = template.render(
+            RequestContext(response.wsgi_request, {"book": self.book})
+        )
+        self.assertIn(">Title<", card)
+        self.assertNotIn(">Author<", card)
+        self.assertNotIn(">Pages<", card)
+        sheet = self.client.get(
+            url, headers={"HX-Target": "material-side-sheet#mf-related"}
+        )
+        self.assertContains(sheet, ">Title<")
+        self.assertNotContains(sheet, ">Author<")
+        self.assertIn('name="author"', self.get("shortbook", page="change"))
+
+    def test_explicit_detail_layout_can_only_place_selected_fields(self):
+        html = self.get("groupedbook")
+        self.assertLess(html.index(">Title<"), html.index(">Pages<"))
+        self.assertNotIn(">Author<", html)
+        self.assertNotIn(">Notes<", html)
+
+    def test_unselected_fields_are_not_read(self):
+        book = DetailBook.objects.only("title").get(pk=self.book.pk)
+        for fields in ((), ("title",)):
+            with self.subTest(fields=fields), self.assertNumQueries(0):
+                view = DetailModelView(fields=fields)
+                view.object = book
+                self.assertEqual(
+                    tuple(f.name for f, _, _ in view.get_object_data()), fields
+                )
 
     def test_detail_follows_the_form_selected_for_this_request(self):
         edit = self.get("byrequest", page="change")

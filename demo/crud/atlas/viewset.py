@@ -258,6 +258,7 @@ class OceanViewset(ExportViewsetMixin, UpdateViewMixin, ReadonlyModelViewset):
         Column("area", priority=1),
     )
     list_filterset_class = filters.OceanFilterSet
+    detail_fields = ("area", "map_url", "description")
     update_form_class = forms.OceanForm
     update_form_layout = Layout(Row("area", "slug"), "map_url", "description")
 
