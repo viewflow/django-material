@@ -44,8 +44,8 @@
   <pre dir="ltr"><code>{% if branding.logo_type == 'picture' %}# The logo is a template:
 # material/includes/site_brand.html
 {% endif %}site = Site(
-    title="{{ branding.title|addslashes }}",{% if branding.logo_type == 'icon' %}
-    logo="atlas/logo.svg",{% endif %}{% if branding.primary_color %}
+    title="{{ branding.title|addslashes }}",{% if branding.logo %}
+    logo="{{ branding.logo|addslashes }}",{% endif %}{% if branding.primary_color %}
     primary_color="{{ branding.primary_color }}",{% endif %}{% if branding.secondary_color %}
     secondary_color="{{ branding.secondary_color }}",{% endif %}{% if branding.tertiary_color %}
     tertiary_color="{{ branding.tertiary_color }}",{% endif %}{% if branding.neutral_color %}

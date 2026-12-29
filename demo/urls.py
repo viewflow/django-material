@@ -15,6 +15,7 @@ from material.contrib.auth import AuthViewset
 def demo_urls(*apps):
     site = DemoSite(
         title="Atlas",
+        logo="atlas/logo.svg",
         primary_color="#0b4f9e",
         brand_areas=("menu", "bar"),
         viewsets=apps,

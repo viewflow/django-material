@@ -1,11 +1,15 @@
 import json
 from datetime import datetime
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import html5lib
 from django.conf import settings
 from django.contrib.auth.models import User
+from django.contrib.staticfiles import finders
+from django.contrib.staticfiles.storage import staticfiles_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
 from django.db import connection
 from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
@@ -566,6 +570,37 @@ class Test(TestCase):
         response = self.client.get("/accounts/login/")
         self.assertContains(response, 'autocomplete="username"')
         self.assertContains(response, 'autocomplete="current-password"')
+
+    @override_settings(
+        STORAGES={
+            **settings.STORAGES,
+            "staticfiles": {
+                "BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"
+            },
+        }
+    )
+    def test_branding_uses_collected_assets_under_distinct_paths(self):
+        stylesheets = ("material/css/theme.css", "branding/panel.css")
+        with TemporaryDirectory() as root, self.settings(STATIC_ROOT=root):
+            for name in (*stylesheets, "atlas/logo.svg"):
+                self.assertEqual(len(finders.find(name, find_all=True)), 1, name)
+            call_command("collectstatic", interactive=False, verbosity=0)
+            response = self.client.get("/atlas/city/")
+            logo = staticfiles_storage.url("atlas/logo.svg")
+            self.assertContains(response, 'logo="atlas/logo.svg"')
+            self.assertContains(response, f'<link rel="icon" href="{logo}">')
+            self.assertContains(response, f'<use href="{logo}#globe">')
+
+            # A different brand uses the same stylesheets, even after a second build.
+            self.client.cookies["branding"] = "colors=%23b71d28&logo=title"
+            call_command("collectstatic", interactive=False, verbosity=0)
+            changed = self.client.get("/atlas/city/")
+            self.assertContains(changed, "--mf-brand:#b71d28")
+            self.assertNotContains(changed, logo)
+            for name in stylesheets:
+                url = staticfiles_storage.url(name)
+                self.assertContains(response, url)
+                self.assertContains(changed, url)
 
     def test_panel(self):
         response = self.client.get("/atlas/city/")

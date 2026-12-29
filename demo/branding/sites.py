@@ -73,6 +73,8 @@ class DemoSite(Site):
             branding.brand_areas = [area for area in BRAND_AREAS if area in areas]
             if choice.get("logo") in self.logos:
                 branding.logo_type = choice["logo"]
+            if branding.logo_type != "icon":
+                branding.logo = None
         return branding
 
     @property

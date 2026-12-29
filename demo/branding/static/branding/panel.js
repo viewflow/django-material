@@ -20,7 +20,7 @@
     dispatchEvent(new Event('storage')); // The page looks at its settings again
     document.body.toggleAttribute('data-brand', false);
     if (page.body.dataset.brand) document.body.dataset.brand = page.body.dataset.brand;
-    ['.mf-brand', '.demo-brand code'].forEach((selector) => {
+    ['link[rel="icon"]', '.mf-brand', '.demo-brand code'].forEach((selector) => {
       const fresh = all(selector, page);
       all(selector).forEach((node, index) => fresh[index] && node.replaceWith(fresh[index]));
     });

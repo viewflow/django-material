@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#0b4f9e" stroke="#fff">
+  <g id="globe" stroke-width="2.25">
+    <rect width="32" height="32" rx="8" stroke="none"/>
+    <path fill="none" d="M7 16a9 9 0 1 0 18 0a9 9 0 1 0-18 0h18M16 7a3.8 9 0 1 0 0 18a3.8 9 0 1 0 0-18"/>
+  </g>
+</svg>
