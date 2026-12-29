@@ -1,4 +1,4 @@
-"""Browse or edit related records within the choices of the originating form."""
+"""Browse or edit related records from a form or a parent detail page."""
 
 from copy import deepcopy
 
@@ -10,6 +10,7 @@ from django.http import Http404, JsonResponse, QueryDict
 from django.shortcuts import render
 from django.urls import NoReverseMatch
 from django.utils.cache import patch_vary_headers
+from django.utils.formats import localize
 from django.utils.translation import gettext as _
 
 from material.forms.views import get_bound_field, get_dependent_queryset
@@ -31,6 +32,28 @@ class RelatedPageMixin:
             response.template_name = "material/views/related.html"
         patch_vary_headers(response, ["HX-Target"])
         return response
+
+
+def nested_list_count(request, child, parent, kwargs):
+    """Count the same records the nested list exposes to this user."""
+    view = child.list_view_class(
+        **child.get_list_view_kwargs(filterset_data=QueryDict())
+    )
+    view.setup(request, **kwargs)
+    view.parent_object = parent
+    if view.has_view_permission(request.user):
+        return view.get_queryset().count()
+
+
+def related_save_response(view, action):
+    data = {"pk": str(view.object.pk), "message": _("Changes saved.")}
+    if action == "add" and view.parent_object is not None:
+        count = nested_list_count(
+            view.request, view.viewset, view.parent_object, view.kwargs
+        )
+        if count is not None:
+            data["count"] = localize(count)
+    return JsonResponse(data)
 
 
 def related_field(view, form, name):

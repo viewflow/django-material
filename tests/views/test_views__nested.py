@@ -30,6 +30,8 @@ urlpatterns = [path("", site.urls)]
 
 @override_settings(ROOT_URLCONF=__name__)
 class NestedCityTests(TestCase):
+    sheet = {"HX-Target": "material-side-sheet#mf-related"}
+
     @classmethod
     def setUpTestData(cls):
         cls.admin = User.objects.create_superuser("admin")
@@ -159,13 +161,19 @@ class NestedCityTests(TestCase):
                     url + suffix, {"select_all": "1", "_confirm": "1"}
                 )
                 self.assertEqual(response.status_code, status)
-            self.assertTrue(country.cities.exists())
+            response = self.client.post(
+                url + "add/", {"name": "Blocked", "population": 1}, headers=self.sheet
+            )
+            self.assertEqual(response.status_code, status)
+            self.assertEqual(country.cities.count(), 1)
 
     def test_empty_country_and_child_permissions(self):
         empty = Country.objects.create(name="Empty", code="EMP")
         parent = f"/atlas/country/{empty.pk}/detail/"
         url = f"/atlas/country/{empty.pk}/cities/"
-        self.assertContains(self.client.get(parent), f'trailing-text="0" href="{url}"')
+        detail = self.client.get(parent)
+        self.assertContains(detail, f'trailing-text="0" href="{url}"')
+        self.assertContains(detail, f'data-add-related="{url}add/"')
         response = self.client.post(
             url + "add/", {"name": "First city", "population": 1}
         )
@@ -179,10 +187,54 @@ class NestedCityTests(TestCase):
         self.assertEqual(self.client.get(self.url).status_code, 403)
         user.user_permissions.add(Permission.objects.get(codename="view_city"))
         self.assertNotContains(self.client.get(parent), url)
-        self.assertContains(self.client.get(self.parent), self.url)
+        detail = self.client.get(self.parent)
+        self.assertContains(detail, self.url)
+        self.assertNotContains(detail, "data-add-related")
         self.assertNotContains(self.client.get(self.url), self.url + "add/")
         for suffix in ("add/", f"{self.city.pk}/change/", f"{self.city.pk}/delete/"):
             self.assertEqual(self.client.get(self.url + suffix).status_code, 403)
+        denied = self.client.post(
+            url + "add/", {"name": "Blocked", "population": 1}, headers=self.sheet
+        )
+        self.assertEqual(denied.status_code, 403)
+        self.assertFalse(empty.cities.exists())
+
+    def test_sheet_binds_country_from_url_and_recounts_only_visible_cities(self):
+        add = self.url + "add/"
+        data = {"name": "Almaty", "population": 100, "country": self.other.pk}
+        with patch.object(
+            CityViewset,
+            "get_queryset",
+            create=True,
+            return_value=City.objects.exclude(pk=self.capital.pk),
+        ):
+            detail = self.client.get(self.parent)
+            self.assertContains(detail, f'trailing-text="1" href="{self.url}"')
+            self.assertContains(detail, f'data-add-related="{add}"')
+            response = self.client.post(add, data, headers=self.sheet)
+            self.assertContains(response, 'id="mf-related-form"')
+            self.assertTrue(response.context["form"].non_field_errors())
+            response = self.client.post(
+                add, {**data, "name": "Taraz"}, headers=self.sheet
+            )
+            city = self.country.cities.get(name="Taraz")
+            self.assertEqual(response.json()["pk"], str(city.pk))
+            self.assertEqual(response.json()["count"], "2")
+            self.assertEqual(self.other.cities.count(), 1)
+            self.assertEqual(Country.objects.count(), 2)
+
+    def test_add_permission_alone_does_not_disclose_a_count(self):
+        user = User.objects.create_user("contributor")
+        user.user_permissions.add(
+            *Permission.objects.filter(codename__in=["view_country", "add_city"])
+        )
+        self.client.force_login(user)
+        self.assertNotContains(self.client.get(self.parent), self.url)
+        response = self.client.post(
+            self.url + "add/", {"name": "Taraz", "population": 100}, headers=self.sheet
+        )
+        self.assertNotIn("count", response.json())
+        self.assertTrue(self.country.cities.filter(name="Taraz").exists())
 
     def test_add_and_change_keep_the_country_and_check_uniqueness(self):
         data = {"name": "Almaty", "population": 100, "country": self.other.pk}

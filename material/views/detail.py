@@ -5,6 +5,7 @@
 # LICENSE_EXCEPTION and the Commercial license defined in file 'COMM_LICENSE',
 # which is part of this source code package.
 
+from contextlib import suppress
 from urllib.parse import urlencode
 
 from django.contrib.auth.decorators import login_required
@@ -17,7 +18,7 @@ from django.views import generic
 from material.utils import get_object_data, has_object_perm, viewprop
 
 from .base import FormLayoutMixin, _update_form_factory, _ViewsetQuerysetMixin
-from .related import RelatedPageMixin
+from .related import RelatedPageMixin, nested_list_count
 
 
 @method_decorator(login_required, name="dispatch")
@@ -71,7 +72,11 @@ class DetailModelView(
         return get_object_data(self.object, self.fields)
 
     def get_related_lists(self):
-        """Prefer a dedicated child route to a filter on a site-wide list."""
+        """Return the viewset, relation label, list URL, count and optional add URL.
+
+        Only a nested route binds a new record to this parent. A filtered
+        site-wide list can show the existing records but cannot do that.
+        """
         site = getattr(self.request.resolver_match, "site", None)
         children = {
             (child.model, child.parent_field): child
@@ -86,25 +91,22 @@ class DetailModelView(
             name = field.verbose_name if models.count(model) > 1 else ""
             child = children.get((model, field.name))
             if child is not None:
-                if not child.has_view_permission(self.request.user):
-                    continue
                 (key,) = child.extra_kwargs
                 kwargs = child.get_route_kwargs(
                     self.request.resolver_match, **{key: self.object.pk}
                 )
-                view = child.list_view_class(
-                    **child.get_list_view_kwargs(filterset_data=QueryDict())
-                )
-                view.setup(self.request, **kwargs)
-                view.parent_object = self.object
-                count = view.get_queryset().count()
-                if count or (
-                    hasattr(child, "has_add_permission")
-                    and child.has_add_permission(self.request.user)
+                count = nested_list_count(self.request, child, self.object, kwargs)
+                if count is None:
+                    continue
+                add_url = None
+                if hasattr(child, "has_add_permission") and child.has_add_permission(
+                    self.request.user
                 ):
-                    result.append(
-                        (child, name, child.reverse("index", kwargs=kwargs), count)
-                    )
+                    with suppress(NoReverseMatch):
+                        add_url = child.reverse("add", kwargs=kwargs)
+                if count or add_url:
+                    url = child.reverse("index", kwargs=kwargs)
+                    result.append((child, name, url, count, add_url))
                 continue
 
             viewset = site._viewset_models.get(model) if site else None
@@ -132,7 +134,7 @@ class DetailModelView(
             filterset = getattr(view, "filterset", None)
             if filterset and filterset.form.cleaned_data.get(field.name):
                 if count := objects.count():
-                    result.append((viewset, name, f"{url}?{query}", count))
+                    result.append((viewset, name, f"{url}?{query}", count, None))
         return result
 
     def get_page_actions(self, *actions):

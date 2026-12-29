@@ -2794,6 +2794,64 @@ class InlineFormSetTests(BrowserTestCase):
         expect(second.get_by_role("button")).to_have_count(0)
 
 
+class RelatedCreateTests(BrowserTestCase):
+    def setUp(self):
+        self.country = Country.objects.create(name="Mauritius", code="MU")
+        super().setUp()
+
+    @override_settings(SECURE_CSP=demo_settings.SECURE_CSP)
+    def test_add_cities_from_detail_without_leaving_the_country(self):
+        url = self.live_server_url + f"/atlas/country/{self.country.pk}/detail/"
+        page = self.page
+        page.goto(url)
+        heading = page.locator("main h1")
+        heading.evaluate("el => el.dataset.original = 'yes'")
+        add = page.get_by_role("button", name="Add city")
+        sheet = page.locator("#mf-related")
+        name = sheet.get_by_role("textbox", name="Name")
+        population = sheet.get_by_role("textbox", name="Population")
+        save = sheet.get_by_role("button", name="Save")
+        expect(page.get_by_role("link", name="Cities 0")).to_be_visible()
+        add.press("Enter")
+        expect(sheet.get_by_role("dialog", name="New city · Mauritius")).to_be_visible()
+        expect(sheet.get_by_role("combobox", name="Country")).to_have_count(0)
+        name.fill("Beau Bassin")
+        population.fill("2000")
+        save.click()
+        expect(sheet).to_have_count(0)
+        expect(add).to_be_focused()
+        expect(page.get_by_role("link", name="Cities 1")).to_be_visible()
+        expect(page.locator("material-snackbar")).to_have_js_property(
+            "message", "Changes saved."
+        )
+
+        add.click()
+        expect(name).to_have_value("")
+        name.fill("Beau Bassin")
+        population.fill("3000")
+        save.click()
+        expect(sheet.get_by_role("alert")).to_be_visible()
+        expect(name).to_have_value("Beau Bassin")
+        expect(population).to_have_value("3000")
+        name.fill("Port Louis")
+        save.click()
+        expect(sheet).to_have_count(0)
+        expect(page.get_by_role("link", name="Cities 2")).to_be_visible()
+
+        page.set_viewport_size({"width": 390, "height": 780})
+        add.click()
+        name.fill("Draft")
+        sheet.get_by_role("button", name="Cancel").click()
+        expect(sheet).to_have_count(0)
+        expect(add).to_be_focused()
+        expect(page).to_have_url(url)
+        expect(heading).to_have_attribute("data-original", "yes")
+        page.get_by_role("link", name="Cities 2").click()
+        for city in ("Beau Bassin", "Port Louis"):
+            expect(page.get_by_role("link", name=city, exact=True)).to_be_visible()
+        expect(page.get_by_text("Draft", exact=True)).to_have_count(0)
+
+
 class NestedCityTests(BrowserTestCase):
     fixtures = ["atlas.json", "users.json"]
 

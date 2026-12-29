@@ -5,7 +5,7 @@
 {% block body %}
   <div class="mf-related-content">
     <material-icon-button slot="leading" data-return type="button" variant="standard" icon="arrow_back" aria-label="{% trans 'Back' %}"></material-icon-button>
-    <span slot="headline">{% if object %}{{ object }}{% else %}{% trans 'New' %} {{ view.model|verbose_name }}{% endif %}</span>
+    <span slot="headline">{% if object %}{{ object }}{% else %}{% trans 'New' %} {{ view.model|verbose_name }}{% if view.parent_object %} · {{ view.parent_object }}{% endif %}{% endif %}</span>
     {% if form %}
       <form id="mf-related-form" method="post" action="{{ request.get_full_path }}" hx-post="{{ request.get_full_path }}" hx-target="#mf-related" hx-select=".mf-related-content > *" hx-swap="innerHTML settle:0"
             {% if form.is_multipart %}enctype="multipart/form-data"{% endif %}>

@@ -19,7 +19,15 @@
       {% block detail-related %}{% with lists=view.get_related_lists %}{% if lists %}<aside>
         <h2 class="md-typescale-title-medium">{% trans 'Related' %}</h2>
         <material-list segmented>
-          {% for list_viewset, field, url, count in lists %}<material-list-item leading-icon="{{ list_viewset.icon.icon_name }}" label="{{ list_viewset.title }}"{% if field %} supporting-text="{{ field|capfirst }}"{% endif %} trailing-text="{{ count }}" href="{{ url }}"></material-list-item>{% endfor %}
+          {% for list_viewset, field, url, count, add_url in lists %}
+            <div class="mf-related-row">
+              <material-list-item leading-icon="{{ list_viewset.icon.icon_name }}" label="{{ list_viewset.title }}"{% if field %} supporting-text="{{ field|capfirst }}"{% endif %} trailing-text="{{ count }}" href="{{ url }}"></material-list-item>
+              {% if add_url %}
+                <material-icon-button type="button" variant="tonal" icon="add" data-add-related="{{ add_url }}" title="{% trans 'Add' %} {{ list_viewset.model|verbose_name }}"
+                  aria-label="{% trans 'Add' %} {{ list_viewset.model|verbose_name }}{% if field %} · {{ field|capfirst }}{% endif %}"></material-icon-button>
+              {% endif %}
+            </div>
+          {% endfor %}
         </material-list>
       </aside>{% endif %}{% endwith %}{% endblock %}
     </div>

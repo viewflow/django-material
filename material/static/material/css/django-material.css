@@ -1119,6 +1119,14 @@ a[slot="help-link"] { margin-inline-start: 0.3em; }
 
 .mf-object h2 { margin: 0 0 0.75rem; }
 
+.mf-related-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 /* At the side their heading is on the line of the subtitle, so that both columns
    begin at the same height */
 @container (width >= 53.5rem) {

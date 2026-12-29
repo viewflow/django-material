@@ -1089,14 +1089,14 @@
 
   const relatedValues = (field) => field.multiple ? field.values : field.value ? [field.value] : [];
 
-  const openRelated = (field, action) => {
-    const container = field.closest('.mf-content');
+  const openRelated = (origin, action) => {
+    const container = origin.closest('.mf-content');
     if (!container || container.querySelector('#mf-related')) return;
     const page = document.createElement('material-side-sheet');
     page.id = 'mf-related';
     page.showClose = false;
     page.setAttribute('hx-boost:inherited', 'false');
-    page.originField = field;
+    page.relatedOrigin = origin;
     page.previousValue = action.value;
     const previousTitle = document.title;
     page.addEventListener('materialSheetCancel', event => {
@@ -1105,7 +1105,7 @@
     page.addEventListener('materialSheetClose', async ({target}) => {
       if (target !== page || !page.isConnected) return;
       document.title = previousTitle;
-      field.focus({preventScroll: true});
+      origin.focus({preventScroll: true});
       // The native close event precedes the sheet's slide out.
       const slide = page.shadowRoot.getAnimations?.().find(animation => animation.transitionProperty === 'translate');
       await slide?.finished.catch(() => {});
@@ -1114,7 +1114,7 @@
     container.append(page);
     let url = action.url;
     if (action.action === 'lookup') {
-      url = relatedUrl(field);
+      url = relatedUrl(origin);
       url.searchParams.set('_lookup', 'list');
     }
     htmx.ajax('GET', String(url), {source: page, target: page, select: '.mf-related-content > *', swap: 'innerHTML'});
@@ -1180,7 +1180,7 @@
 
   // Only parse typed input. A key selected from the list can itself contain a comma.
   const setupLookup = (page, form) => {
-    const field = page.originField;
+    const field = page.relatedOrigin;
     const input = form.elements.namedItem('value');
     let selected = new Set(relatedValues(field));
     const sync = () => {
@@ -1247,7 +1247,13 @@
   };
 
   const savedRelated = async (page, result) => {
-    const field = page.originField;
+    const field = page.relatedOrigin;
+    if (field.hasAttribute('data-add-related')) {
+      if (result.count != null) field.previousElementSibling.setAttribute('trailing-text', result.count);
+      page.close();
+      notify({message: result.message});
+      return;
+    }
     let choice;
     if (!result.deleted) {
       // A new record may not belong to the field's queryset. Only the
@@ -1276,6 +1282,8 @@
   };
 
   addEventListener('click', ({target}) => {
+    const add = target.closest?.('[data-add-related]');
+    if (add) openRelated(add, {url: add.dataset.addRelated});
     const button = target.closest?.('.mf-relation > material-icon-button');
     if (button) relatedMenu(button);
     const page = target.closest?.('#mf-related');
@@ -1283,7 +1291,7 @@
   });
 
   addEventListener('htmx:config:request', ({detail: {ctx}}) => {
-    if (!ctx.target?.originField) return;
+    if (!ctx.target?.relatedOrigin) return;
     const page = ctx.target;
     page.setAttribute('aria-busy', 'true');
     ctx.fetch = async (url, options) => {
@@ -1303,14 +1311,14 @@
 
   addEventListener('htmx:after:request', (event) => {
     const {ctx} = event.detail;
-    if (!ctx.target?.originField || !ctx.response.headers.get('content-type')?.includes('application/json')) return;
+    if (!ctx.target?.relatedOrigin || !ctx.response.headers.get('content-type')?.includes('application/json')) return;
     event.preventDefault();
     ctx.target.inert = true;
     savedRelated(ctx.target, JSON.parse(ctx.text));
   });
 
   addEventListener('htmx:before:swap', ({detail: {ctx, tasks}}) => {
-    if (!ctx.target?.originField) return;
+    if (!ctx.target?.relatedOrigin) return;
     const fragment = tasks[0].fragment;
     dropScripts(fragment, ctx.response);
     prepareTimeZones(fragment);
@@ -1322,7 +1330,7 @@
 
   addEventListener('htmx:after:swap', ({detail: {ctx}}) => {
     const page = ctx.target;
-    if (!page?.originField || !page.isConnected) return;
+    if (!page?.relatedOrigin || !page.isConnected) return;
     page.removeAttribute('aria-busy');
     page.querySelectorAll('[data-formset]').forEach(updateFormset);
     const lookup = page.querySelector('#mf-lookup');
@@ -1332,7 +1340,7 @@
   });
 
   addEventListener('htmx:error', ({detail: {ctx}}) => {
-    if (!ctx?.target?.originField) return;
+    if (!ctx?.target?.relatedOrigin) return;
     ctx.target.removeAttribute('aria-busy');
     if (!ctx.target.childElementCount) ctx.target.remove();
     warn({message: gettext('No connection to the server')});

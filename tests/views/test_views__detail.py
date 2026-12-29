@@ -500,6 +500,8 @@ class Test(TestCase):
         # A dedicated child route works even without an author filter.
         url = f"/books/detailauthor/{self.author.pk}/letters/"
         self.assertIn(f'trailing-text="0" href="{url}"', items)
+        self.assertEqual(items.count("data-add-related="), 1)
+        self.assertIn(f'data-add-related="{url}add/"', items)
         own = DetailLetter.objects.create(author=self.author)
         foreign = DetailLetter.objects.create(author=other)
         self.assertEqual(list(self.client.get(url).context["object_list"]), [own])

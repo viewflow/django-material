@@ -10,15 +10,19 @@ from typing import Any
 
 from django import forms
 from django.db import router, transaction
-from django.http import Http404, JsonResponse
+from django.http import Http404
 from django.utils.functional import cached_property
-from django.utils.translation import gettext as _
 
 from material.forms import FormAjaxCompleteMixin, FormDependentSelectMixin, Span
 from material.forms.forms import ModelFormMixin
 from material.forms.renderers import _exclude_value_fields, _layout_nodes
 from material.utils import has_object_perm, viewprop
-from .related import RelatedPageMixin, related_field, related_response
+from .related import (
+    RelatedPageMixin,
+    related_field,
+    related_response,
+    related_save_response,
+)
 
 
 def _update_form_factory(viewset):
@@ -186,9 +190,7 @@ class _ModelFormViewMixin(
                     self.request, [self.object], action=action, form=form, using=using
                 )
             if self.is_related:
-                return JsonResponse(
-                    {"pk": str(self.object.pk), "message": _("Changes saved.")}
-                )
+                return related_save_response(self, action)
             transaction.on_commit(self.message_user, using=using)
         return response
 
