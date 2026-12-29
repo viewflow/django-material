@@ -28,6 +28,7 @@ class DemoSite(Site):
     )
     logo_type = "icon"
     own_color = None
+    custom = False
     tint = "Auto"
 
     logos = {"icon": "Icon and title", "title": "Title", "picture": "Picture"}
@@ -50,18 +51,24 @@ class DemoSite(Site):
         if cookie is not None:
             choice = QueryDict(cookie)
             branding.title = choice.get("title", "").strip()[:40] or self.title
-            colors = COLOR.findall(choice.get("colors", ""))
+            own = choice.get("own", "").lower()
+            branding.own_color = own if COLOR.fullmatch(own) else None
+            palette = choice.get("colors", "")
+            colors = (
+                [branding.own_color] if palette == "custom" else COLOR.findall(palette)
+            )
             branding.primary_color, branding.tertiary_color, *_ = *colors, None, None
-            preset = self.presets.get(branding.colors)
+            preset = self.presets.get(palette)
             if preset:
                 branding.secondary_color = preset.secondary
                 branding.neutral_color = preset.neutral
+            elif branding.primary_color and not branding.tertiary_color:
+                branding.custom = True
+                branding.own_color = branding.primary_color
             tint = choice.get("tint")
             if self.tints.get(tint):
                 branding.tint = tint
                 branding.neutral_color = self.tints[tint]
-            own, *_ = *COLOR.findall(choice.get("own", "")), branding.colors
-            branding.own_color = None if own in self.presets else own
             areas = choice.getlist("areas")
             branding.brand_areas = [area for area in BRAND_AREAS if area in areas]
             if choice.get("logo") in self.logos:
@@ -70,4 +77,6 @@ class DemoSite(Site):
 
     @property
     def colors(self):
+        if self.custom:
+            return "custom"
         return " ".join(filter(None, [self.primary_color, self.tertiary_color]))

@@ -3,8 +3,8 @@
 {% block js %}{{ block.super }}<script src="{% static 'branding/panel.js' %}" data-track defer {% csp_nonce_attr %}></script>{% endblock %}
 
 {% block page-menu-user %}
-  <material-button class="demo-brand-button" variant="text" icon="palette" data-brand-panel>Branding</material-button>
-  <material-icon-button class="demo-brand-button" variant="standard" icon="palette" aria-label="Branding" data-brand-panel></material-icon-button>
+  <material-button class="demo-brand-button" variant="text" icon="palette" data-toggle="branding">Branding</material-button>
+  <material-icon-button class="demo-brand-button" variant="standard" icon="palette" aria-label="Branding" data-toggle="branding"></material-icon-button>
   {{ block.super }}
 {% endblock %}
 

@@ -89,7 +89,7 @@ class ToolbarTests(BrowserTestCase):
         page.goto(self.live_server_url + "/atlas/city/")
         page.get_by_role("button", name="Branding").click()
         panel = page.locator(".demo-brand")
-        panel.get_by_role("radio", name="Netflix").check()
+        panel.get_by_role("radio", name="Netflix").click()
         code = panel.locator("code")
         expect(code).to_contain_text('neutral_color="#64748b"')
         expect(code).to_contain_text('secondary_color="#52647b"')
@@ -97,22 +97,22 @@ class ToolbarTests(BrowserTestCase):
         background = "el => getComputedStyle(el).backgroundColor"
         cool = window.evaluate(background)
         brand = page.locator("body").evaluate(background)
-        selection = panel.locator("label:has(:checked)").evaluate(background)
+        selection = "el => getComputedStyle(el).getPropertyValue('--md-sys-color-secondary-container')"
+        selected = window.evaluate(selection)
+        self.assertTrue(selected)
 
         panel.locator('[name="tint"][value="Warm"]').click()
         expect(code).to_contain_text('neutral_color="#9c8760"')
         expect(window).not_to_have_css("background-color", cool)
         expect(page.locator("body")).to_have_css("background-color", brand)
-        expect(panel.locator("label:has(:checked)")).to_have_css(
-            "background-color", selection
-        )
+        self.assertEqual(window.evaluate(selection), selected)
 
         page.reload()
         expect(panel.get_by_role("radio", name="Netflix")).to_be_checked()
         expect(code).to_contain_text('neutral_color="#9c8760"')
         panel.locator('[name="tint"][value="Auto"]').click()
         expect(window).to_have_css("background-color", cool)
-        panel.get_by_role("radio", name="IKEA").check()
+        panel.get_by_role("radio", name="IKEA").click()
         expect(code).to_contain_text('tertiary_color="#ffdb00"')
         expect(code).not_to_contain_text("neutral_color")
         expect(code).not_to_contain_text("secondary_color")
@@ -138,6 +138,43 @@ class ToolbarTests(BrowserTestCase):
         expect(body).not_to_have_attribute("data-brand", re.compile(".+"))
         expect(body).to_have_css("background-color", surface)
         expect(bar).to_have_css("background-color", surface)
+
+    def test_custom_colour_stays_editable_and_survives_preset_changes(self):
+        page = self.page
+        page.goto(self.live_server_url + "/atlas/city/")
+        page.get_by_role("button", name="Branding").click()
+        panel = page.locator("#branding")
+        custom = panel.get_by_role("radio", name="Custom")
+        field = panel.get_by_role("textbox", name="Hex colour")
+        picker = panel.locator('input[type="color"]')
+        code = panel.locator("code")
+
+        expect(field).to_be_hidden()
+        custom.click()
+        field.fill("6A1B9A")
+        expect(picker).to_have_value("#6a1b9a")
+        expect(code).to_contain_text('primary_color="#6a1b9a"')
+        expect(custom).to_be_checked()
+        field.fill("#abc")
+        expect(picker).to_have_value("#6a1b9a")
+        picker.fill("#b71d28")
+        expect(field).to_have_value("#b71d28")
+        expect(code).to_contain_text('primary_color="#b71d28"')
+        expect(code).not_to_contain_text("secondary_color")
+
+        panel.get_by_role("radio", name="Netflix").click()
+        expect(field).to_be_hidden()
+        expect(code).to_contain_text('secondary_color="#52647b"')
+        page.reload()
+        custom.click()
+        expect(field).to_have_value("#b71d28")
+        expect(code).not_to_contain_text("secondary_color")
+        page.reload()
+        expect(custom).to_be_checked()
+        expect(field).to_have_value("#b71d28")
+        panel.get_by_role("button", name="Close").click()
+        page.reload()
+        expect(panel).not_to_have_attribute("open", "")
 
     def test_home_search_opens_a_model_and_clears_an_empty_result(self):
         self.page.goto(self.live_server_url + "/")

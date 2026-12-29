@@ -1,19 +1,23 @@
-<aside class="demo-brand" aria-label="Branding"{% if request.COOKIES.brand_panel != 'open' %} hidden{% endif %}>
-  <header>
-    <h2>Branding</h2>
-    <material-icon-button variant="standard" icon="close" aria-label="Close" data-brand-panel></material-icon-button>
-  </header>
+<material-side-sheet id="branding" class="demo-brand" headline="Branding" variant="adaptive"{% if request.COOKIES.brand_panel == 'open' %} open{% endif %}>
   <form method="dialog">
     <material-textfield name="title" label="Title" value="{{ branding.title }}"></material-textfield>
-    <fieldset class="demo-colors">
+    <fieldset>
       <legend>Colour palette</legend>
-      {% for colors, palette in branding.presets.items %}
-        <label><input type="radio" name="colors" value="{{ colors }}"{% if colors == branding.colors %} checked{% endif %}>{{ palette.name }}</label>
-      {% endfor %}{% with own=branding.own_color %}<label>
-        <input type="color"{% if own %} name="own"{% endif %} value="{{ own|default:branding.primary_color|default:'#415f91' }}">
-        <input type="radio" name="colors" value="{{ own|default:'' }}" hidden{% if own == branding.colors %} checked{% endif %}>
-        Custom <span class="material-symbols-outlined" aria-hidden="true">edit</span>
-      </label>{% endwith %}
+      <material-chip-set class="demo-colors" selection="single">
+        {% for colors, palette in branding.presets.items %}
+          <material-chip variant="filter" name="colors" value="{{ colors }}" label="{{ palette.name }}"{% if colors == branding.colors %} selected{% endif %}><svg
+              slot="avatar" viewBox="0 0 2 2" aria-hidden="true">
+            <rect width="2" height="2" fill="{{ colors.split.0|default:'#415f91' }}"/>
+            {% if colors.split.1 %}<rect x="1" width="1" height="2" fill="{{ colors.split.1 }}"/>{% endif %}
+          </svg></material-chip>
+        {% endfor %}
+        <material-chip variant="filter" name="colors" value="custom" label="Custom"{% if branding.custom %} selected{% endif %}><span slot="avatar"></span></material-chip>
+      </material-chip-set>
+      {% with own=branding.own_color|default:branding.primary_color|default:'#415f91' %}
+        <material-textfield class="demo-hex" label="Hex colour" value="{{ own }}" spellcheck="false" error-text="Use six hex digits, e.g. #415f91">
+          <input slot="trailing" type="color" name="own" value="{{ own }}" aria-label="Choose colour">
+        </material-textfield>
+      {% endwith %}
     </fieldset>
     <fieldset>
       <legend>Surface tint</legend>
@@ -49,4 +53,4 @@
     brand_areas={% if branding.brand_areas|length == 1 %}"{{ branding.brand_areas.0 }}"{% else %}("menu", "bar"){% endif %},{% endif %}
     viewsets=[...],
 )</code><material-icon-button class="demo-brand-copy" variant="standard" size="xs" icon="content_copy" title="Copy" aria-label="Copy"></material-icon-button></pre>
-</aside>
+</material-side-sheet>

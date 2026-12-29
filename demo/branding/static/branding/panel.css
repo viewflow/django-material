@@ -6,35 +6,24 @@ material-button.demo-brand-button { display: none; }
   material-icon-button.demo-brand-button { display: none; }
 }
 
-.demo-brand {
+.demo-brand[data-effective-variant="standard"] {
   position: fixed;
   z-index: 4;
   inset-block-start: 4.5rem;
   inset-inline-end: 1.5rem;
-  box-sizing: border-box;
-  inline-size: 22rem;
+  border-radius: 1.5rem;
+}
+
+.demo-brand[open] { box-shadow: var(--md-sys-elevation-3); }
+
+.demo-brand[data-effective-variant="standard"]::part(sheet) {
   max-block-size: calc(100dvh - 5.5rem);
-  overflow: auto;
-  padding: 0.5rem 1.25rem 1.25rem;
-  border-radius: 1.75rem;
+  border: 0;
   background: var(--md-sys-color-surface-container-low);
-  color: var(--md-sys-color-on-surface);
-  box-shadow: var(--md-sys-elevation-3);
-}
-
-.demo-brand header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-inline-end: -0.75rem;
-}
-
-.demo-brand h2 {
-  margin: 0;
-  font: 500 1rem/1.5rem var(--md-sys-typescale-plain-font);
 }
 
 .demo-brand fieldset {
+  min-inline-size: 0;
   margin: 0 0 0.75rem;
   padding: 0;
   border: 0;
@@ -53,74 +42,31 @@ material-button.demo-brand-button { display: none; }
 
 .demo-colors {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
 }
 
-.demo-colors [type="radio"] {
-  appearance: none;
-  inline-size: 1.25rem;
-  block-size: 1.25rem;
-  flex: none;
-  margin: 0;
-  border-radius: 50%;
-  outline-offset: 2px;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 24%, transparent);
-  cursor: pointer;
-}
-
-.demo-colors label {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  box-sizing: border-box;
-  block-size: 2rem;
-  padding-inline: 0.5rem;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: 1rem;
-  color: var(--md-sys-color-on-surface-variant);
-  font-weight: 500;
-}
-
-.demo-colors label:has([type="color"])::before {
-  content: "";
-  box-sizing: border-box;
-  inline-size: 1.25rem;
-  block-size: 1.25rem;
-  flex: none;
-  border: 0.25rem solid transparent;
-  border-radius: 50%;
-  background:
-    linear-gradient(var(--own, transparent) 0 0) padding-box,
-    conic-gradient(#e5484d, #f5a524, #46a758, #0090ff, #8e4ec6, #e5484d) border-box;
-}
-
-.demo-colors label:has(:checked) {
-  border-color: var(--md-sys-color-secondary);
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-}
-
-.demo-colors label:has(:checked)::after {
-  content: "check" / "";
-  margin-inline-start: auto;
-  font: 1.125rem/1 "Material Symbols Outlined";
-}
-
-.demo-colors label:has(:checked) .material-symbols-outlined { display: none; }
-.demo-colors label .material-symbols-outlined { font-size: 1.125rem; }
-
-.demo-colors [type="color"] {
-  position: absolute;
-  inset: 0;
+.demo-colors material-chip::part(chip) {
   inline-size: 100%;
-  block-size: 100%;
-  opacity: 0;
-  cursor: pointer;
+  justify-content: flex-start;
+  padding-inline: 0.25rem 0.5rem;
+  border-radius: 1rem;
 }
 
-.demo-colors label:has(:focus-visible) { outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color); }
+.demo-colors span[slot="avatar"] {
+  background: conic-gradient(#e5484d, #f5a524, #46a758, #0090ff, #8e4ec6, #e5484d);
+}
+
+.demo-colors:not(:has([value="custom"][selected])) + .demo-hex { display: none; }
+.demo-brand .demo-hex { margin-block: 1rem 0; }
+
+.demo-hex input {
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
 
 .demo-brand pre {
   position: relative;
@@ -156,31 +102,6 @@ material-button.demo-brand-button { display: none; }
 }
 
 .demo-picture::after { content: "."; color: #ffb000; }
-
-@media (width < 600px) {
-  .demo-brand {
-    inset: auto 0 0;
-    inline-size: auto;
-    max-block-size: 65dvh;
-    border-end-start-radius: 0;
-    border-end-end-radius: 0;
-  }
-}
-
-@media (width < 22rem) {
-  .demo-brand { padding-inline: 0.75rem; }
-  .demo-colors label { gap: 0.25rem; padding-inline: 0.375rem; }
-}
-
-/* High contrast takes the colours and the shadow away */
-@media (forced-colors: active) {
-  .demo-brand { border: 1px solid; }
-
-  .demo-colors [type="radio"],
-  .demo-colors label::before { forced-color-adjust: none; outline-color: CanvasText; }
-
-  .demo-colors label:has(:checked) { outline: 2px solid; }
-}
 
 @media print {
   .demo-brand { display: none; }

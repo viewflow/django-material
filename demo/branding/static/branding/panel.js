@@ -3,24 +3,16 @@
   const save = (name, value) => { document.cookie = `${name}=${value}; path=/; max-age=31536000; samesite=lax`; };
   const all = (selector, page = document) => [...page.querySelectorAll(selector)];
 
-  // Not a `style` in the template, the Content Security Policy forbids it
-  const paint = () => {
-    all('.demo-colors [name=colors]:not([hidden])').forEach(({value, style}) => {
-      const [first = '#415f91', second = first] = value.match(/#\w+/g) ?? [];
-      style.background = `linear-gradient(90deg, ${first} 50%, ${second} 50%)`;
-    });
-    all('.demo-colors [name=own]').forEach((own) => own.parentElement.style.setProperty('--own', own.value));
-  };
-  paint();
-  addEventListener('htmx:after:swap', paint);
+  ['materialSheetOpen', 'materialSheetClose'].forEach((type) => addEventListener(type, ({target}) => {
+    if (target.id === 'branding') save('brand_panel', target.open ? 'open' : 'hidden');
+  }));
 
   let turn = 0;
-  const repaint = async () => {
-    const mine = turn += 1;
-    save('branding', new URLSearchParams(new FormData(document.querySelector('.demo-brand form'))));
+  const repaint = async (form, mine) => {
+    if (!form.isConnected) return;
     const response = await fetch(location.href);
     const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-    if (mine !== turn) return; // The visitor has chosen again
+    if (mine !== turn || !form.isConnected) return;
 
     document.title = page.title;
     document.head.querySelector('[name=mf-colors]')?.remove();
@@ -37,27 +29,27 @@
   };
 
   let timer;
-  ['input', 'selectedChange'].forEach((type) => addEventListener(type, ({target}) => {
-    if (!target.closest('.demo-brand')) return;
+  addEventListener('input', ({target}) => {
+    const form = target.closest('.demo-brand form');
+    if (!form) return;
+    // Only the colour well submits a value, so partial hex edits never reach the theme.
+    const hex = form.querySelector('.demo-hex');
     if (target.type === 'color') {
-      target.name = 'own';
-      Object.assign(target.nextElementSibling, {value: target.value, checked: true});
-      paint();
+      hex.value = target.value;
+      hex.error = false;
+    } else if (target === hex) {
+      const match = hex.value.trim().match(/^#?([0-9a-f]{6})$/i);
+      hex.error = !match;
+      if (!match) return;
+      form.elements.own.value = '#' + match[1];
     }
+    save('branding', new URLSearchParams(new FormData(form)));
     // A colour under the pointer changes many times a second
     clearTimeout(timer);
-    timer = setTimeout(repaint, 100);
-  }));
+    timer = setTimeout(repaint, 100, form, ++turn);
+  });
 
   addEventListener('click', async ({target}) => {
-    // The visitor's colour is there already: take it again, and it can be changed
-    if (target.name === 'own') target.dispatchEvent(new Event('input', {bubbles: true}));
-    if (target.closest?.('[data-brand-panel]')) {
-      const panel = document.querySelector('.demo-brand');
-      panel.hidden = !panel.hidden;
-      save('brand_panel', panel.hidden ? 'hidden' : 'open');
-      if (!panel.hidden) panel.querySelector(':checked')?.focus();
-    }
     if (target.closest?.('.demo-brand-copy')) {
       await navigator.clipboard.writeText(document.querySelector('.demo-brand code').textContent);
       document.querySelector('material-snackbar-host').enqueue('Copied');

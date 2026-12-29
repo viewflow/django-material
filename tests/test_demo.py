@@ -590,9 +590,14 @@ class Test(TestCase):
         response = self.client.get("/accounts/login/")
         self.assertContains(response, "--mf-brand:#8c1d40")
 
+        self.client.cookies["branding"] = "colors=%236a1b9a&own=%236a1b9a"
+        response = self.client.get("/atlas/city/")
+        self.assertContains(response, 'value="custom" label="Custom" selected')
+        self.assertContains(response, 'name="own" value="#6a1b9a"')
+
     def test_panel_with_a_wrong_cookie(self):
         wrong = "title=+&colors=red;}</style>&own=red&areas=footer&logo=1&tint=oops"
-        for cookie in ("", wrong, "%ff%00"):
+        for cookie in ("", wrong, "%ff%00", "colors=custom&own=%23abcdef00"):
             with self.subTest(cookie=cookie):
                 self.client.cookies["branding"] = cookie
                 response = self.client.get("/atlas/city/")
