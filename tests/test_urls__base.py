@@ -1,5 +1,5 @@
 from django.views.generic import TemplateView
-from django.urls import path, reverse
+from django.urls import include, path, reverse
 from django.test import TestCase, override_settings
 from material.urls import route, IndexViewMixin, Viewset
 
@@ -58,3 +58,31 @@ class Test(TestCase):  # noqa: D101
     def test_auto_redirect(self):
         response = self.client.get(reverse("root:nested:index"))
         self.assertRedirects(response, "/test/page/")
+
+    def test_outer_namespaces_follow_the_active_urlconf(self):
+        child = urlconfig.nested_path.viewset
+        pages = [path("docs/", urlconfig.urls)]
+
+        class Portal:
+            app_name = "portal"
+            urlpatterns = [path("team/", include((pages, "team")))]
+
+        class URLs:
+            urlpatterns = [path("ui/", include(Portal))]
+
+        with self.settings(ROOT_URLCONF=URLs):
+            self.assertEqual(child.reverse("page"), "/ui/team/docs/test/page/")
+        self.assertEqual(child.reverse("page"), "/test/page/")
+
+    def test_explicit_parent_namespace_selects_the_mount(self):
+        pages = NestedViewset(parent_namespace="second")
+        patterns = [path("docs/", pages.urls)]
+
+        class URLs:
+            urlpatterns = [
+                path("one/", include((patterns, "first"))),
+                path("two/", include((patterns, "second"))),
+            ]
+
+        with self.settings(ROOT_URLCONF=URLs):
+            self.assertEqual(pages.reverse("page"), "/two/docs/page/")

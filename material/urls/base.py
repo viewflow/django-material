@@ -7,10 +7,20 @@
 import copy
 import types
 import warnings
-from collections import namedtuple, OrderedDict
+from collections import defaultdict, namedtuple, OrderedDict
+from functools import lru_cache
 from typing import Optional, Dict, Any, List
 from django.views.generic import RedirectView
-from django.urls import ResolverMatch, URLPattern, URLResolver, include, path, reverse
+from django.urls import (
+    ResolverMatch,
+    URLPattern,
+    URLResolver,
+    get_resolver,
+    get_urlconf,
+    include,
+    path,
+    reverse,
+)
 from django.urls.resolvers import RoutePattern
 
 from material.utils import (
@@ -51,6 +61,26 @@ class _URLResolver(URLResolver):
         return result
 
 
+@lru_cache
+def _mount_namespaces(resolver):
+    """Index the full namespace of each outer viewset once per URLconf."""
+    mounts = defaultdict(set)
+
+    def visit(resolver, names):
+        for pattern in resolver.url_patterns:
+            if isinstance(pattern, _URLResolver):
+                # Nested route() declarations already have a parent chain.
+                viewset = pattern.extra.get("viewset")
+                mounts[id(viewset)].add(":".join(names))
+            elif isinstance(pattern, URLResolver):
+                prefix = (pattern.namespace,) if pattern.namespace else ()
+                visit(pattern, names + prefix)
+
+    visit(resolver, ())
+    # A reused instance can have several mounts. Don't pick one by URL order.
+    return {key: names.pop() for key, names in mounts.items() if len(names) == 1}
+
+
 Route = namedtuple("Route", ["prefix", "viewset"])
 
 
@@ -72,7 +102,8 @@ class BaseViewset:
     Attributes:
         app_name (Optional[str]): The name of the application associated with this viewset.
         namespace (Optional[str]): The namespace for the URLs of this viewset.
-        parent_namespace (Optional[str]): The namespace of the parent viewset.
+        parent_namespace (Optional[str]): Explicit namespace for an enclosing
+            Django include(). Inferred when the viewset has one mount.
         extra_kwargs: Parameter names in the route prefix, in path order.
     """
 
@@ -154,6 +185,9 @@ class BaseViewset:
         current = self
         while current is not None:
             namespace = current.namespace or current.app_name
+            if current.parent is None and current.parent_namespace is None:
+                mounts = _mount_namespaces(get_resolver(get_urlconf()))
+                namespace = mounts.get(id(current), namespace)
             if namespace:
                 names.append(namespace)
             if current.parent is None and current.parent_namespace:

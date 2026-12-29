@@ -7,7 +7,7 @@ from django.contrib.messages import get_messages
 from django.db import models
 from django.template import RequestContext, Template
 from django.test import TestCase, override_settings
-from django.urls import path, reverse
+from django.urls import include, path, reverse
 
 from material.urls import (
     DeleteViewMixin,
@@ -92,6 +92,32 @@ urlpatterns = [path("", catalog.urls)]
 class ObjectURLTests(TestCase):
     def setUp(self):
         self.client.force_login(User.objects.create_superuser("admin"))
+
+    def test_model_from_another_app_under_a_namespaced_include(self):
+        products = ModelViewset(model=Product)
+        public = ReadonlyModelViewset(model=Product)
+
+        class UI:
+            app_name = "ui"
+            urlpatterns = [path("products/", products.urls)]
+
+        class URLs:
+            urlpatterns = [
+                path("catalog/", public.urls),
+                path("staff/", include(UI, namespace="backoffice")),
+            ]
+
+        with self.settings(ROOT_URLCONF=URLs):
+            root = "/staff/products/"
+            self.assertContains(self.client.get(root), f'href="{root}add/"')
+            self.assertEqual(products.reverse("add"), root + "add/")
+            self.assertContains(self.client.get(root + "add/"), f'href="{root}"')
+            saved = self.client.post(root + "add/", {"code": "AB", "name": "Lens"})
+            self.assertRedirects(saved, root)
+            self.assertContains(self.client.get(root), f'href="{root}AB/change/"')
+            self.assertContains(
+                self.client.get("/catalog/"), 'href="/catalog/AB/detail/"'
+            )
 
     def test_links_and_selection_values(self):
         codes = [
