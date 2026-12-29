@@ -23,7 +23,7 @@ from material.forms import (
     Value,
 )
 from material.urls import ModelViewset, Viewset, route
-from material.views import ListModelView
+from material.views import Column, ListModelView
 
 
 class ViewsetChecksTests(SimpleTestCase):
@@ -143,6 +143,24 @@ class ViewsetChecksTests(SimpleTestCase):
         for name in invalid:
             self.assertIn(f"list_columns refers to {name!r}", errors)
 
+    def test_explicit_columns_check_the_chosen_source_and_key(self):
+        errors = self.errors(
+            ModelViewset(
+                model=City,
+                list_columns=[
+                    Column("title", field="name"),
+                    Column("broken", field="country__unknown"),
+                    Column(view="country"),
+                    Column("population", field="name", editable=True),
+                ],
+                list_object_link_columns=["title"],
+            )
+        )
+        self.assertIn("unknown or multi-valued field 'country__unknown'", errors)
+        self.assertIn("unknown view attribute 'country'", errors)
+        self.assertIn("material.E008", errors)
+        self.assertNotIn("material.E002", errors)
+
     def test_invalid_inline_and_related_widget(self):
         class OceanForm(ModelForm):
             seas = InlineFormSetField(model=Sea, fk_name="wrong", fields=["name"])
@@ -231,6 +249,21 @@ class ViewsetChecksTests(SimpleTestCase):
                 raise AssertionError
 
         self.mount(Oceans())
+        self.check()
+
+    def test_column_checks_leave_request_dependent_links_to_the_view(self):
+        class Cities(ListModelView):
+            @property
+            def object_link_columns(self):
+                raise AssertionError
+
+        self.mount(
+            ModelViewset(
+                model=City,
+                list_view_class=Cities,
+                list_columns=("name", Column("population", editable=True)),
+            )
+        )
         self.check()
 
     def test_dynamic_configuration_is_not_called_or_guessed(self):

@@ -12,7 +12,7 @@ from django.urls import path
 
 from material.contrib.history import AdminHistoryMixin
 from material.urls import ModelViewset
-from material.views import ListModelView, NoCountPaginator
+from material.views import Column, ListModelView, NoCountPaginator
 
 
 class Stock(models.Model):
@@ -65,6 +65,21 @@ class VersionedList(ListModelView):
 urlpatterns = [
     path("stock/", Inventory(app_name="stock").urls),
     path(
+        "columns/",
+        Inventory(
+            app_name="columns",
+            list_columns=(
+                "code",
+                Column("quantity", editable=True, description="In stock"),
+                Column("available", editable=False),
+                Column(
+                    "summary", field="quantity", template_name="tests/quantity.html"
+                ),
+            ),
+            list_editable=("available",),
+        ).urls,
+    ),
+    path(
         "versioned/",
         Inventory(app_name="versioned", list_view_class=VersionedList).urls,
     ),
@@ -85,6 +100,18 @@ class ListEditTests(TestCase):
         self.client.force_login(self.editor)
         for code in ("A/1", "B", "C", "D", "Hidden"):
             Stock.objects.create(code=code, quantity=5, locked=code == "B")
+
+    def test_explicit_columns_can_display_and_edit_the_same_field(self):
+        page = self.client.get("/columns/")
+        self.assertContains(page, 'aria-label="In stock — A/1"')
+        self.assertNotContains(page, 'name="form-0-available"')
+        self.assertContains(page, '<span data-column="summary">A/1 × 5</span>')
+        data = self.data(**{"form-0-quantity": "7"})
+        data.pop("form-0-available")
+        self.assertEqual(self.client.post("/columns/", data).status_code, 302)
+        saved = Stock.objects.get(pk="A/1")
+        self.assertEqual(saved.quantity, 7)
+        self.assertTrue(saved.available)
 
     def data(self, **changes):
         return {

@@ -12,9 +12,11 @@ from django.core.exceptions import (
 )
 from django.db import router, transaction
 from django.http import HttpResponseRedirect
+from django.utils.functional import cached_property
 from django.utils.translation import gettext as _
 
 from material.utils import has_object_perm
+from .columns import Column, column_flags
 
 
 def editable_column(model, name, columns, links, parent):
@@ -24,6 +26,9 @@ def editable_column(model, name, columns, links, parent):
         or name in links
         or name == parent
     ):
+        return False
+    column = columns[name]
+    if isinstance(column, Column) and (column.kind != "field" or column.source != name):
         return False
     try:
         field = model._meta.get_field(name)
@@ -96,6 +101,10 @@ class EditableListViewMixin:
     editable = ()
     edit_forms = None
 
+    @cached_property
+    def editable_columns(self):
+        return column_flags(self.column_declarations, self.editable, "editable")
+
     def has_change_permission(self, user, obj):
         if self.viewset is None:
             return has_object_perm(user, "change", self.model, obj=obj)
@@ -105,11 +114,11 @@ class EditableListViewMixin:
 
     def get_formset_class(self, **kwargs):
         """Only expose the explicitly allowed columns."""
-        for name in self.editable:
+        for name in self.editable_columns:
             if not editable_column(
                 self.model,
                 name,
-                self.list_columns,
+                self.column_declarations,
                 self.get_object_link_columns,
                 getattr(self.viewset, "parent_field", None),
             ):
@@ -117,7 +126,7 @@ class EditableListViewMixin:
         return forms.modelformset_factory(
             self.model,
             formset=_PageFormSet,
-            fields=self.editable,
+            fields=self.editable_columns,
             extra=0,
             edit_only=True,
             **kwargs,
@@ -149,7 +158,7 @@ class EditableListViewMixin:
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        if not self.editable:
+        if not self.editable_columns:
             return context
         formset = self.get_formset(context["object_list"])
         if formset is None:
@@ -157,7 +166,7 @@ class EditableListViewMixin:
         self.edit_forms = {}
         for form in formset:
             self.edit_forms[form.instance.pk] = form
-            for name in self.editable:
+            for name in self.editable_columns:
                 field = form.fields[name]
                 field.help_text = ""
                 attrs = field.widget.attrs
@@ -177,7 +186,7 @@ class EditableListViewMixin:
         return context
 
     def post(self, request, *args, **kwargs):
-        if not self.editable:
+        if not self.editable_columns:
             return self.http_method_not_allowed(request, *args, **kwargs)
         self.object_list = self.get_queryset()
         context = self.get_context_data()

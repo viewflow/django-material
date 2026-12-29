@@ -390,6 +390,24 @@ a.mf-skip:focus {
 
 .mf-list > footer material-pagination { justify-content: center; }
 
+/* Reserve the selection and disclosure cells before sizing the data columns. */
+.mf-list:has(th.mf-sized) { container: mf-list / inline-size; }
+.mf-list thead:has(.cell-select) { --mf-select-width: 2.75rem; }
+.mf-list thead:has(.cell-more) { --mf-more-width: 2.75rem; }
+
+.mf-list th.mf-sized {
+  --mf-available: calc(100cqi - var(--mf-select-width, 0rem) - var(--mf-more-width, 0rem));
+  width: calc(var(--mf-available) * var(--mobile) / 4);
+}
+
+@container mf-list (width >= 30rem) {
+  .mf-list th.mf-sized { width: calc(var(--mf-available) * var(--tablet) / 8); }
+}
+
+@container mf-list (width >= 45rem) {
+  .mf-list th.mf-sized { width: calc(var(--mf-available) * var(--desktop) / 12); }
+}
+
 .mf-list th[data-editable] .material-symbols-outlined {
   font-size: 1rem;
   vertical-align: middle;

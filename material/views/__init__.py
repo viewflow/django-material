@@ -1,5 +1,6 @@
 from .actions import BaseBulkActionView, BaseObjectActionView, DeleteBulkActionView
 from .base import Action, BulkActionForm, FormLayoutMixin
+from .columns import Column
 from .create import CreateModelView
 from .delete import DeleteModelView
 from .detail import DetailModelView
@@ -18,6 +19,7 @@ __all__ = (
     "BaseBulkActionView",
     "BaseObjectActionView",
     "BulkActionForm",
+    "Column",
     "CreateModelView",
     "DeleteBulkActionView",
     "DeleteModelView",

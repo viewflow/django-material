@@ -5,7 +5,7 @@ from inspect import getattr_static
 from django import forms
 from django.conf import settings
 from django.core.checks import Error, Tags, register
-from django.core.exceptions import FieldDoesNotExist, FieldError
+from django.core.exceptions import FieldDoesNotExist, FieldError, ImproperlyConfigured
 from django.db import models
 from django.db.models.sql import Query
 from django.forms.models import _get_foreign_key
@@ -27,8 +27,9 @@ from .forms import (
 from .forms.renderers import _layout_nodes
 from .urls import BaseModelViewset
 from .utils import DEFAULT
-from .views import CreateModelView, ListModelView, UpdateModelView
-from .views.list import _model_column
+from .views import Column, CreateModelView, ListModelView, UpdateModelView
+from .views.columns import column_declarations, column_flags
+from .views.list import _column_source, _model_column
 from .views.list_edit import editable_column
 
 _HINTS = {
@@ -193,10 +194,21 @@ class _ViewChecks:
                 self.error("material.E003", setting, name)
 
     def columns(self, columns):
+        try:
+            columns = column_declarations(columns)
+        except ImproperlyConfigured as exc:
+            self.error("material.E001", "list_columns", columns, str(exc))
+            return
+        for name, item in columns.items():
+            if isinstance(item, Column):
+                try:
+                    _column_source(item, self.model, self.view, self.viewset)
+                except ImproperlyConfigured as exc:
+                    self.error("material.E001", "list_columns", name, str(exc))
         if self.view.get_column_def is ListModelView.get_column_def:
             sources = (self.view, self.viewset, self.model)
             for name in columns:
-                if not isinstance(name, str) or name in self.options:
+                if isinstance(columns[name], Column) or name in self.options:
                     continue
                 if any(
                     getattr_static(s, name, DEFAULT) is not DEFAULT for s in sources
@@ -219,8 +231,8 @@ class _ViewChecks:
                 if isinstance(name, str) and name not in columns:
                     self.error("material.E002", "list_object_link_columns", name)
         editable = self.option("editable")
-        if editable and self.view.get_formset_class is ListModelView.get_formset_class:
-            if not isinstance(editable, (list, tuple)):
+        if self.view.get_formset_class is ListModelView.get_formset_class:
+            if editable and not isinstance(editable, (list, tuple)):
                 self.error(
                     "material.E008",
                     "list_editable",
@@ -228,9 +240,12 @@ class _ViewChecks:
                     "Use a list or tuple of field names.",
                 )
                 return
-            if links is None:
-                links = columns[:1]
-            for name in editable:
+            # A property can choose object links per request. The formset
+            # checks the effective links again on the actual list view.
+            if links is not None and not isinstance(links, (list, tuple, str)):
+                links = ()
+            links = column_flags(columns, links, "link")
+            for name in column_flags(columns, editable, "editable"):
                 if not editable_column(
                     self.model, name, columns, links, self.viewset.parent_field
                 ):

@@ -2304,9 +2304,11 @@ class ObjectCardTests(BrowserTestCase):
     @override_settings(SECURE_CSP=demo_settings.SECURE_CSP)
     def test_ocean_maps_fit_the_table_and_the_mobile_details(self):
         page = self.page
+        page.set_viewport_size({"width": 1280, "height": 800})
         page.goto(self.live_server_url + "/atlas/ocean/")
         table = page.locator(".mf-list")
-        expect(table.get_by_role("columnheader", name="Map")).to_be_visible()
+        header = table.get_by_role("columnheader", name="Map")
+        expect(header).to_be_visible()
         maps = table.get_by_role("img", name=re.compile("Globe centered on"))
         expect(maps).to_have_count(5)
         page.wait_for_function(
@@ -2314,7 +2316,19 @@ class ObjectCardTests(BrowserTestCase):
         )
         expect(maps.first).to_have_css("width", "40px")
         expect(maps.first).to_have_css("height", "40px")
+        # Two of twelve desktop units after reserving the selection column.
+        available = (
+            table.bounding_box()["width"]
+            - table.locator("th.cell-select").bounding_box()["width"]
+        )
+        self.assertAlmostEqual(header.bounding_box()["width"], available / 6, delta=2)
+        page.set_viewport_size({"width": 390, "height": 844})
+        expect(table.get_by_role("button", name="More fields").first).to_be_visible()
+        expect(header).to_be_visible()
+        self.assertLess(header.bounding_box()["width"], 100)
+        self.assertTrue(table.evaluate("el => el.scrollWidth <= el.clientWidth"))
         page.set_viewport_size({"width": 320, "height": 690})
+        expect(header).to_be_hidden()
         table.get_by_role("button", name="More fields").first.click()
         expect(
             table.get_by_role("img", name="Globe centered on the Arctic Ocean")

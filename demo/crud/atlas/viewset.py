@@ -27,7 +27,7 @@ from material.urls import (
     route,
 )
 from material.utils import Icon, viewprop
-from material.views import Action, ListModelView, NoCountPaginator, display
+from material.views import Action, Column, ListModelView, NoCountPaginator, display
 from material.views.search import get_search_results
 
 from . import models, filters, forms
@@ -72,7 +72,7 @@ class CityViewset(
     icon = "location_city"
     model = models.City
     list_view_class = CityListView
-    list_columns = ("name", "country", "population", "country__code")
+    list_columns = ("name", Column(view="country"), "population", "country__code")
     list_filter_fields = ("is_capital", "country")
     list_filter_counts = list_filter_fields
     list_view_kwargs = {"max_show_all": 200, "show_full_result_count": True}
@@ -175,8 +175,7 @@ class CountryViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
         "<int:country_pk>/cities/",
         CityViewset(
             parent_field="country",
-            list_columns=("name", "population", "is_capital"),
-            list_editable=("population",),
+            list_columns=("name", Column("population", editable=True), "is_capital"),
             list_paginate_by=10,
             list_filter_fields=("is_capital",),
             list_filter_counts=("is_capital",),
@@ -222,7 +221,11 @@ class OceanViewset(ExportViewsetMixin, UpdateViewMixin, ReadonlyModelViewset):
 
     icon = "directions_boat"
     model = models.Ocean
-    list_columns = ("name", "map", "area")
+    list_columns = (
+        "name",
+        Column(viewset="map", desktop=2, tablet=2, mobile=1),
+        "area",
+    )
     list_filterset_class = filters.OceanFilterSet
     update_form_class = forms.OceanForm
     update_form_layout = Layout(Row("area", "slug"), "map_url", "description")

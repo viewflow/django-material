@@ -9,10 +9,12 @@ import datetime
 import decimal
 import sys
 from copy import copy
+from inspect import getattr_static
 
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import (
     FieldDoesNotExist,
+    ImproperlyConfigured,
     ObjectDoesNotExist,
     PermissionDenied,
 )
@@ -30,6 +32,7 @@ from django.views import generic
 
 from material.utils import Icon, _order_for_pagination, has_object_perm
 from .base import _ViewsetQuerysetMixin
+from .columns import Column, column_declarations, column_flags
 from .filters import FilterableViewMixin
 from .list_edit import EditableListViewMixin
 from .search import SearchableViewMixin
@@ -298,6 +301,89 @@ class ObjectAttrColumn(DataSourceColumn):
         return attr
 
 
+def _column_source(spec, model, view, viewset):
+    """Resolve an explicit source without invoking a descriptor during checks."""
+    name = spec.source
+    if spec.kind == "field":
+        try:
+            return _RelatedFieldColumn(model, name)
+        except FieldDoesNotExist:
+            raise ImproperlyConfigured(
+                f"Column {spec.name!r}: unknown or multi-valued field {name!r} on {model._meta.label}."
+            ) from None
+    if spec.kind == "annotation":
+        # get_queryset(request) can add the annotation at request time.
+        return None
+    if spec.kind == "value":
+        label = getattr(name, "short_description", pretty_name(spec.name))
+        return DataSourceColumn(spec, "source", label)
+    owner = {"model": model, "view": view, "viewset": viewset}[spec.kind]
+    if owner is None or getattr_static(owner, name, None) is None:
+        raise ImproperlyConfigured(
+            f"Column {spec.name!r}: unknown {spec.kind} attribute {name!r}."
+        )
+    if spec.kind == "model":
+        return ObjectAttrColumn(model, name)
+    return DataSourceColumn(owner, name)
+
+
+class _DeclaredColumn(BaseColumn):
+    """Keep the public key separate from a source bound to the current view."""
+
+    def __init__(self, spec, view):
+        super().__init__(spec.name)
+        self.spec = spec
+        self.source = _column_source(spec, view.model, view, view.viewset)
+        self.prefetch = getattr(self.source, "prefetch", None)
+        self.template_name = spec.template_name
+        self.width_classes = spec.width_classes
+
+    def get_value(self, obj):
+        if self.source is not None:
+            return self.source.get_value(obj)
+        try:
+            return vars(obj)[self.spec.source]
+        except KeyError:
+            raise ImproperlyConfigured(
+                f"Column {self.attr_name!r}: missing queryset annotation {self.spec.source!r}."
+            ) from None
+
+    def header(self):
+        if self.spec.description is not None:
+            return self.spec.description
+        return self.source.header() if self.source else pretty_name(self.attr_name)
+
+    def column_type(self):
+        if self.spec.boolean:
+            return "boolean"
+        if self.spec.column_type is not None:
+            return self.spec.column_type
+        kind = self.source.column_type() if self.source else "text"
+        if kind == "boolean" and self.spec.boolean is False:
+            return "text"
+        return kind
+
+    def orderby(self):
+        if self.spec.ordering is not None:
+            return None if self.spec.ordering is False else self.spec.ordering
+        return self.source.orderby() if self.source else self.spec.source
+
+    def format_value(self, obj, value):
+        if value is None:
+            if self.spec.empty_value is None and self.source is not None:
+                return self.source.format_value(obj, value)
+            return super().format_value(obj, self.spec.empty_value)
+        if self.spec.formatter is not None:
+            return self.spec.formatter(value)
+        if self.spec.boolean is True:
+            return (
+                Icon("check", label=_("Yes")) if value else Icon("close", label=_("No"))
+            )
+        if self.source is None or self.spec.boolean is False:
+            return super().format_value(obj, value)
+        return self.source.format_value(obj, value)
+
+
 def _column_ordering(ordering, reverse):
     """Apply a requested direction without mutating the column definition."""
     if isinstance(ordering, str):
@@ -503,10 +589,12 @@ class BaseListModelView(_ViewsetQuerysetMixin, generic.ListView):
         return self.columns
 
     @cached_property
+    def column_declarations(self):
+        return column_declarations(self.get_columns())
+
+    @cached_property
     def get_object_link_columns(self):
-        if self.object_link_columns is None:
-            return [self.get_columns()[0]]
-        return self.object_link_columns
+        return column_flags(self.column_declarations, self.object_link_columns, "link")
 
     def get_column_def(self, attr_name):
         opts = self.model._meta
@@ -547,8 +635,12 @@ class BaseListModelView(_ViewsetQuerysetMixin, generic.ListView):
     @cached_property
     def list_columns(self):
         return {
-            column_name: self.get_column_def(column_name)
-            for column_name in self.get_columns()
+            name: (
+                _DeclaredColumn(item, self)
+                if isinstance(item, Column)
+                else self.get_column_def(name)
+            )
+            for name, item in self.column_declarations.items()
         }
 
     def format_value(self, obj, column, value):
@@ -570,7 +662,7 @@ class BaseListModelView(_ViewsetQuerysetMixin, generic.ListView):
         paths = [
             column.prefetch
             for column in self.list_columns.values()
-            if isinstance(column, _RelatedFieldColumn)
+            if getattr(column, "prefetch", None)
         ]
         if paths:
             page = list(page)
@@ -580,7 +672,7 @@ class BaseListModelView(_ViewsetQuerysetMixin, generic.ListView):
             form = edit_forms.get(obj.pk) if edit_forms else None
             row = []
             for name, column in self.list_columns.items():
-                if form is not None and name in self.editable:
+                if form is not None and name in self.editable_columns:
                     value = form[name]
                 else:
                     value = self.format_value(obj, column, column.get_value(obj))
