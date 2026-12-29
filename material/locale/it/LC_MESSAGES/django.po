@@ -260,6 +260,9 @@ msgstr "Annulla la selezione"
 msgid "Select all"
 msgstr "Seleziona tutto"
 
+msgid "Keep column visible"
+msgstr "Mantieni visibile la colonna"
+
 msgid "Filter"
 msgstr "Filtro"
 

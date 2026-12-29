@@ -137,6 +137,8 @@ class ListColumnTests(TestCase):
             Column("country", view="country", field="country")
         with self.assertRaises(ValueError):
             Column("country", tablet=9)
+        with self.assertRaisesMessage(ValueError, "priority"):
+            Column("country", priority="high")
         with self.assertRaisesMessage(ImproperlyConfigured, "Duplicate list column"):
             self.view(["country", Column(view="country")]).list_columns
         for item in (

@@ -337,6 +337,7 @@ class _DeclaredColumn(BaseColumn):
         self.prefetch = getattr(self.source, "prefetch", None)
         self.template_name = spec.template_name
         self.width_classes = spec.width_classes
+        self.priority = spec.priority
 
     def get_value(self, obj):
         if self.source is not None:

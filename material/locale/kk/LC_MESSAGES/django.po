@@ -258,6 +258,9 @@ msgstr "Таңдауды алып тастау"
 msgid "Select all"
 msgstr "Барлығын таңдау"
 
+msgid "Keep column visible"
+msgstr "Бағанды көрінетін етіп қалдыру"
+
 msgid "Filter"
 msgstr "Сүзгі"
 

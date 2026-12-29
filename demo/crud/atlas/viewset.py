@@ -224,7 +224,7 @@ class OceanViewset(ExportViewsetMixin, UpdateViewMixin, ReadonlyModelViewset):
     list_columns = (
         "name",
         Column(viewset="map", desktop=2, tablet=2, mobile=1),
-        "area",
+        Column("area", priority=1),
     )
     list_filterset_class = filters.OceanFilterSet
     update_form_class = forms.OceanForm

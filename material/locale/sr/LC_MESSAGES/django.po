@@ -261,6 +261,9 @@ msgstr "Поништи избор"
 msgid "Select all"
 msgstr "Изабери све"
 
+msgid "Keep column visible"
+msgstr "Задржи колону видљивом"
+
 msgid "Filter"
 msgstr "Филтер"
 

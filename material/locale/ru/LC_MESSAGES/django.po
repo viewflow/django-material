@@ -263,6 +263,9 @@ msgstr "Снять выделение"
 msgid "Select all"
 msgstr "Выбрать все"
 
+msgid "Keep column visible"
+msgstr "Какой столбец оставить"
+
 msgid "Filter"
 msgstr "Фильтр"
 

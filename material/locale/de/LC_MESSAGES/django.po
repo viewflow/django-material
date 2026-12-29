@@ -261,6 +261,9 @@ msgstr "Auswahl aufheben"
 msgid "Select all"
 msgstr "Alle auswählen"
 
+msgid "Keep column visible"
+msgstr "Spalte sichtbar halten"
+
 msgid "Filter"
 msgstr "Filtern"
 

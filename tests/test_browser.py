@@ -2233,10 +2233,25 @@ class NestedCityTests(BrowserTestCase):
         self.page.locator("[data-list-save]").get_by_role("link", name="Cancel").click()
         expect(first).to_have_value(original)
         first.fill("2300000")
+        self.page.evaluate("localStorage.setItem('mf-zoom', '110')")
+        self.page.set_viewport_size({"width": 320, "height": 720})
+        table = self.page.locator(".mf-list")
+        more = table.get_by_role("button", name="More fields").first
+        more.press("Enter")
+        expect(table.locator(".detail-row")).to_contain_text("Is capital city")
+        expect(table.locator(".detail-row input")).to_have_count(0)
+        self.page.set_viewport_size({"width": 1280, "height": 800})
+        expect(more).to_be_hidden()
+        expect(table.locator(".detail-row")).to_have_count(0)
+        expect(first).to_have_value("2300000")
+        self.page.set_viewport_size({"width": 320, "height": 720})
         second.fill("-1")
         save.click()
         expect(second).to_have_attribute("aria-invalid", "true")
         expect(second).to_be_focused()
+        expect(second).to_be_in_viewport(ratio=1)
+        expect(table.locator(".mf-error").first).to_be_visible()
+        self.assertTrue(table.evaluate("el => el.scrollWidth <= el.clientWidth"))
         expect(first).to_have_value("2300000")
         expect(changed).to_have_count(2)
         first.fill(original)
@@ -2322,17 +2337,75 @@ class ObjectCardTests(BrowserTestCase):
             - table.locator("th.cell-select").bounding_box()["width"]
         )
         self.assertAlmostEqual(header.bounding_box()["width"], available / 6, delta=2)
+        choose = page.get_by_role("button", name="Keep column visible")
+        expect(choose).to_be_hidden()
         page.set_viewport_size({"width": 390, "height": 844})
-        expect(table.get_by_role("button", name="More fields").first).to_be_visible()
+        more = table.get_by_role("button", name="More fields").first
+        expect(more).to_be_visible()
+        expect(header).to_be_hidden()
+        area = table.get_by_role("columnheader", name="Area")
+        expect(area).to_be_visible()
+        choose.press("Enter")
+        page.get_by_role("menuitem", name="Map").press("Enter")
         expect(header).to_be_visible()
+        expect(area).to_be_hidden()
+        page.reload()
+        expect(header).to_be_visible()
+        expect(area).to_be_hidden()
         self.assertLess(header.bounding_box()["width"], 100)
         self.assertTrue(table.evaluate("el => el.scrollWidth <= el.clientWidth"))
+        more.press("Space")
+        expect(more).to_have_attribute("aria-expanded", "true")
+        label = table.locator(".detail-row dt a")
+        expect(label).to_have_attribute("href", "?_orderby=area")
+        self.assertEqual(
+            label.evaluate("el => getComputedStyle(el, '::after').content"), "none"
+        )
+        self.assertAlmostEqual(
+            label.bounding_box()["x"],
+            table.get_by_role("link", name="Arctic").bounding_box()["x"],
+            delta=1,
+        )
+        choose.click()
+        page.get_by_role("menuitem", name="Area").click()
+        expect(more).to_have_attribute("aria-expanded", "false")
+        expect(table.locator(".detail-row")).to_have_count(0)
         page.set_viewport_size({"width": 320, "height": 690})
         expect(header).to_be_hidden()
-        table.get_by_role("button", name="More fields").first.click()
+        expect(area).to_be_visible()
+        more.click()
         expect(
             table.get_by_role("img", name="Globe centered on the Arctic Ocean")
         ).to_be_visible()
+        page.set_viewport_size({"width": 1280, "height": 800})
+        expect(choose).to_be_hidden()
+        expect(table.locator("thead th:not(.cell-select)")).to_have_text(
+            ["Name", "Map", "Area"]
+        )
+
+    def test_compare_city_populations_and_open_a_country_with_rows_selected(self):
+        page = self.page
+        page.set_viewport_size({"width": 390, "height": 844})
+        page.goto(self.live_server_url + "/atlas/city/")
+        table = page.locator(".mf-list")
+        table.get_by_role("checkbox").nth(1).click()
+        page.get_by_role("button", name="Keep column visible").click()
+        page.get_by_role("menuitem", name="Population").click()
+        expect(page.locator(".mf-bulk")).to_be_visible()
+        table.get_by_role("link", name="Population", exact=True).click()
+        page.wait_for_url("**/?_orderby=population")
+        expect(table.get_by_role("columnheader", name="Population")).to_have_attribute(
+            "aria-sort", "ascending"
+        )
+        expect(page.locator(".mf-bulk")).to_be_visible()
+        table.get_by_role("button", name="More fields").first.press("Enter")
+        country = table.locator(".detail-row dd a")
+        url = country.get_attribute("href")
+        self.assertIn("/atlas/country/", url)
+        country.press("Enter")
+        expect(page).to_have_url(self.live_server_url + url)
+        page.goto(self.live_server_url + "/atlas/ocean/")
+        expect(table.get_by_role("columnheader", name="Area")).to_be_visible()
 
     def test_public_ocean_opens_without_losing_edits(self):
         page = self.page

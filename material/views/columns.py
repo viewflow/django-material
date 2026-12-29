@@ -14,7 +14,8 @@ class Column:
 
     Display options override @display. Use ordering=False to disable sorting.
     A formatter receives the raw value. A cell template receives obj, column
-    and the formatted value. Widths are hints in the 12/8/4 grid.
+    and the formatted value. Widths are hints in the 12/8/4 grid. A higher
+    priority keeps a column visible longer when the table gets narrower.
     """
 
     def __init__(
@@ -36,6 +37,7 @@ class Column:
         template_name=None,
         link=None,
         editable=None,
+        priority=0,
         desktop=None,
         tablet=None,
         mobile=None,
@@ -78,6 +80,9 @@ class Column:
         self.template_name = template_name
         self.link = link
         self.editable = editable
+        if type(priority) is not int:
+            raise ValueError(f"Column {self.name!r}: priority must be an integer.")
+        self.priority = priority
         classes = []
         for device, span, limit in (
             ("desktop", desktop, 12),

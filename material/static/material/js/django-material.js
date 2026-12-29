@@ -157,6 +157,7 @@
     }
 
     const list = body.querySelector('.mf-list');
+    if (list) prepareColumns(list, body.querySelector('#list-columns'), url.pathname);
     prepareListLinks(body, url, list);
     prepareListEdits(body);
     if (!list || session.get('selection')?.key !== listKey(list, url)) session.set('selection', null);
@@ -403,6 +404,44 @@
   });
 
   /* ---------- Lists ---------- */
+
+  // Only the collapse order changes. The table keeps its cells, links and inputs.
+  const prepareColumns = (list, menu, path) => {
+    const headers = [...list.querySelectorAll('thead th[data-column]')];
+    const choices = headers.filter((th, index) => index && !th.hasAttribute('data-editable'));
+    const fixed = headers.length - choices.length;
+    if (headers.length < 3 || !choices.length) return;
+    const key = 'mf-column:' + path;
+    const ranked = [...choices].sort((a, b) => (b.dataset.priority || 0) - (a.dataset.priority || 0));
+    const show = (name) => {
+      const first = choices.find(th => th.dataset.column === name) ?? ranked[0];
+      const order = [first, ...ranked.filter(th => th !== first)];
+      order.forEach((th, index) => {
+        // Two fields on a phone, a third at 30rem, a fourth at 40rem.
+        // Restore the entire row at the desktop grid breakpoint.
+        const position = fixed + index + 1;
+        th.dataset.hideBelow = position <= 2 ? '0' : Math.min(position * 10, 45) + 'rem';
+      });
+      menu?.querySelectorAll('material-menu-item').forEach(item =>
+        item.toggleAttribute('selected', item.getAttribute('value') === first.dataset.column));
+    };
+    if (menu && choices.length > 1) {
+      for (const th of choices) {
+        const item = document.createElement('material-menu-item');
+        item.setAttribute('value', th.dataset.column);
+        item.textContent = th.textContent.trim();
+        menu.append(item);
+      }
+      menu.addEventListener('materialMenuSelect', ({detail: {value}}) => {
+        show(value);
+        try {
+          if (value === ranked[0].dataset.column) localStorage.removeItem(key);
+          else localStorage.setItem(key, value);
+        } catch { /* Storage may be disabled. */ }
+      });
+    }
+    show(setting(key));
+  };
 
   // A list and its forms share a query in this tab. Only the list URL shows it.
   const prepareListLinks = (body, url, list) => {

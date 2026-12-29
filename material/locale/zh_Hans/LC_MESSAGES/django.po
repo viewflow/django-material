@@ -256,6 +256,9 @@ msgstr "清除选择"
 msgid "Select all"
 msgstr "全选"
 
+msgid "Keep column visible"
+msgstr "保持列可见"
+
 msgid "Filter"
 msgstr "筛选"
 

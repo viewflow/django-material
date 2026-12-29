@@ -16,6 +16,12 @@
 
 {% block page-toolbar-actions %}
   {% block list-header-menu %}
+    {% if view.list_columns|length > 2 %}
+      <span class="mf-menu mf-columns">
+        <material-icon-button variant="standard" icon="view_column" popovertarget="list-columns" aria-label="{% trans 'Keep column visible' %}"></material-icon-button>
+        <material-menu id="list-columns" placement="bottom-end" aria-label="{% trans 'Keep column visible' %}"></material-menu>
+      </span>
+    {% endif %}
     {% if view.filterset %}<material-icon-button variant="standard" icon="filter_list" data-toggle="filter" aria-label="{% trans 'Filter' %}">{% if view.has_active_filters %}<material-badge slot="badge" color="primary" aria-label="{% trans 'On' %}"></material-badge>{% endif %}</material-icon-button>{% endif %}
     {% include 'material/includes/view_action_menu.html' %}
   {% endblock %}
@@ -38,7 +44,11 @@
           <thead><tr>
             {% if bulk_actions %}<th class="cell-select"><material-checkbox data-select-all aria-label="{% trans 'Select all' %}"></material-checkbox></th>{% endif %}
             {% for name, column in view.list_columns.items %}{% with order=column|list_column_order:view %}
-              <th class="{{ column.column_type }}{% if column.width_classes %} mf-sized {{ column.width_classes }}{% endif %}"{% if list_formset and name in view.editable_columns %} data-editable{% elif not forloop.first %} data-hide-below="{% if forloop.counter > 3 %}600{% else %}{% widthratio forloop.counter 1 160 %}{% endif %}"{% endif %}{% if order %} aria-sort="{{ order.sort }}ending" data-position="{{ order.position }}" data-term="{{ order.term }}"{% endif %}>{% if name in view.sortable_columns %}<a href="{{ column|list_order_url:view }}">{{ column.header }}</a>{% else %}{{ column.header }}{% endif %}{% if list_formset and name in view.editable_columns %}<span class="material-symbols-outlined" role="img" aria-label="{% trans 'Change' %}">edit</span>{% endif %}</th>
+              <th class="{{ column.column_type }}{% if column.width_classes %} mf-sized {{ column.width_classes }}{% endif %}"
+                  data-column="{{ name }}"{% if column.priority %} data-priority="{{ column.priority|unlocalize }}"{% endif %}
+                  {% if list_formset and name in view.editable_columns %}data-editable{% endif %}
+                  {% if order %}aria-sort="{{ order.sort }}ending" data-position="{{ order.position }}" data-term="{{ order.term }}"{% endif %}
+              >{% if name in view.sortable_columns %}<a href="{{ column|list_order_url:view }}">{{ column.header }}</a>{% else %}{{ column.header }}{% endif %}{% if list_formset and name in view.editable_columns %}<span class="material-symbols-outlined" role="img" aria-label="{% trans 'Change' %}">edit</span>{% endif %}</th>
             {% endwith %}{% endfor %}
           </tr></thead>
           <tbody>

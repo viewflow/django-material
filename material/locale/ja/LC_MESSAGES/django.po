@@ -258,6 +258,9 @@ msgstr "選択を解除"
 msgid "Select all"
 msgstr "すべて選択"
 
+msgid "Keep column visible"
+msgstr "表示する列を選択"
+
 msgid "Filter"
 msgstr "フィルター"
 

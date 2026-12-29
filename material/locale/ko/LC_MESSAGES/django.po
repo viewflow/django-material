@@ -256,6 +256,9 @@ msgstr "선택 해제"
 msgid "Select all"
 msgstr "모두 선택"
 
+msgid "Keep column visible"
+msgstr "열을 계속 표시"
+
 msgid "Filter"
 msgstr "필터"
 

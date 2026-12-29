@@ -374,12 +374,18 @@ a.mf-skip:focus {
 }
 
 @container mf-subtitle (width < 18rem) {
+  .mf-dates { flex-wrap: wrap; gap: 0.25rem 0.5rem; }
+  .mf-dates > material-button .material-symbols-outlined { display: none; }
+}
+
+@container mf-subtitle (width < 16rem) {
   .mf-dates > material-button span { display: none; }
   .mf-dates time { display: inline; }
 }
 
 /* The rows lie on the window */
 .mf-list {
+  container: mf-list / inline-size;
   --md-sys-color-surface-container: var(--mf-window);
   border: 0;
   border-radius: 0;
@@ -391,7 +397,6 @@ a.mf-skip:focus {
 .mf-list > footer material-pagination { justify-content: center; }
 
 /* Reserve the selection and disclosure cells before sizing the data columns. */
-.mf-list:has(th.mf-sized) { container: mf-list / inline-size; }
 .mf-list thead:has(.cell-select) { --mf-select-width: 2.75rem; }
 .mf-list thead:has(.cell-more) { --mf-more-width: 2.75rem; }
 
@@ -414,6 +419,35 @@ a.mf-skip:focus {
   margin-inline-start: 0.25rem;
 }
 
+/* Offer a choice only when the table has both a free slot and hidden fields. */
+.mf-content:not(:has(.mf-list th.col-hidden)) .mf-columns,
+.mf-content:not(:has(.mf-list th[data-hide-below]:not(.col-hidden))) .mf-columns {
+  display: none;
+}
+
+@container mf-list (width < 30rem) {
+  .mf-list :is(th, td):not(.cell-select, .cell-more) {
+    padding-inline: 0.5rem;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .mf-list th a {
+    max-width: 30cqi;
+    min-height: 2.5rem;
+    overflow-wrap: break-word;
+    vertical-align: middle;
+  }
+  .mf-list th:not([aria-sort]) a::after,
+  .mf-list th[data-editable] .material-symbols-outlined { display: none; }
+  .mf-list td:has(.cell-edit) { padding-inline: 0; }
+}
+
+@container mf-list (width < 20rem) {
+  .mf-list :is(th, td):not(.cell-select, .cell-more) { padding-inline: 0.25rem; }
+  .mf-list th[data-column] a { flex-direction: column; justify-content: center; gap: 0; }
+  .mf-list :is(th, td).cell-more { width: 2.25rem; padding-inline: 0; }
+}
+
 .mf-list td .cell-edit {
   box-sizing: border-box;
   width: calc(100% + 1rem);
@@ -427,6 +461,10 @@ a.mf-skip:focus {
 }
 
 .mf-list td.numeric .cell-edit { max-width: 12rem; }
+
+@container mf-list (width < 30rem) {
+  .mf-list td .cell-edit { width: 100%; margin-inline: 0; padding-inline: 0.25rem; }
+}
 
 .mf-list td .cell-edit:hover {
   background: color-mix(in srgb, var(--md-sys-color-primary) 9%, transparent);
