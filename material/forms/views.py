@@ -51,28 +51,31 @@ def get_ajax_suggestions(field, query, max_results=25, *, offset=0):
     ]
 
 
-def get_dependent_queryset(widget, parent_field, parent_value):
+def get_dependent_queryset(field, parent_field, parent_value):
     """
     What a `DependentModelSelect` has to offer for a value of the other field.
     """
     try:
         parent = parent_field.to_python(parent_value)
-    except (ValidationError, ValueError, TypeError):
+    except (ValidationError, ValueError, TypeError, OverflowError):
         parent = None  # invalid input from the client
 
     if parent in parent_field.empty_values:
         return None
-    return widget.queryset(getattr(parent, "pk", parent))
+    allowed = field.queryset
+    if allowed is getattr(field.widget, "dependent_queryset", None):
+        allowed = field.widget.allowed_queryset
+    choices = field.widget.queryset(getattr(parent, "pk", parent))
+    return choices.filter(pk__in=allowed.values("pk"))
 
 
 def get_dependent_select_options(field, field_name, parent_field, parent_value):
     """
     The `material-option` tags for a value of the other field.
     """
-    queryset = get_dependent_queryset(field.widget, parent_field, parent_value)
+    queryset = get_dependent_queryset(field, parent_field, parent_value)
     if queryset is None:
         return ""
-
     field = deepcopy(field)
     field.queryset = queryset
     root = ElementTree.Element("material-select")
@@ -83,23 +86,38 @@ def get_dependent_select_options(field, field_name, parent_field, parent_value):
     )
 
 
-def get_field(field_name: str, form):
-    """
-    The field by its name on the page, also from a nested form and a formset.
-    """
-    for nested in getattr(form, "forms", {}).values():
+def get_bound_field(field_name, form, path=""):
+    """Resolve a control's HTML name to its declaration path and actual row."""
+    for name, nested in getattr(form, "forms", {}).items():
         if field_name.startswith(f"{nested.prefix}-"):
-            return get_field(field_name, nested)
+            return get_bound_field(field_name, nested, f"{path}{name}.")
 
-    for formset in getattr(form, "formsets", {}).values():
+    for name, formset in getattr(form, "formsets", {}).items():
         if field_name.startswith(f"{formset.prefix}-"):
-            nested = formset.empty_form
-            row = rf"^{re.escape(formset.prefix)}-\d+-"
-            return get_field(re.sub(row, f"{nested.prefix}-", field_name), nested)
+            row, _, tail = field_name[len(formset.prefix) + 1 :].partition("-")
+            if row == "__prefix__":
+                nested = formset.empty_form
+            elif re.fullmatch(r"[0-9]{1,9}", row):
+                index = int(row)
+                if index < len(formset.forms):
+                    nested = formset.forms[index]
+                elif index < formset.max_num and getattr(formset, "can_add", True):
+                    nested = formset.empty_form
+                else:
+                    return None, None
+            else:
+                return None, None
+            return get_bound_field(nested.add_prefix(tail), nested, f"{path}{name}.")
 
-    if form.prefix:
-        field_name = field_name.removeprefix(f"{form.prefix}-")
-    return form.fields.get(field_name)
+    name = field_name.removeprefix(form.add_prefix(""))
+    if name in form.fields and form.add_prefix(name) == field_name:
+        return path + name, form[name]
+    return None, None
+
+
+def get_field(field_name: str, form):
+    _, bound = get_bound_field(field_name, form)
+    return bound.field if bound is not None else None
 
 
 class FieldRequestMixin:
@@ -154,16 +172,17 @@ class FormDependentSelectMixin(FieldRequestMixin):
             return super().render_to_response(context, **response_kwargs)
 
         form, field_name = context["form"], self.request.GET["_options"]
-        field = get_field(field_name, form)
+        _, bound = get_bound_field(field_name, form)
+        field = bound.field if bound is not None else None
         parent_name = getattr(getattr(field, "widget", None), "depends_on", None)
         if parent_name is None:
             raise Http404("No such field")
 
-        prefix = field_name.rpartition("-")[0]
-        parent_field = get_field(
-            f"{prefix}-{parent_name}" if prefix else parent_name, form
+        parent = bound.form[parent_name]
+        parent_field = parent.field
+        value = (
+            parent.value() if parent_field.disabled else self.request.GET.get("value")
         )
-        value = self.request.GET.get("value")
         return HttpResponse(
             get_dependent_select_options(field, field_name, parent_field, value)
         )

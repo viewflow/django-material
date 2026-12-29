@@ -26,7 +26,7 @@ from django.views.generic import UpdateView
 from django_filters.widgets import QueryArrayWidget
 
 from demo import settings as demo_settings
-from demo.crud.atlas.models import City
+from demo.crud.atlas.models import City, Country
 from demo.forms.forms import (
     EmailForm,
     ItemForm,
@@ -40,6 +40,7 @@ from demo.forms.models import Agenda
 from demo.forms.viewset import AgendaFilterSet
 from demo.staff import settings as staff_settings
 from material.forms import (
+    AjaxModelSelect,
     FormSet,
     FormSetField,
     FormSetPermissionsMixin,
@@ -1215,6 +1216,116 @@ class AutocompleteTests(BrowserTestCase):
             "el => new FormData(el.closest('form')).getAll(el.name)"
         )
         self.assertEqual(len(set(values)), 2)
+
+
+class RelatedPageTests(BrowserTestCase):
+    fixtures = ["atlas.json", "users.json"]
+
+    def test_rename_one_selected_country_keeps_the_other_chips(self):
+        page = self.page
+        page.goto(self.live_server_url + "/atlas/sea/7/change/")
+        countries = page.locator("main material-autocomplete")
+        values = "el => new FormData(el.closest('form')).getAll(el.name)"
+        original = countries.evaluate(values)
+        self.assertEqual(len(original), 2)
+        search = countries.get_by_role("combobox")
+        search.click()
+        expect(countries.get_by_role("option")).to_have_count(25)
+        search.press("Escape")
+        page.locator(".mf-relation > material-icon-button").click()
+        page.get_by_role("menuitem", name=re.compile("Change.*Greece")).click()
+        related = page.locator("#mf-related")
+        related.locator('[name="name"] input').fill("Hellas")
+        related.get_by_role("button", name="Save").click()
+        expect(related).to_have_count(0)
+        expect(countries.get_by_role("button", name="Remove Hellas")).to_be_visible()
+        expect(countries.get_by_role("button", name="Remove Turkey")).to_be_visible()
+        self.assertEqual(countries.evaluate(values), original)
+        with page.expect_response("**/?_autocomplete=basin_countries&q="):
+            search.click()
+
+    def test_add_correct_and_delete_without_leaving_the_draft(self):
+        page = self.page
+        url = self.live_server_url + "/atlas/city/add/"
+        page.goto(url)
+        name = page.locator("#id_name input")
+        name.fill("Draft city")
+        actions = page.locator(".mf-relation > material-icon-button")
+        actions.click()
+        page.get_by_role("menuitem", name="Add", exact=True).click()
+        related = page.locator("#mf-related")
+        expect(name).to_be_hidden()
+        expect(page).to_have_url(url)
+        self.assertEqual(len(page.context.pages), 1)
+        code = related.locator('[name="code"] input')
+        code.fill("DK")
+        related.locator('[name="name"] input').fill("New country")
+        related.get_by_role("combobox", name="Continent").click()
+        related.get_by_role("option", name="Asia", exact=True).click()
+        save = related.get_by_role("button", name="Save")
+        save.click()
+        expect(code).to_have_attribute("aria-invalid", "true")
+        code.fill("XYZ")
+        save.click()
+        expect(related).to_have_count(0)
+        expect(name).to_have_value("Draft city")
+        country = page.locator("#id_country")
+        expect(country.get_by_role("combobox")).to_contain_text("New country")
+        self.assertTrue(country.evaluate("el => el.matches(':focus-within')"))
+        actions.click()
+        page.get_by_role("menuitem", name="Delete").click()
+        related.get_by_role("button", name="Delete").click()
+        expect(related).to_have_count(0)
+        expect(country).to_have_js_property("value", "")
+        expect(page.get_by_role("button", name="Save", exact=True)).to_be_enabled()
+
+    def test_return_to_second_row_with_files_after_cancel_and_rename(self):
+        from demo.crud.atlas.viewset import CityViewset
+        from material.forms import ModelForm
+
+        class Destination(forms.Form):
+            country = forms.ModelChoiceField(
+                Country.objects.all(),
+                widget=AjaxModelSelect(lookups=["name__istartswith"]),
+            )
+
+        class Itinerary(ModelForm):
+            file = forms.FileField()
+            stops = FormSetField(forms.formset_factory(Destination, extra=2))
+
+            class Meta:
+                model = City
+                fields = ["name"]
+
+        self.enterContext(
+            patch.object(CityViewset, "get_create_form_class", return_value=Itinerary)
+        )
+        self.enterContext(
+            patch.object(CityViewset, "form_related_fields", ("stops.country",))
+        )
+        page = self.page
+        page.set_viewport_size({"width": 390, "height": 520})
+        page.goto(self.live_server_url + "/atlas/city/add/")
+        file = page.locator("input[type=file]")
+        file.set_input_files(
+            {"name": "route.txt", "mimeType": "text/plain", "buffer": b"route"}
+        )
+        fields = page.locator(".mf-relation").get_by_role("combobox")
+        for index, country in enumerate(("France", "Denmark")):
+            fields.nth(index).fill(country)
+            page.get_by_role("option", name=country, exact=True).click()
+        actions = page.locator(".mf-relation > material-icon-button").nth(1)
+        related = page.locator("#mf-related")
+        for cancel in (True, False):
+            actions.click()
+            page.get_by_role("menuitem", name="Change").click()
+            related.locator('[name="name"] input').fill("Renamed")
+            related.get_by_role("button", name="Cancel" if cancel else "Save").click()
+            expect(related).to_have_count(0)
+            expect(fields.first).to_have_value("France")
+            expect(fields.nth(1)).to_have_value("Denmark" if cancel else "Renamed")
+            expect(fields.nth(1)).to_be_focused()
+            self.assertEqual(file.evaluate("el => el.files[0].name"), "route.txt")
 
 
 class SignupFormTests(BrowserTestCase):

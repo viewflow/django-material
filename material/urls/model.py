@@ -64,6 +64,21 @@ class BaseModelViewset(Viewset):
     model = DEFAULT
     queryset = DEFAULT
     parent_field = None
+    form_related_fields = ()
+
+    def get_related_viewset(self, request, field):
+        """Choose a sibling for a bound field enabled in form_related_fields.
+
+        Override to choose a specific mount when the model has several routes.
+        """
+        matches = [
+            child
+            for child in getattr(self.parent, "_children", ())
+            if getattr(child, "model", None) is field.field.queryset.model
+            and not child.extra_kwargs
+        ]
+        if len(matches) == 1:
+            return matches[0]
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)

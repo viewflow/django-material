@@ -616,3 +616,9 @@ msgstr "Sab"
 msgctxt "one letter Saturday"
 msgid "S"
 msgstr "S"
+
+msgid "No actions available for this selection."
+msgstr "Nessuna azione disponibile per questa selezione."
+
+msgid "The saved record is not available for this field."
+msgstr "Il record salvato non è disponibile per questo campo."

@@ -688,8 +688,10 @@
     });
   }, true);
 
-  const setLock = (locked) => {
-    document.querySelectorAll('form :is(material-button, material-split-button), [data-list-save] material-button').forEach((button) => {
+  const setLock = (locked, ctx) => {
+    if (!ctx.sourceElement.matches('form')) return;
+    const scope = ctx.target?.originField ? ctx.target : document;
+    scope.querySelectorAll('form :is(material-button, material-split-button), [data-list-save] material-button').forEach((button) => {
       if (locked && !button.disabled) {
         button.disabled = true;
         button.dataset.locked = '';
@@ -699,12 +701,8 @@
       }
     });
   };
-  addEventListener('htmx:before:request', ({detail: {ctx}}) => {
-    if (ctx.sourceElement.matches('form')) setLock(true);
-  });
-  addEventListener('htmx:finally:request', ({detail: {ctx}}) => {
-    if (ctx.sourceElement.matches('form')) setLock(false);
-  });
+  addEventListener('htmx:before:request', ({detail: {ctx}}) => setLock(true, ctx));
+  addEventListener('htmx:finally:request', ({detail: {ctx}}) => setLock(false, ctx));
 
   addEventListener('click', ({target, detail}) => {
     const remove = target.closest?.('material-icon-button[data-remove]');
@@ -935,6 +933,10 @@
       item.addEventListener('materialMenuSelect', () => moveForm(handle, neighbor(handle, direction)));
       menu.append(item);
     }
+    showMenu(handle, menu);
+  };
+
+  const showMenu = (handle, menu) => {
     menu.setAttribute('aria-label', handle.ariaLabel);
     menu.addEventListener('materialMenuClose', () => {
       handle.setAttribute('aria-expanded', 'false');
@@ -1044,6 +1046,180 @@
   };
   addEventListener('input', suggestSlug);
   addEventListener('change', suggestSlug);
+
+  /* ---------- Related objects ---------- */
+
+  const relatedUrl = (field) => {
+    const form = field.closest('form');
+    const url = formUrl(form, {_related: field.getAttribute('name')});
+    if (field.dataset.dependsOn) {
+      url.searchParams.set('parent', form.elements.namedItem(field.dataset.dependsOn)?.value ?? '');
+    }
+    return url;
+  };
+
+  const relatedValues = (field) => field.multiple ? field.values : field.value ? [field.value] : [];
+
+  const openRelated = (field, action) => {
+    const container = field.closest('.mf-content');
+    if (!container || container.querySelector('#mf-related')) return;
+    const page = document.createElement('div');
+    page.id = 'mf-related';
+    page.setAttribute('hx-boost:inherited', 'false');
+    page.originField = field;
+    page.previousValue = action.value;
+    page.previousTitle = document.title;
+    page.previousTop = scrollY;
+    container.append(page);
+    htmx.ajax('GET', action.url, {source: page, target: page, select: '.mf-related-content', swap: 'innerHTML'});
+  };
+
+  const relatedMenu = async (button) => {
+    const field = button.previousElementSibling;
+    if (field.disabled || button.hasAttribute('aria-busy')) return;
+    button.setAttribute('aria-busy', 'true');
+    const url = relatedUrl(field);
+    for (const value of relatedValues(field)) url.searchParams.append('value', value);
+    const response = await fetch(url).catch(() => null);
+    const data = response?.ok ? await response.json().catch(() => null) : null;
+    button.removeAttribute('aria-busy');
+    if (!button.isConnected) return;
+    if (!data?.actions?.length) {
+      warn({message: response?.ok || response?.status === 404
+        ? gettext('No actions available for this selection.') : gettext('No connection to the server')});
+      return;
+    }
+    const menu = document.createElement('material-menu');
+    for (const action of data.actions) {
+      const item = document.createElement('material-menu-item');
+      item.textContent = action.label;
+      item.leadingIcon = action.icon;
+      if (action.object) item.supportingText = action.object;
+      item.addEventListener('materialMenuSelect', () => openRelated(field, action));
+      menu.append(item);
+    }
+    showMenu(button, menu);
+  };
+
+  const returnToField = (page) => {
+    const field = page.originField;
+    page.remove();
+    document.title = page.previousTitle;
+    field.focus({preventScroll: true});
+    scrollTo(0, page.previousTop);
+  };
+
+  const applyRelated = (field, previous, choice) => {
+    const values = [...relatedValues(field)];
+    const index = values.indexOf(previous);
+    if (index !== -1) values.splice(index, 1);
+    // Replace the option so both select and autocomplete refresh the visible label.
+    for (const option of field.querySelectorAll('material-option')) {
+      if (option.value === previous || option.value === choice?.value) option.remove();
+      else if (field.matches('material-autocomplete')) option.selected = false;
+    }
+    if (choice) {
+      const option = document.createElement('material-option');
+      option.value = choice.value;
+      option.textContent = choice.label;
+      field.append(option);
+      values.splice(index === -1 ? values.length : index, 0, choice.value);
+    }
+    if (field.multiple) field.values = [...new Set(values)];
+    else field.value = choice?.value ?? '';
+    // Invalidate pages fetched before the edit, including deleted options.
+    if (field.src) {
+      const src = field.src;
+      field.src = undefined;
+      field.src = src;
+    }
+    // A label-only change must not clear a dependent choice.
+    if (previous !== choice?.value) field.dispatchEvent(new Event('change', {bubbles: true}));
+  };
+
+  const savedRelated = async (page, result) => {
+    const field = page.originField;
+    let choice;
+    if (!result.deleted) {
+      // A new record may not belong to the field's queryset. Only the
+      // originating form can tell us the actual value and display label.
+      const url = relatedUrl(field);
+      url.searchParams.set('pk', result.pk);
+      const response = await fetch(url).catch(() => null);
+      if (!page.isConnected) return;
+      if (response?.ok) choice = await response.json().catch(() => null);
+      if (!choice && response?.status !== 404) {
+        returnToField(page);
+        warn({message: gettext('No connection to the server')});
+        return;
+      }
+    }
+    if (choice || page.previousValue !== undefined) applyRelated(field, page.previousValue, choice);
+    returnToField(page);
+    if (choice || result.deleted) notify({message: result.message});
+    else warn({message: gettext('The saved record is not available for this field.')});
+  };
+
+  addEventListener('click', ({target}) => {
+    const button = target.closest?.('.mf-relation > material-icon-button');
+    if (button) relatedMenu(button);
+    const page = target.closest?.('#mf-related');
+    if (page && target.closest('[data-return]') && !page.matches('[aria-busy]')) returnToField(page);
+  });
+
+  addEventListener('htmx:config:request', ({detail: {ctx}}) => {
+    if (!ctx.target?.originField) return;
+    const page = ctx.target;
+    page.setAttribute('aria-busy', 'true');
+    ctx.fetch = async (url, options) => {
+      const response = await fetch(url, {...options, redirect: 'error'});
+      if (!response.ok) throw new Error(response.statusText);
+      if (response.headers.get('content-type')?.includes('text/html')) {
+        const html = await readPage(response);
+        const next = new DOMParser().parseFromString(html, 'text/html');
+        if (!next.querySelector('.mf-related-content')) throw new Error('Missing related page');
+        dropScripts(next, response);
+        await loadHead(next.head);
+        response.text = async () => html;
+      }
+      return response;
+    };
+  });
+
+  addEventListener('htmx:after:request', (event) => {
+    const {ctx} = event.detail;
+    if (!ctx.target?.originField || !ctx.response.headers.get('content-type')?.includes('application/json')) return;
+    event.preventDefault();
+    ctx.target.inert = true;
+    savedRelated(ctx.target, JSON.parse(ctx.text));
+  });
+
+  addEventListener('htmx:before:swap', ({detail: {ctx, tasks}}) => {
+    if (!ctx.target?.originField) return;
+    const fragment = tasks[0].fragment;
+    dropScripts(fragment, ctx.response);
+    prepareTimeZones(fragment);
+    fragment.querySelectorAll('material-autocomplete[src]').forEach(field => {
+      field.setAttribute('src', new URL(field.getAttribute('src'), ctx.response.raw.url).href);
+    });
+    fragment.querySelectorAll('a[href]').forEach(link => link.target = '_blank');
+  });
+
+  addEventListener('htmx:after:swap', ({detail: {ctx}}) => {
+    const page = ctx.target;
+    if (!page?.originField) return;
+    page.removeAttribute('aria-busy');
+    page.querySelectorAll('[data-formset]').forEach(updateFormset);
+    scrollTo(0, 0);
+    nextFrame(() => focusFirst('.mf-errors, form [error], .mf-group:has(.mf-error) *', page) || focusFirst('h1', page));
+  });
+
+  addEventListener('htmx:error', ({detail: {ctx}}) => {
+    if (!ctx?.target?.originField) return;
+    ctx.target.removeAttribute('aria-busy');
+    if (!ctx.target.childElementCount) ctx.target.remove();
+    warn({message: gettext('No connection to the server')});
+  });
 
   // The options of a dependent select come from the page itself.
   const loadOptions = async (field, value) => {

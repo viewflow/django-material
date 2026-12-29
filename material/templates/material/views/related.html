@@ -1,0 +1,37 @@
+{% extends 'material/base.html' %}
+{% load i18n material %}
+
+{% block extrahead %}{% if form %}{% csp_nonce_attr form.media %}{% endif %}{% endblock %}
+{% block body %}
+  <div class="mf-related-content">
+    <header class="mf-header">
+      <material-icon-button data-return type="button" variant="standard" icon="arrow_back" aria-label="{% trans 'Back' %}"></material-icon-button>
+      <div>
+        <h1 tabindex="-1">{% if object %}{{ object }}{% else %}{% trans 'New' %}{% endif %}</h1>
+        {{ view.model|verbose_name|capfirst }}
+      </div>
+    </header>
+    <div class="mf-pane mf-narrow">
+      {% if form %}
+        <form method="post" action="{{ request.get_full_path }}" hx-post="{{ request.get_full_path }}" hx-target="#mf-related" hx-select=".mf-related-content" hx-swap="innerHTML settle:0"
+              {% if form.is_multipart %}enctype="multipart/form-data"{% endif %}>
+          {% csrf_token %}
+          {% if deletion_blocked or deleted_objects %}
+            {% include 'material/views/confirm_delete.html#confirmation' %}
+          {% else %}
+            {% include 'material/views/form.html#fields' %}
+          {% endif %}
+          <div class="mf-actions">
+            {% if not deletion_blocked %}
+              {% if deleted_objects %}<material-button icon="delete">{% trans 'Delete' %}</material-button>
+              {% else %}<material-button>{% trans 'Save' %}</material-button>{% endif %}
+            {% endif %}
+            <material-button variant="text" type="button" data-return>{% trans 'Cancel' %}</material-button>
+          </div>
+        </form>
+      {% else %}
+        {% object_data view.get_object_data view.layout %}
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

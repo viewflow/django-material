@@ -616,3 +616,9 @@ msgstr "周六"
 msgctxt "one letter Saturday"
 msgid "S"
 msgstr "六"
+
+msgid "No actions available for this selection."
+msgstr "当前选择没有可用操作。"
+
+msgid "The saved record is not available for this field."
+msgstr "此字段无法选择已保存的记录。"

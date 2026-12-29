@@ -618,3 +618,9 @@ msgstr "Сб"
 msgctxt "one letter Saturday"
 msgid "S"
 msgstr "С"
+
+msgid "No actions available for this selection."
+msgstr "Для выбранного значения нет доступных действий."
+
+msgid "The saved record is not available for this field."
+msgstr "Сохранённую запись нельзя выбрать в этом поле."

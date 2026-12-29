@@ -147,14 +147,15 @@ class FormMixin(object):
             # A dependent select has only the options for the other field
             parent_name = getattr(field.widget, "depends_on", None)
             if parent_name:
-                allowed = field.queryset
                 parent_field = self.fields[parent_name]
                 parent = parent_field.get_bound_field(self, parent_name).value()
-                queryset = get_dependent_queryset(field.widget, parent_field, parent)
-                if queryset is None:
-                    field.queryset = allowed.none()
-                else:
-                    field.queryset = queryset.filter(pk__in=allowed.values("pk"))
+                allowed = field.queryset
+                queryset = get_dependent_queryset(field, parent_field, parent)
+                field.queryset = queryset if queryset is not None else allowed.none()
+                # Keep the original scope for another parent, unless the form
+                # replaces the queryset after super().__init__().
+                field.widget.dependent_queryset = field.queryset
+                field.widget.allowed_queryset = allowed
 
     def _init_composite_field(self, name, field):
         if hasattr(field, "get_form"):

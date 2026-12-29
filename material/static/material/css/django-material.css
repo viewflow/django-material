@@ -308,6 +308,22 @@ a.mf-skip:focus {
 
 .mf-narrow { max-inline-size: 60rem; }
 
+.mf-relation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem;
+  align-items: start;
+}
+
+.mf-relation > material-icon-button { margin-block-start: 0.5rem; }
+
+/* The original controls stay connected, including pending uploads. */
+#mf-related:empty,
+.mf-content:has(> #mf-related:not(:empty)) > :not(#mf-related) { display: none; }
+
+.mf-related-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.mf-related-content .mf-header { gap: 1rem; }
+
 /* Keep space for the progress bar when the final message replaces it. */
 .mf-task-status { min-block-size: 2.5rem; }
 

@@ -616,3 +616,9 @@ msgstr "土"
 msgctxt "one letter Saturday"
 msgid "S"
 msgstr "土"
+
+msgid "No actions available for this selection."
+msgstr "この選択項目に対して実行できる操作はありません。"
+
+msgid "The saved record is not available for this field."
+msgstr "保存したレコードはこのフィールドでは選択できません。"

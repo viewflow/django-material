@@ -5,14 +5,14 @@
 
 {% block breadcrumbs_items %}{% block confirm-header-subtitle %}{% include "material/includes/model_breadcrumbs.html" %}{% endblock %}{% endblock %}
 
-{% block form-fields %}
+{% block form-fields %}{% partialdef confirmation inline %}
   {% if deletion_blocked %}
     {% include 'material/includes/protected_objects.html' %}
   {% else %}
     <p>{% blocktranslate with escaped_object=object %}"{{ escaped_object }}" and all of the following related items will be deleted{% endblocktranslate %}</p>
     {% include 'material/includes/deleted_objects.html' %}
   {% endif %}
-{% endblock %}
+{% endpartialdef %}{% endblock %}
 
 {% block form-actions-list %}
   {% if not deletion_blocked %}<material-button icon="delete">{% trans 'Delete' %}</material-button>{% endif %}

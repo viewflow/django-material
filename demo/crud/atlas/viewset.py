@@ -79,6 +79,7 @@ class CityViewset(
     list_search_fields = ["name"]
     queryset = model._default_manager.select_related("country")
     form_widgets = {"country": AjaxModelSelect(lookups=["name__istartswith"])}
+    form_related_fields = ("country",)
 
     def get_create_form_class(self, request):
         """
@@ -347,6 +348,7 @@ class SeaViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
         "sea_area",
     )
     list_filterset_class = filters.SeaFilterSet
+    form_related_fields = ("basin_countries",)
     form_layout = Layout(
         "ocean",
         Row("name", "parent"),

@@ -2053,7 +2053,37 @@ class _WidgetElement(ElementTree.Element):
         super().__init__("mf-widget")
 
 
+def _append_related_buttons(root, related_field):
+    """Wrap the rendered control after tabular formsets have set row labels."""
+    for parent in list(root.iter()):
+        for index, control in enumerate(parent):
+            if control.tag not in ("material-select", "material-autocomplete"):
+                continue
+            if not (relation := related_field(control.get("name", ""))):
+                continue
+            bound, _ = relation
+            label = f"{gettext('Actions')} · {_plain_text(bound.label or bound.name)}"
+            group = parent[index] = ElementTree.Element("div", {"class": "mf-relation"})
+            group.append(control)
+            ElementTree.SubElement(
+                group,
+                "material-icon-button",
+                {
+                    "type": "button",
+                    "variant": "standard",
+                    "icon": "more_vert",
+                    "aria-label": label,
+                    "title": label,
+                    "aria-haspopup": "menu",
+                    "aria-expanded": "false",
+                    "data-row-label": label,
+                },
+            )
+
+
 def _render_html(root, context):
+    if context and (related_field := context.get("material_related_field")):
+        _append_related_buttons(root, related_field)
     html = ElementTree.tostring(root, encoding="unicode", method="html")
     if "<mf-value>" not in html and "<mf-widget>" not in html:
         return mark_safe(html)

@@ -617,3 +617,9 @@ msgstr "Суб"
 msgctxt "one letter Saturday"
 msgid "S"
 msgstr "С"
+
+msgid "No actions available for this selection."
+msgstr "Нема доступних радњи за овај избор."
+
+msgid "The saved record is not available for this field."
+msgstr "Сачувани запис није доступан за ово поље."

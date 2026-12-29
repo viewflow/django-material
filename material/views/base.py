@@ -5,17 +5,20 @@
 # LICENSE_EXCEPTION and the Commercial licence defined in file 'COMM_LICENSE',
 # which is part of this source code package.
 
+from functools import partial
 from typing import Any
 
 from django import forms
 from django.db import router, transaction
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.utils.functional import cached_property
+from django.utils.translation import gettext as _
 
 from material.forms import FormAjaxCompleteMixin, FormDependentSelectMixin, Span
 from material.forms.forms import ModelFormMixin
 from material.forms.renderers import _exclude_value_fields, _layout_nodes
 from material.utils import has_object_perm, viewprop
+from .related import RelatedPageMixin, related_field, related_response
 
 
 def _update_form_factory(viewset):
@@ -86,6 +89,7 @@ class _ModelFormViewMixin(
     FormLayoutMixin,
     FormDependentSelectMixin,
     FormAjaxCompleteMixin,
+    RelatedPageMixin,
 ):
     """Save the parent and all related forms in one transaction."""
 
@@ -93,6 +97,8 @@ class _ModelFormViewMixin(
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
+        if self.is_related:
+            kwargs.setdefault("auto_id", "id_related_%s")
         if self.parent_object is not None and kwargs.get("instance") is None:
             kwargs["instance"] = self.model(
                 **{self.viewset.parent_field: self.parent_object}
@@ -119,6 +125,15 @@ class _ModelFormViewMixin(
                     form.instance
                 )
         return form
+
+    def render_to_response(self, context, **kwargs):
+        if self.request.method == "GET" and "_related" in self.request.GET:
+            return related_response(self, context["form"])
+        if not self.is_related and getattr(self.viewset, "form_related_fields", ()):
+            context["material_related_field"] = partial(
+                related_field, self, context["form"]
+            )
+        return super().render_to_response(context, **kwargs)
 
     def has_add_permission(self, request):
         if self.viewset is not None:
@@ -165,6 +180,10 @@ class _ModelFormViewMixin(
             if hasattr(self.viewset, "log_action"):
                 self.viewset.log_action(
                     self.request, [self.object], action=action, form=form, using=using
+                )
+            if self.is_related:
+                return JsonResponse(
+                    {"pk": str(self.object.pk), "message": _("Changes saved.")}
                 )
             transaction.on_commit(self.message_user, using=using)
         return response

@@ -13,7 +13,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import router, transaction
 from django.db.models.deletion import Collector, ProtectedError, RestrictedError
-from django.http import Http404, HttpResponseRedirect
+from django.http import Http404, HttpResponseRedirect, JsonResponse
 from django.utils.decorators import method_decorator
 from django.utils.functional import cached_property
 from django.utils.html import format_html
@@ -22,6 +22,7 @@ from django.views import generic
 
 from material.utils import DEFAULT, has_object_perm
 from .base import _ViewsetQuerysetMixin
+from .related import RelatedPageMixin
 
 
 class _CascadeDenied(Exception):
@@ -189,7 +190,9 @@ class _DeletionMixin:
 
 
 @method_decorator(login_required, name="dispatch")
-class DeleteModelView(_DeletionMixin, _ViewsetQuerysetMixin, generic.DeleteView):
+class DeleteModelView(
+    _DeletionMixin, _ViewsetQuerysetMixin, RelatedPageMixin, generic.DeleteView
+):
     viewset = None
     title = _("Delete")
 
@@ -247,6 +250,8 @@ class DeleteModelView(_DeletionMixin, _ViewsetQuerysetMixin, generic.DeleteView)
                 self.object.delete()
         except _BLOCKED as error:
             return self._blocked_response(form, error)
+        if self.is_related:
+            return JsonResponse({"deleted": True, "message": _("Changes saved.")})
         messages.add_message(
             self.request, messages.SUCCESS, message, fail_silently=True
         )

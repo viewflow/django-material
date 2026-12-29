@@ -17,10 +17,13 @@ from django.views import generic
 from material.utils import get_object_data, has_object_perm, viewprop
 
 from .base import FormLayoutMixin, _update_form_factory, _ViewsetQuerysetMixin
+from .related import RelatedPageMixin
 
 
 @method_decorator(login_required, name="dispatch")
-class DetailModelView(_ViewsetQuerysetMixin, FormLayoutMixin, generic.DetailView):
+class DetailModelView(
+    _ViewsetQuerysetMixin, FormLayoutMixin, RelatedPageMixin, generic.DetailView
+):
     viewset = None
     page_actions = None
     object_actions = None
