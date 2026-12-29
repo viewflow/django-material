@@ -217,7 +217,9 @@
     if (target.dataset.submit) document.getElementById(target.dataset.submit).requestSubmit();
     if (target.dataset.submitName) {
       // Only the chosen action is a submitter. Enter keeps the default save.
-      const form = target.closest('form');
+      const id = target.closest('material-split-button[form]')?.getAttribute('form');
+      const form = id ? document.getElementById(id) : target.closest('form');
+      if (!form) return;
       const button = Object.assign(document.createElement('button'), {
         type: 'submit', hidden: true, name: target.dataset.submitName, value: detail.value,
       });
@@ -691,7 +693,7 @@
   const setLock = (locked, ctx) => {
     if (!ctx.sourceElement.matches('form')) return;
     const scope = ctx.target?.originField ? ctx.target : document;
-    scope.querySelectorAll('form :is(material-button, material-split-button), [data-list-save] material-button').forEach((button) => {
+    scope.querySelectorAll(':is(material-button, material-split-button):is(form *, [form])').forEach((button) => {
       if (locked && !button.disabled) {
         button.disabled = true;
         button.dataset.locked = '';

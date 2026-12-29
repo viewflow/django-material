@@ -284,6 +284,18 @@ a.mf-skip:focus {
 
 .mf-header h1 a { color: inherit; }
 
+.mf-header:has(.mf-save-on-top) { flex-wrap: wrap; }
+
+.mf-header:has(.mf-save-on-top) > div { flex-basis: 7rem; }
+
+.mf-save-on-top {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+  padding-inline-start: 0.5rem;
+}
+
 :is(.mf-header, .mf-value) a:not(:hover) { text-decoration: none; }
 
 /* What kind of object it is, next to its name */
@@ -1466,7 +1478,7 @@ a[slot="help-link"] { margin-inline-start: 0.3em; }
   .mf-menu,
   .mf-float,
   .mf-panes > material-side-sheet,
-  .mf-content :is(material-button, material-icon-button, material-pagination) { display: none !important; }
+  .mf-content :is(material-button, material-split-button, material-icon-button, material-pagination) { display: none !important; }
 
   /* A flexbox or a grid goes to the next sheet as a whole, a scroll box cuts off
      its end */

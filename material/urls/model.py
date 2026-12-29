@@ -315,6 +315,8 @@ class ModelViewset(
     # edits to create_form_class. Include only the fields and inline formsets
     # that may be copied there. Omitted fields use their model defaults.
     form_save_actions = ()
+    # Repeat the Save button and its permitted actions beside the page title.
+    save_on_top = False
 
     def get_object_url(self, request, obj):
         if self.has_change_permission(request.user, obj):

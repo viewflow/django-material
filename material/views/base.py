@@ -95,6 +95,10 @@ class _ModelFormViewMixin(
 
     save_as_new = False
 
+    @viewprop
+    def save_on_top(self):
+        return getattr(self.viewset, "save_on_top", False)
+
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         if self.is_related:

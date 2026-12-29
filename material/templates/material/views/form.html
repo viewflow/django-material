@@ -3,6 +3,11 @@
 
 {% block extrahead %}{{ block.super }}{% if form %}{% csp_nonce_attr form.media %}{% endif %}{% endblock %}
 
+{% block page-content %}
+  {# Check permissions once for both Save menus. #}
+  {% with save_continue=view.can_save_and_continue save_another=view.can_save_and_add_another save_copy=view.can_save_as_new %}{{ block.super }}{% endwith %}
+{% endblock %}
+
 {% block page-icon %}{% if viewset.icon %}<span class="mf-icon">{{ viewset.icon }}</span>{% endif %}{% endblock %}
 
 {% block page-title %}{% block form-header-title %}{% if view.object.pk %}
@@ -12,19 +17,24 @@
 
 {% block page-subtitle %}{% block form-header-subtitle %}{% block breadcrumbs_items %}{% include "material/includes/model_breadcrumbs.html" %}{% endblock %}{% endblock %}{% endblock %}
 
-{% block page-toolbar-actions %}{% block form-header-menu %}{% include 'material/includes/view_action_menu.html' %}{% endblock %}{{ block.super }}{% endblock %}
+{% block page-toolbar-actions %}
+  {% if view.save_on_top %}<span class="mf-save-on-top">{% include 'material/includes/form_actions.html' with form_id="mf-form" %}{% endif %}
+  {% block form-header-menu %}{% include 'material/includes/view_action_menu.html' %}{% endblock %}
+  {% if view.save_on_top %}</span>{% endif %}
+  {{ block.super }}
+{% endblock %}
 
 {% block content %}
   {% block form-cell %}
     <div class="mf-pane {% block detail-cell-span %}mf-narrow{% endblock %}">
       {% block form %}
-        <form method="post" action="{{ request.get_full_path }}"{% if form.is_multipart %} enctype="multipart/form-data"{% endif %}{% block form-attrs %}{% endblock %}>
+        <form method="post" action="{{ request.get_full_path }}"{% if view.save_on_top %} id="mf-form"{% endif %}{% if form.is_multipart %} enctype="multipart/form-data"{% endif %}{% block form-attrs %}{% endblock %}>
           {% csrf_token %}
           {% if view.save_as_new %}<input type="hidden" name="_saveasnew" value="1">{% endif %}
           {% block form-fields %}{% partialdef fields inline %}{% if form.layout %}{% render form form.layout %}{% else %}{% render form view.layout %}{% endif %}{% endpartialdef %}{% endblock %}
           {% block form-actions %}
             <div class="mf-actions">{% block form-actions-list %}
-              {% include 'material/includes/form_actions.html' %}
+              {% include 'material/includes/form_actions.html' with form_id="" %}
               {% if view.parent_object %}<material-button variant="text" data-list-link href="{% reverse viewset 'list' %}">{% trans 'Cancel' %}</material-button>{% endif %}
             {% endblock %}</div>
           {% endblock %}

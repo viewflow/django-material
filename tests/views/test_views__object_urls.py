@@ -280,12 +280,40 @@ class ObjectURLTests(TestCase):
     def test_save_actions_are_opt_in(self):
         add = "/product/add/"
         form = self.client.get(add)
+        self.assertNotContains(form, 'form="mf-form"')
         self.assertNotContains(form, "<material-split-button")
         self.assertContains(form, "<material-button>Save</material-button>")
         response = self.client.post(
             add, {"name": "First", "code": "ABC", "_continue": "1"}
         )
         self.assertRedirects(response, "/product/ABC/detail/")
+
+    def test_save_on_top_uses_one_form_and_only_on_add_and_change(self):
+        Product.objects.create(code="ABC", name="Lens")
+        with patch.object(ProductViewset, "save_on_top", True):
+            for url in ("/product/add/", "/product/ABC/change/"):
+                with self.subTest(url=url):
+                    response = self.client.get(url)
+                    self.assertContains(response, 'id="mf-form"', count=1)
+                    self.assertContains(
+                        response,
+                        '<material-button form="mf-form">Save</material-button>',
+                    )
+                    self.assertContains(
+                        response, "<material-button>Save</material-button>"
+                    )
+            self.assertNotContains(
+                self.client.get("/product/ABC/delete/"), 'form="mf-form"'
+            )
+
+    def test_both_save_menus_use_the_same_permissions(self):
+        Product.objects.create(code="last", name="Draft")
+        with patch.object(EntryViewset, "save_on_top", True):
+            response = self.client.get("/entry/7/last/change/")
+        self.assertContains(response, "<material-split-button", count=2)
+        self.assertContains(response, 'data-submit-name="_continue"', count=2)
+        self.assertNotContains(response, 'data-submit-name="_addanother"')
+        self.assertNotContains(response, 'data-submit-name="_saveasnew"')
 
     def test_default_save_keeps_the_custom_destination_for_an_add_only_user(self):
         add = "/entry/7/add/"

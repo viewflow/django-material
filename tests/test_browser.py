@@ -37,7 +37,7 @@ from demo.forms.forms import (
     WidgetsForm,
 )
 from demo.forms.models import Agenda
-from demo.forms.viewset import AgendaFilterSet
+from demo.forms.viewset import AgendaFilterSet, AgendaViewset
 from demo.staff import settings as staff_settings
 from material.forms import (
     AjaxModelSelect,
@@ -1839,9 +1839,23 @@ class SignupFormTests(BrowserTestCase):
 
 class AgendaFormTests(BrowserTestCase):
     def choose_save_action(self, name):
-        save = self.page.locator("main material-split-button")
+        save = self.page.locator("main header material-split-button")
         save.get_by_role("button", name="More options").click()
         save.get_by_role("menuitem", name=name).click()
+
+    @patch.object(AgendaViewset, "form_save_actions", ())
+    def test_plain_header_save_validates_and_submits_the_same_form(self):
+        root = self.live_server_url + "/forms/agenda/"
+        self.page.goto(root + "add/")
+        main = self.page.locator("main")
+        top = main.locator("header").get_by_role("button", name="Save", exact=True)
+        meeting = main.get_by_role("textbox", name="Meeting")
+        top.click()
+        expect(meeting).to_be_focused()
+        meeting.fill("Budget review")
+        top.click()
+        expect(self.page).to_have_url(root)
+        expect(main.get_by_role("link", name="Budget review")).to_be_visible()
 
     def test_save_menu_on_a_narrow_screen_with_the_keyboard(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
@@ -1850,7 +1864,7 @@ class AgendaFormTests(BrowserTestCase):
         main = self.page.locator("main")
         meeting = main.get_by_role("textbox", name="Meeting")
         meeting.fill("Weekly planning")
-        save = main.locator("material-split-button")
+        save = main.locator("form material-split-button")
         toggle = save.get_by_role("button", name="More options")
         toggle.press("Enter")
         edit = save.get_by_role("menuitem", name="Save and continue editing")
@@ -1868,6 +1882,16 @@ class AgendaFormTests(BrowserTestCase):
         self.page.keyboard.press("Enter")
         expect(main.get_by_role("heading", level=1)).to_have_text("Weekly planning")
         expect(save.locator("material-menu-item")).to_have_count(3)
+        top = main.locator("header material-split-button")
+        expect(top.locator("material-menu-item")).to_have_count(3)
+        expect(top).to_be_in_viewport()
+        self.assertLessEqual(
+            self.page.evaluate("document.documentElement.scrollWidth"), 390
+        )
+        meeting.fill("Weekly review")
+        top.get_by_role("button", name="Save", exact=True).press("Enter")
+        expect(self.page).to_have_url(root)
+        expect(main.get_by_role("link", name="Weekly review")).to_be_visible()
 
     def test_retry_save_as_new_after_a_topic_error(self):
         root = self.live_server_url + "/forms/agenda/"
@@ -1892,7 +1916,7 @@ class AgendaFormTests(BrowserTestCase):
         expect(main.get_by_role("heading", level=1)).to_have_text("New")
         expect(main.locator('[data-submit-name="_saveasnew"]')).to_have_count(0)
         subject.fill("Priorities")
-        main.get_by_role("button", name="Save", exact=True).click()
+        main.locator("header").get_by_role("button", name="Save", exact=True).click()
         expect(self.page).to_have_url(root)
         expect(main.get_by_role("link", name="Monday standup")).to_be_visible()
         main.get_by_role("link", name="Tuesday standup").click()
@@ -1998,7 +2022,7 @@ class AgendaFormTests(BrowserTestCase):
         self.page.goto(self.live_server_url + "/forms/agenda/add/")
         main = self.page.locator("main")
         main.get_by_role("textbox", name="Meeting").fill("Spring review")
-        main.get_by_role("button", name="Save", exact=True).click()
+        main.locator("form").get_by_role("button", name="Save", exact=True).click()
         main.get_by_role("link", name="Spring review").click()
         main.get_by_role("textbox", name="Meeting").fill("Unsaved name")
         main.get_by_role("button", name="Actions", exact=True).click()
@@ -2051,7 +2075,7 @@ class AgendaFormTests(BrowserTestCase):
         first = main.get_by_role("textbox", name="Subject 1")
         start = main.get_by_role("button", name="Drag handle Topics 1")
         last = main.get_by_role("button", name="Drag handle Topics 3")
-        save = main.get_by_role("button", name="Save", exact=True)
+        save = main.locator("form").get_by_role("button", name="Save", exact=True)
         last.drag_to(start)
         save.click()
         expect(main.get_by_role("cell", name="Set goals")).to_be_visible()

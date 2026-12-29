@@ -1,12 +1,10 @@
 {% load i18n %}
-{% with edit=view.can_save_and_continue another=view.can_save_and_add_another copy=view.can_save_as_new %}
-  {% if edit or another or copy %}
-    <material-split-button label="{% trans 'Save' %}">
-      {% if edit %}<material-menu-item data-submit-name="_continue" value="1" leading-icon="edit">{% trans 'Save and continue editing' %}</material-menu-item>{% endif %}
-      {% if another %}<material-menu-item data-submit-name="_addanother" value="1" leading-icon="add">{% trans 'Save and add another' %}</material-menu-item>{% endif %}
-      {% if copy %}<material-menu-item data-submit-name="_saveasnew" value="1" leading-icon="content_copy">{% trans 'Save as new' %}</material-menu-item>{% endif %}
-    </material-split-button>
-  {% else %}
-    <material-button>{% trans 'Save' %}</material-button>
-  {% endif %}
-{% endwith %}
+{% if save_continue or save_another or save_copy %}
+  <material-split-button label="{% trans 'Save' %}"{% if form_id %} form="{{ form_id }}"{% endif %}>
+    {% if save_continue %}<material-menu-item data-submit-name="_continue" value="1" leading-icon="edit">{% trans 'Save and continue editing' %}</material-menu-item>{% endif %}
+    {% if save_another %}<material-menu-item data-submit-name="_addanother" value="1" leading-icon="add">{% trans 'Save and add another' %}</material-menu-item>{% endif %}
+    {% if save_copy %}<material-menu-item data-submit-name="_saveasnew" value="1" leading-icon="content_copy">{% trans 'Save as new' %}</material-menu-item>{% endif %}
+  </material-split-button>
+{% else %}
+  <material-button{% if form_id %} form="{{ form_id }}"{% endif %}>{% trans 'Save' %}</material-button>
+{% endif %}
