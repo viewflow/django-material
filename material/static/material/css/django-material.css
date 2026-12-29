@@ -782,6 +782,17 @@ material-transfer::part(label) {
 
 .mf-fieldset > material-button { justify-self: start; }
 
+/* The tab already shows the legend. Keep it as the fieldset's accessible name. */
+@media screen {
+  .mf-tabs ~ [role=tabpanel] > .mf-fieldset > legend {
+    position: absolute;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+  }
+}
+
 details.mf-fieldset { display: block; }
 .mf-fieldset > summary {
   position: relative;
@@ -1492,6 +1503,9 @@ a[slot="help-link"] { margin-inline-start: 0.3em; }
   :is(.mf-content, .mf-form) > * { margin-block-end: 1rem; }
 
   .mf-list { overflow: visible; }
+
+  .mf-tabs { display: none; }
+  .mf-tabs ~ [role=tabpanel][hidden] { display: block !important; }
 
   details.mf-fieldset::details-content { content-visibility: visible; }
   .mf-fieldset > :is(legend, summary),

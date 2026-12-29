@@ -22,6 +22,7 @@ from material.forms import (
     Row,
     SlugInput,
     Span,
+    Tabs,
     TabularFormSet,
     TotalCounterWidget,
     Value,
@@ -327,8 +328,7 @@ class SignupForm(ModelForm, PersonForm):
     layout = Layout(
         "username",
         Row("first_name", "last_name", "date_of_birth"),
-        "emails",
-        FormSet("addresses", card_desktop=6),
+        Tabs("emails", FormSet("addresses", card_desktop=6)),
     )
 
     class Meta:

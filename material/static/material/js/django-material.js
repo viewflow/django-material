@@ -95,9 +95,31 @@
     return field.matches(':focus-within');
   });
 
-  // Reveal every enclosing section before the invalid control takes focus.
-  addEventListener('invalid', ({target}) => {
-    for (let parent = target.parentElement; parent; parent = parent.parentElement) {
+  addEventListener('materialTabSelect', ({target, detail}) => {
+    if (!target.matches('material-tabs.mf-tabs')) return;
+    for (const tab of target.children) {
+      document.getElementById(tab.panel).hidden = tab.value !== detail.value;
+    }
+  });
+
+  // The browser reports every invalid field before focusing the first one.
+  // Keep that field's tab visible even if another tab has errors too.
+  const validatingTabs = new WeakSet();
+  addEventListener('invalid', (event) => {
+    for (let parent = event.target.parentElement; parent; parent = parent.parentElement) {
+      if (parent.matches('.mf-tabs ~ [role=tabpanel]')) {
+        const tabs = parent.parentElement.firstElementChild;
+        if (validatingTabs.has(tabs)) {
+          if (parent.hidden) event.preventDefault();
+          continue;
+        }
+        validatingTabs.add(tabs);
+        setTimeout(() => validatingTabs.delete(tabs), 0);
+        if (parent.hidden) {
+          const tab = [...tabs.children].find((item) => item.panel === parent.id);
+          tab?.shadowRoot?.querySelector('[role=tab]')?.click();
+        }
+      }
       if (!parent.matches('details.mf-fieldset:not([open])')) continue;
       parent.dataset.reveal = '';
       parent.open = true;
@@ -753,7 +775,7 @@
     const values = new Map();
     fields.querySelectorAll('[name]:not([disabled])').forEach((field) => {
       // Django's hidden fields (IDs, management counts) stay enabled.
-      if (field.closest('[hidden]')) return;
+      if (field.closest('[hidden]:not([role=tabpanel])')) return;
       const name = field.getAttribute('name');
       values.set(field, data.getAll(name));
       data.delete(name);
@@ -824,7 +846,7 @@
   // Keep the live controls (including files) and change only references to
   // the row prefix, including those in a nested formset's empty template.
   const rowReferences = new Set([
-    'name', 'id', 'for', 'aria-describedby', 'aria-labelledby', 'data-formset', 'data-depends-on',
+    'name', 'id', 'for', 'panel', 'aria-describedby', 'aria-labelledby', 'data-formset', 'data-depends-on',
     'data-slug-from', 'data-order', 'data-duration', 'data-csv', 'src',
   ]);
 

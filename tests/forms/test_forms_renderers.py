@@ -25,6 +25,7 @@ from material.forms import (
     Row,
     SlugInput,
     Span,
+    Tabs,
     TabularFormSet,
 )
 from material.forms.renderers import AUTO, FormLayout, WidgetRenderer, _children_sizes
@@ -815,6 +816,47 @@ class FieldSetTests(SimpleTestCase):
         root = layout.render_form(ContactForm())
         self.assertEqual(len(root.findall(".//details")), 3)
         self.assertIsNone(root.find(".//details[@open]"))
+
+
+class TabsTests(SimpleTestCase):
+    class ContactForm(forms.Form):
+        name = forms.CharField()
+        email = forms.EmailField()
+        city = forms.CharField()
+        token = forms.CharField(widget=forms.HiddenInput, required=False)
+
+    layout = Layout(
+        Tabs("name", FieldSet("Private", "token"), FieldSet("Contact", "email"), "city")
+    )
+
+    def test_first_invalid_tab_opens_and_each_invalid_tab_has_a_badge(self):
+        root = self.layout.render_form(self.ContactForm({"name": "Jo"}))
+        tabs = root.findall(".//material-tab")
+        self.assertEqual(
+            [tab.get("label") for tab in tabs], ["Name", "Contact", "City"]
+        )
+        self.assertEqual(len(root.findall(".//input[@name='token']")), 1)
+        for index, tab in enumerate(tabs):
+            panel = root.find(f".//*[@id='{tab.get('panel')}']")
+            self.assertEqual("selected" in tab.attrib, index == 1)
+            self.assertEqual("hidden" in panel.attrib, index != 1)
+            self.assertEqual(tab.find("material-badge") is not None, index != 0)
+
+        root = self.layout.render_form(self.ContactForm(prefix="people-__prefix__"))
+        self.assertIsNone(root.find(".//material-badge"))
+        self.assertEqual(root.find(".//material-tab[@selected]").get("label"), "Name")
+        for tab in root.findall(".//material-tab"):
+            self.assertIn("people-__prefix__-", tab.get("panel"))
+
+    def test_a_single_visible_group_keeps_its_legend_without_a_tab_bar(self):
+        layout = Layout(Tabs("token", FieldSet("Contact", Row("name", "email"))))
+        root = layout.render_form(self.ContactForm())
+        self.assertIsNone(root.find(".//material-tabs"))
+        self.assertEqual(root.findtext(".//legend"), "Contact")
+
+    def test_an_untitled_group_needs_a_fieldset(self):
+        with self.assertRaisesMessage(ValueError, "titled FieldSet"):
+            Tabs(Row("name", "email"), "city")
 
 
 class HiddenFieldTests(SimpleTestCase):

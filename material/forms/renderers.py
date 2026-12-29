@@ -29,6 +29,7 @@ from datetime import datetime, timedelta
 from functools import lru_cache
 from typing import List, Optional, Type, Union
 from urllib.parse import urlsplit
+from uuid import uuid4
 from xml.etree import ElementTree
 
 from django import forms
@@ -1864,6 +1865,16 @@ class Caption(LayoutNode):
         _append_title(root, self.text, "h4", "title-small")
 
 
+def _first_error(group):
+    """Include errors from nested forms and formsets in the rendered group."""
+    for element in group.iter():
+        if "error" in element.attrib:
+            return element.get("error-text", "")
+        if element.get("role") == "alert":
+            return " ".join(element.itertext())
+    return None
+
+
 class FieldSet(Column):
     """A titled group of fields.
 
@@ -1883,12 +1894,70 @@ class FieldSet(Column):
         wrapper = ElementTree.SubElement(root, tag, {"class": "mf-fieldset"})
         _append_title(wrapper, self.title, heading)
         super().append(layout, form, wrapper)
-        # Nested forms and formsets render their own errors inside the group.
-        if self.collapsed and (
-            wrapper.find(".//*[@error]") is not None
-            or wrapper.find(".//*[@role='alert']") is not None
-        ):
+        if self.collapsed and _first_error(wrapper) is not None:
             wrapper.set("open", "")
+
+
+class Tabs(Column):
+    """Show fields, formsets or titled field groups as tabs of one form.
+
+    Use `Tabs("emails", FormSet("addresses", card_desktop=6))` for two
+    formsets, or `Tabs(FieldSet("Contact", "email", "phone"), "notes")`.
+    """
+
+    def __init__(self, *elements, **kwargs):
+        super().__init__(*elements, **kwargs)
+        for child in self.children:
+            if not isinstance(child, (Span, FieldSet)):
+                raise ValueError("Group fields in a titled FieldSet inside Tabs.")
+
+    @staticmethod
+    def _label(child, form):
+        if isinstance(child, FieldSet):
+            if not child.title:
+                raise ValueError("A FieldSet inside Tabs needs a title.")
+            return _plain_text(child.title)
+        return _plain_text(
+            form[child.field_name].label or pretty_name(child.field_name)
+        )
+
+    def append(self, layout, form, root):
+        children = [child for child in self.children if _is_visible(child, form)]
+        if len(children) < 2 or isinstance(layout, ValueLayout):
+            return super().append(layout, form, root)
+
+        wrapper = ElementTree.SubElement(root, "div", {"class": "mf-column"})
+        if self.id_:
+            wrapper.set("id", self.id_)
+        tabs = ElementTree.SubElement(wrapper, "material-tabs", {"class": "mf-tabs"})
+        if len(children) > 3:
+            tabs.set("scrollable", "")
+        # Keep the form prefix so a new formset row gets its own panel IDs.
+        prefix = form.add_prefix(f"mf-tabs-{uuid4().hex}")
+        first_invalid = None
+        for index, child in enumerate(children):
+            panel_id = f"{prefix}-{index}"
+            panel = ElementTree.SubElement(
+                wrapper, "div", {"id": panel_id, "role": "tabpanel", "hidden": ""}
+            )
+            child.append(layout, form, panel)
+            attrs = {
+                "value": str(index),
+                "label": self._label(child, form),
+                "panel": panel_id,
+            }
+            tab = ElementTree.SubElement(tabs, "material-tab", attrs)
+            error = _first_error(panel)
+            if error is not None:
+                ElementTree.SubElement(
+                    tab, "material-badge", {"slot": "badge", "aria-label": error}
+                )
+                if first_invalid is None:
+                    first_invalid = tab, panel
+
+        tab, panel = first_invalid or (tabs[0], wrapper[1])
+        tab.set("selected", "")
+        del panel.attrib["hidden"]
 
 
 class Tag(LayoutNode):

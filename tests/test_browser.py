@@ -41,12 +41,14 @@ from demo.forms.viewset import AgendaFilterSet, AgendaViewset
 from demo.staff import settings as staff_settings
 from material.forms import (
     AjaxModelSelect,
+    FieldSet,
     FormSet,
     FormSetField,
     FormSetPermissionsMixin,
     InlineFormSetField,
     Layout,
     SlugInput,
+    Tabs,
     TabularFormSet,
     TotalCounterWidget,
 )
@@ -1258,6 +1260,7 @@ class AutocompleteTests(BrowserTestCase):
 
     def test_clearing_a_country_restores_the_first_page_and_scrolling_appends(self):
         self.page.goto(self.live_server_url + "/forms/signup/")
+        self.page.get_by_role("tab", name="Addresses").click()
         card = self.page.get_by_role("group", name="Addresses 1")
         picker = card.locator("material-autocomplete")
         country = picker.get_by_role("combobox")
@@ -1596,6 +1599,73 @@ class RelatedPageTests(BrowserTestCase):
 class SignupFormTests(BrowserTestCase):
     fixtures = ["atlas.json", "users.json"]
 
+    def test_first_invalid_tab_stays_open_until_its_fields_are_valid(self):
+        layout = Layout(
+            Tabs(
+                FieldSet("Account", "username"),
+                FieldSet("Name", "first_name", "last_name"),
+            ),
+            "date_of_birth",
+            "emails",
+            "addresses",
+        )
+        self.enterContext(patch.object(SignupForm, "layout", layout))
+        page = self.page
+        page.goto(self.live_server_url + "/forms/signup/")
+        username = page.get_by_role("textbox", name="Username")
+        first_name = page.get_by_role("textbox", name="First name")
+        save = page.get_by_role("button", name="Save", exact=True)
+        username.fill("")
+        page.get_by_role("tab", name="Name").click()
+        first_name.fill("")
+        save.click()
+        expect(username).to_be_focused()
+        username.fill("sam.rivera")
+        save.click()
+        expect(first_name).to_be_focused()
+
+    def test_print_includes_both_formsets(self):
+        page = self.page
+        page.goto(self.live_server_url + "/forms/signup/")
+        page.emulate_media(media="print")
+        expect(page.get_by_role("tablist")).to_be_hidden()
+        expect(page.get_by_role("textbox", name="Email 1")).to_be_visible()
+        expect(page.get_by_role("textbox", name="Postal code 1")).to_be_visible()
+
+    def test_tabs_in_new_rows_stay_independent_after_renumbering(self):
+        layout = Layout(Tabs("email", "description"))
+        self.enterContext(patch.object(EmailForm, "layout", layout, create=True))
+        page = self.page
+        page.goto(self.live_server_url + "/forms/signup/")
+        page.get_by_role("button", name="Add Emails").click()
+        row = page.get_by_role("group", name="Emails 3")
+        row.get_by_role("tab", name="Description").click()
+        row.get_by_role("textbox", name="Description 3").fill("Work")
+        page.get_by_role("button", name="Remove Emails 2").click()
+        row = page.get_by_role("group", name="Emails 2")
+        expect(row.get_by_role("textbox", name="Description 2")).to_have_value("Work")
+        row.get_by_role("tab", name="Email").click()
+        expect(row.get_by_role("textbox", name="Email 2")).to_be_visible()
+        expect(page.get_by_role("textbox", name="Email 1")).to_be_visible()
+
+    def test_keyboard_switch_and_native_validation_reveal_the_invalid_field(self):
+        page = self.page
+        page.goto(self.live_server_url + "/forms/signup/")
+        email = page.get_by_role("textbox", name="Email 1")
+        email.fill("sam@")
+        emails = page.get_by_role("tab", name="Emails")
+        addresses = page.get_by_role("tab", name="Addresses")
+        emails.press("ArrowRight")
+        expect(addresses).to_be_focused()
+        expect(email).to_be_visible()
+        addresses.press("Space")
+        expect(page.get_by_role("tabpanel", name="Addresses")).to_be_visible()
+        expect(email).to_be_hidden()
+        page.get_by_role("button", name="Save", exact=True).click()
+        expect(emails).to_have_attribute("aria-selected", "true")
+        expect(email).to_be_focused()
+        expect(email).to_have_value("sam@")
+
     def test_slug_sources_stay_with_added_and_renumbered_rows(self):
         class Contact(EmailForm):
             slug = forms.SlugField(
@@ -1634,6 +1704,7 @@ class SignupFormTests(BrowserTestCase):
             )
         )
         self.page.goto(self.live_server_url + "/forms/signup/")
+        self.page.get_by_role("tab", name="Addresses").click()
         first = self.page.get_by_role("group", name="Addresses 1")
         country = first.get_by_role("combobox", name="Country 1")
         city = first.get_by_role("combobox", name="City 1")
@@ -1702,6 +1773,9 @@ class SignupFormTests(BrowserTestCase):
     def test_drag_across_card_rows_and_retry_after_a_validation_error(self):
         self.page.set_viewport_size({"width": 1360, "height": 1820})
         self.page.goto(self.live_server_url + "/forms/signup/")
+        addresses = self.page.get_by_role("tab", name="Addresses")
+        emails = self.page.get_by_role("tab", name="Emails")
+        addresses.click()
         self.page.get_by_role("button", name="Add Addresses").click()
         first = self.page.get_by_role("button", name="Drag handle Addresses 1")
         last = self.page.get_by_role("button", name="Drag handle Addresses 3")
@@ -1722,6 +1796,7 @@ class SignupFormTests(BrowserTestCase):
         expect(first).to_be_focused()
         city = self.page.get_by_role("combobox", name="City 1")
         expect(city).to_have_text("New York")
+        emails.click()
         save = self.page.get_by_role("button", name="Save", exact=True)
         save.click()
         zip_code = self.page.get_by_role("textbox", name="Postal code 1")
@@ -1732,9 +1807,14 @@ class SignupFormTests(BrowserTestCase):
         expect(self.page.get_by_role("combobox", name="Country 1")).to_have_value(
             "United States of America"
         )
+        expect(addresses).to_have_attribute("aria-selected", "true")
+        expect(emails).to_have_attribute("aria-selected", "false")
+        expect(self.page.get_by_role("tabpanel", name="Addresses")).to_be_visible()
+        emails.click()
         expect(self.page.get_by_role("textbox", name="Email 1")).to_have_value(
             "sam@example.org"
         )
+        addresses.click()
         zip_code.fill("10005")
         save.click()
         result = json.loads(self.page.locator("main pre").text_content())
@@ -1792,16 +1872,21 @@ class SignupFormTests(BrowserTestCase):
     def test_formsets_keep_independent_rows_after_a_duplicate_email(self):
         self.page.goto(self.live_server_url + "/forms/")
         self.page.locator('material-navigation-item[href="/forms/signup/"]').click()
+        email_tab = self.page.get_by_role("tab", name="Emails")
+        address_tab = self.page.get_by_role("tab", name="Addresses")
         emails = self.page.get_by_role("group", name="Emails", exact=True)
         addresses = self.page.get_by_role("group", name="Addresses", exact=True)
         email_count = emails.locator('[name="formset-emails-TOTAL_FORMS"]')
         address_count = addresses.locator('[name="formset-addresses-TOTAL_FORMS"]')
         city = addresses.get_by_role("combobox", name="City 1")
+        address_tab.click()
         city.click()
         self.page.get_by_role("option", name="New York", exact=True).click()
+        email_tab.click()
         emails.get_by_role("button", name="Add Emails").click()
         emails.get_by_role("textbox", name="Email 3").fill("SAM@example.org")
         emails.get_by_role("button", name="Remove Emails 2").click()
+        address_tab.click()
         expect(city).to_have_text("New York")
         expect(address_count).to_have_value("2")
 
@@ -1809,18 +1894,22 @@ class SignupFormTests(BrowserTestCase):
         expect(address_count).to_have_value("3")
         addresses.get_by_role("button", name="Remove Addresses 3").click()
         expect(address_count).to_have_value("2")
+        email_tab.click()
         expect(email_count).to_have_value("2")
         duplicate = emails.get_by_role("textbox", name="Email 2")
         expect(duplicate).to_have_value("SAM@example.org")
 
         save = self.page.get_by_role("button", name="Save", exact=True)
+        address_tab.click()
         save.click()
         expect(emails.get_by_role("alert")).to_have_text(
             "Enter each email address only once."
         )
-        expect(city).to_have_text("New York")
+        expect(email_tab).to_have_attribute("aria-selected", "true")
         expect(duplicate).to_have_value("SAM@example.org")
         emails.get_by_role("button", name="Remove Emails 2").click()
+        address_tab.click()
+        expect(city).to_have_text("New York")
         save.click()
         result = json.loads(self.page.locator("main pre").text_content())
         self.assertEqual(
@@ -1836,6 +1925,7 @@ class SignupFormTests(BrowserTestCase):
             with self.subTest(width=width):
                 self.page.set_viewport_size({"width": width, "height": 900})
                 self.page.goto(self.live_server_url + "/forms/signup/")
+                self.page.get_by_role("tab", name="Addresses").click()
                 expect(cards).to_have_count(2)
                 expect(cards.last).to_be_visible()
                 tops = cards.evaluate_all("cards => cards.map(card => card.offsetTop)")
