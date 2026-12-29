@@ -1221,45 +1221,50 @@ class AutocompleteTests(BrowserTestCase):
 class RelatedPageTests(BrowserTestCase):
     fixtures = ["atlas.json", "users.json"]
 
-    def test_related_motion_only_on_entry_and_return(self):
+    def test_related_sheet_keeps_the_draft_in_place(self):
         page = self.page
         page.emulate_media(reduced_motion="no-preference")
         page.add_init_script("""
-            window.relatedAnimations = [];
-            addEventListener("animationstart", event => {
-                if (event.animationName.startsWith("mf-related-")) relatedAnimations.push(event.animationName);
+            window.openings = 0;
+            addEventListener("materialSheetOpen", ({target}) => {
+                if (target.id === "mf-related") openings++;
             });
         """)
-        page.goto(self.live_server_url + "/atlas/city/add/")
+        page.set_viewport_size({"width": 390, "height": 520})
+        page.goto(self.live_server_url + "/atlas/sea/7/change/")
         actions = page.locator(".mf-relation > material-icon-button")
         add = page.get_by_role("menuitem", name="Add", exact=True)
         related = page.locator("#mf-related")
-        back = related.get_by_role("button", name="Back")
-        if page.evaluate(
-            "!!document.startViewTransition && CSS.supports('selector(:active-view-transition-type(mf-related))')"
-        ):
-            actions.click()
-            add.click()
-            page.wait_for_function("relatedAnimations.includes('mf-related-enter')")
-            # Submit the empty form to exercise server-side validation.
-            related.locator("form").evaluate("form => form.noValidate = true")
-            related.get_by_role("button", name="Save").click()
-            expect(related.locator('[name="code"] input')).to_have_attribute(
-                "aria-invalid", "true"
-            )
-            back.click()
-            page.wait_for_function("relatedAnimations.includes('mf-related-exit')")
-            self.assertEqual(
-                page.evaluate("relatedAnimations.splice(0)"),
-                ["mf-related-enter", "mf-related-exit"],
-            )
+        sheet = related.get_by_role("dialog", name="New country")
+        actions.click()
+        top = page.evaluate("scrollY")
+        self.assertGreater(top, 0)
+        add.click()
+        expect(sheet).to_be_visible()
+        sheet.evaluate(
+            "el => Promise.allSettled(el.getAnimations().map(a => a.finished))"
+        )
+        box = sheet.bounding_box()
+        self.assertGreater(box["x"], 0)
+        self.assertEqual(box["x"] + box["width"], 390)
+        self.assertEqual(page.evaluate("scrollY"), top)
+        # Submit the empty form to exercise server-side validation.
+        related.locator("form").evaluate("form => form.noValidate = true")
+        related.get_by_role("button", name="Save").click()
+        expect(related.locator('[name="code"] input')).to_have_attribute(
+            "aria-invalid", "true"
+        )
+        self.assertEqual(page.evaluate("openings"), 1)
+        page.keyboard.press("Escape")
+        expect(related).to_have_count(0)
+        self.assertEqual(page.evaluate("scrollY"), top)
 
         page.emulate_media(reduced_motion="reduce")
         actions.click()
         add.click()
-        back.click()
+        expect(sheet).to_have_css("transition-duration", "0s")
+        related.get_by_role("button", name="Back").click()
         expect(related).to_have_count(0)
-        self.assertEqual(page.evaluate("relatedAnimations"), [])
 
     def test_rename_one_selected_country_keeps_the_other_chips(self):
         page = self.page
@@ -1294,7 +1299,10 @@ class RelatedPageTests(BrowserTestCase):
         actions.click()
         page.get_by_role("menuitem", name="Add", exact=True).click()
         related = page.locator("#mf-related")
-        expect(name).to_be_hidden()
+        expect(related.get_by_role("dialog")).to_be_visible()
+        expect(name).to_be_visible()
+        name.evaluate("el => el.focus()")
+        expect(name).not_to_be_focused()
         expect(page).to_have_url(url)
         self.assertEqual(len(page.context.pages), 1)
         code = related.locator('[name="code"] input')

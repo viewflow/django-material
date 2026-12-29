@@ -108,7 +108,7 @@ site = Site(
     ]
 )
 urlpatterns = [path("", site.urls)]
-HEADERS = {"HX-Target": "div#mf-related"}
+HEADERS = {"HX-Target": "material-side-sheet#mf-related"}
 
 
 @override_settings(ROOT_URLCONF=__name__)

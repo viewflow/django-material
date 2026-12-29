@@ -17,7 +17,7 @@ class RelatedPageMixin:
 
     @property
     def is_related(self):
-        return self.request.headers.get("HX-Target") == "div#mf-related"
+        return self.request.headers.get("HX-Target") == "material-side-sheet#mf-related"
 
     def render_to_response(self, context, **kwargs):
         response = super().render_to_response(context, **kwargs)
