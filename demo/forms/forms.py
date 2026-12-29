@@ -152,8 +152,10 @@ class CheckoutForm(Form):
     last_name = forms.CharField()
     company = forms.CharField(required=False)
     address = forms.CharField()
-    city = forms.CharField()
-    zip_code = forms.CharField(max_length=10)
+    city = forms.CharField(widget=forms.TextInput(attrs={"autocomplete": "off"}))
+    zip_code = forms.CharField(
+        max_length=10, widget=forms.TextInput(attrs={"autocomplete": "off"})
+    )
     country = forms.ChoiceField(choices=COUNTRIES)
     delivery = forms.ChoiceField(
         choices=[("courier", "Courier"), ("pickup", "Pick up at the store")],
