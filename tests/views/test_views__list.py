@@ -2,17 +2,20 @@ import gc
 import weakref
 from unittest import mock
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.paginator import EmptyPage
+from django.db import models
 from django.db.models import F
 from django.db.models.functions import Lower
 from django.http import Http404
-from django.test import RequestFactory, TestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.test.utils import isolate_apps
 from django.urls import path
 
 from demo.crud.atlas.models import City, Continent, Country
 from material.urls import ReadonlyModelViewset
-from material.views import ListModelView, NoCountPaginator
+from material.views import ListModelView, NoCountPaginator, display
 from material.views.list import BaseListModelView
 
 
@@ -180,6 +183,57 @@ class Test(TestCase):  # noqa: D101
         gc.collect()
         alive = sum(1 for r in refs if r() is not None)
         self.assertEqual(alive, 0)
+
+
+class DisplayTests(SimpleTestCase):
+    @override_settings(
+        INSTALLED_APPS=[
+            app for app in settings.INSTALLED_APPS if app != "django.contrib.admin"
+        ]
+    )
+    def test_view_column_without_admin(self):
+        class People(ListModelView):
+            model = User
+            columns = ("initial",)
+
+            @display(description="First letter", ordering="first_name", empty_value="—")
+            def initial(self, user):
+                return user.first_name[:1] or None
+
+        view = People()
+        view.setup(RequestFactory().get("/", {"_orderby": "-initial"}))
+        self.assertEqual(view.list_columns["initial"].header(), "First letter")
+        self.assertEqual(view.get_ordering(), ["-first_name"])
+        rows = view.get_page_data([User(first_name="Emma"), User()])
+        self.assertEqual([row[0][1] for obj, row in rows], ["E", "—"])
+
+    @isolate_apps()
+    def test_model_method_and_property_keep_zero_and_false(self):
+        class Reading(models.Model):
+            class Meta:
+                app_label = "tests"
+
+            @property
+            @display(description="Score", column_type="numeric", empty_value="—")
+            def points(self):
+                return self.pk
+
+            @display(boolean=True, empty_value="Unknown")
+            def passed(self):
+                if self.pk is not None:
+                    return self.pk > 0
+
+        view = ListModelView(model=Reading, columns=("points", "passed"))
+        points, passed = view.list_columns.values()
+        self.assertEqual(points.header(), "Score")
+        self.assertEqual(points.column_type(), "numeric")
+        self.assertEqual(passed.column_type(), "boolean")
+        rows = view.get_page_data([Reading(), Reading(pk=0), Reading(pk=1)])
+        missing, zero, one = [[value for col, value in row] for obj, row in rows]
+        self.assertEqual(missing, ["—", "Unknown"])
+        self.assertEqual(zero[0], "0")
+        self.assertEqual(zero[1].icon_name, "close")
+        self.assertEqual(one[1].icon_name, "check")
 
 
 class RelatedColumnTests(TestCase):
@@ -409,10 +463,9 @@ class PeopleViewset(ReadonlyModelViewset):
     list_ordering_fields = ("-username",)
     list_filter_fields = ("is_staff",)
 
+    @display(description="Name", ordering=Lower("first_name"))
     def name(self, obj):
         return obj.first_name
-
-    name.orderby_column = Lower("first_name")
 
     def role(self, obj):
         return "Staff" if obj.is_staff else "User"

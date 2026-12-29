@@ -5,6 +5,8 @@ from django.utils.translation import gettext_lazy as _
 from django.core.validators import MinValueValidator
 from datetime import date
 
+from material.views import display
+
 
 class Ocean(models.Model):
     """Geographic ocean data model."""
@@ -215,12 +217,10 @@ class Continent(models.Model):
         verbose_name_plural = _("continents")
         ordering = ["name"]
 
+    @display(description=_("Countries"), column_type="numeric")
     def countries_count(self):
         """Count countries in this continent."""
         return self.countries.count()  # type: ignore
-
-    countries_count.short_description = _("Countries")
-    countries_count.column_type = "numeric"
 
     @property
     def formatted_population(self):

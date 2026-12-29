@@ -35,6 +35,36 @@ from .list_edit import EditableListViewMixin
 from .search import SearchableViewMixin
 
 
+def display(
+    *, description=None, ordering=None, boolean=None, empty_value=None, column_type=None
+):
+    """Describe a column on a list view, viewset or model method.
+
+    Use a model field path or an ORM expression for ordering. Only None
+    gets the empty value. For a model property, put @property above @display.
+
+        @display(description="Area", ordering="area", column_type="numeric")
+        def area_km2(self, obj):
+            return obj.area
+    """
+
+    def decorate(method):
+        target = method.fget if isinstance(method, property) else method
+        if description is not None:
+            target.short_description = description
+        if ordering is not None:
+            target.orderby_column = ordering
+        if boolean is not None:
+            target.boolean = boolean
+        if empty_value is not None:
+            target.empty_value = empty_value
+        if column_type is not None:
+            target.column_type = column_type
+        return method
+
+    return decorate
+
+
 def _get_method_attr(data_source, method_name, attr_name, default=None):
     attr = getattr(data_source, method_name)
     try:
@@ -214,11 +244,7 @@ class DataSourceColumn(BaseColumn):
 
     def get_value(self, obj):
         attr = getattr(self.data_source, self.attr_name)
-        if callable(attr):
-            attr = attr(obj)
-        if attr is None:
-            attr = self._get_attr_empty_value()
-        return attr
+        return attr(obj) if callable(attr) else attr
 
     def header(self):
         if self.verbose_name is not None:
@@ -248,15 +274,13 @@ class DataSourceColumn(BaseColumn):
         )
 
     def format_value(self, obj, value):
+        if value is None:
+            return super().format_value(obj, self._get_attr_empty_value())
         if self._get_attr_boolean():
-            if value is None:
-                return " "  # Icon("indeterminate_check_box")
-            elif value is True:
+            if value is True:
                 return Icon("check", label=_("Yes"))
-            else:
-                return Icon("close", label=_("No"))
-        else:
-            return super().format_value(obj, value)
+            return Icon("close", label=_("No"))
+        return super().format_value(obj, value)
 
 
 class ObjectAttrColumn(DataSourceColumn):

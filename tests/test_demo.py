@@ -481,6 +481,24 @@ class Test(TestCase):
         )
         self.assertContains(response, f'href="/atlas/city/{city.pk}/detail/"')
 
+    def test_city_country_column_sorts_by_name_across_pages(self):
+        capitals = City.objects.filter(is_capital=True)
+        for direction in ("", "-"):
+            with self.subTest(direction=direction):
+                params = {"_orderby": direction + "country", "is_capital": "true"}
+                expected = capitals.order_by(direction + "country__name", "-pk")
+                actual = []
+                for page in (1, 2):
+                    response = self.client.get("/atlas/city/", {**params, "page": page})
+                    self.assertEqual(
+                        response.context["view"].get_ordering(),
+                        [direction + "country__name"],
+                    )
+                    actual.extend(city.pk for city in response.context["object_list"])
+                self.assertEqual(
+                    actual, list(expected.values_list("pk", flat=True)[:50])
+                )
+
     def test_editing_cities_is_scoped_to_the_parent_country(self):
         url = "/atlas/country/178/cities/"
         formset = self.client.get(url).context["list_formset"]

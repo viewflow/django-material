@@ -22,7 +22,7 @@ from material.contrib.history import AdminHistoryMixin
 from material.forms import FormAjaxCompleteMixin, FormDependentSelectMixin
 from material.urls import Application, ModelViewset, menu_path
 from material.utils import Icon
-from material.views import Action, BaseBulkActionView, BaseObjectActionView
+from material.views import Action, BaseBulkActionView, BaseObjectActionView, display
 
 from . import forms
 from .models import Agenda
@@ -277,10 +277,9 @@ class AgendaViewset(FlowViewsMixin, AdminHistoryMixin, ModelViewset):
     def first_topic(self, agenda):
         return agenda.topics.first()
 
+    @display(column_type="numeric")
     def total_minutes(self, agenda):
         return sum(topic.minutes for topic in agenda.topics.all())
-
-    total_minutes.column_type = "numeric"
 
     def has_view_permission(self, user, obj=None):
         return super().has_view_permission(user, obj) and (

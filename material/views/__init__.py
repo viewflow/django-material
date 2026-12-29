@@ -8,6 +8,7 @@ from .list import (
     ListModelView,
     NoCountPaginator,
     OrderableListViewMixin,
+    display,
 )
 from .search import SearchableViewMixin
 from .update import UpdateModelView
@@ -28,4 +29,5 @@ __all__ = (
     "OrderableListViewMixin",
     "SearchableViewMixin",
     "UpdateModelView",
+    "display",
 )

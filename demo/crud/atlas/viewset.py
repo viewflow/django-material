@@ -1,6 +1,8 @@
 from django.apps import apps
 from django.db import connections
 from django.db.models import Case, When
+from django.urls import NoReverseMatch
+from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from import_export.resources import ModelResource
 
@@ -25,11 +27,24 @@ from material.urls import (
     route,
 )
 from material.utils import Icon, viewprop
-from material.views import Action, NoCountPaginator
+from material.views import Action, ListModelView, NoCountPaginator, display
 from material.views.search import get_search_results
 
 from . import models, filters, forms
 from .api import AtlasAPI
+
+
+class CityListView(ListModelView):
+    @display(description=_("Country"), ordering="country__name")
+    def country(self, city):
+        site = getattr(self.request.resolver_match, "site", None)
+        try:
+            url = site and site.get_absolute_url(self.request, city.country)
+        except NoReverseMatch:
+            url = None
+        if url:
+            return format_html('<a href="{}">{}</a>', url, city.country)
+        return city.country
 
 
 class CityViewset(
@@ -56,6 +71,7 @@ class CityViewset(
 
     icon = "location_city"
     model = models.City
+    list_view_class = CityListView
     list_columns = ("name", "country", "population", "country__code")
     list_filter_fields = ("is_capital", "country")
     list_filter_counts = list_filter_fields
@@ -148,10 +164,9 @@ class ContinentViewset(
         ),
     )
 
+    @display(description=_("Surrounded oceans"))
     def surrounded_oceans(self, continent):
         return ", ".join(ocean.name for ocean in continent.oceans.all())
-
-    surrounded_oceans.short_description = _("Surrounded oceans")
 
 
 class CountryViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
@@ -192,19 +207,14 @@ class CountryViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
             return queryset.filter(code__iexact=search_term[1:])
         return queryset.filter(name__icontains=search_term)
 
+    @display(description="TLD")
     def tld(self, country):
         return "." + country.code.lower()
 
-    tld.short_description = "TLD"
-
+    @display(description=_("Became independent in XX century"), boolean=True)
     def became_independent_in_20_century(self, country):
         if country.independence_day:
             return 1900 <= country.independence_day.year <= 2000
-
-    became_independent_in_20_century.short_description = _(
-        "Became independent in XX century"
-    )
-    became_independent_in_20_century.boolean = True
 
 
 class OceanViewset(ExportViewsetMixin, UpdateViewMixin, ReadonlyModelViewset):
@@ -321,11 +331,11 @@ class SeaViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
     def parent_sea(self, sea):
         return sea.parent
 
+    @display(
+        description=_("Area"), ordering="area", empty_value="—", column_type="numeric"
+    )
     def sea_area(self, sea):
         return None if sea.area == 0 else sea.area
-
-    sea_area.empty_value = "-"
-    sea_area.column_type = "numeric"
 
     def get_queryset(self, request):
         return self.model._default_manager.select_related("ocean", "parent")
