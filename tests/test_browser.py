@@ -12,7 +12,7 @@ import django_filters as filters
 from django import forms
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth.models import User
+from django.contrib.auth.models import Permission, User
 from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.core.validators import MaxLengthValidator, MinValueValidator
 from django.http import HttpResponseForbidden
@@ -70,8 +70,11 @@ except ImportError:
 class BrowserTestCase(StaticLiveServerTestCase):
     fixtures = ["users.json"]
 
+    def get_user(self):
+        return User.objects.get(username="admin")
+
     def setUp(self):
-        self.client.force_login(User.objects.get(username="admin"))
+        self.client.force_login(self.get_user())
         playwright = sync_playwright().start()
         self.addCleanup(playwright.stop)
         browser = playwright.chromium.launch(channel="chrome")
@@ -274,6 +277,60 @@ class StaffTests(BrowserTestCase):
         page.get_by_role("button", name="Log in").click()
         expect(main.get_by_role("heading", name="Cities", exact=True)).to_be_visible()
         expect(page.get_by_role("link", name="Access management")).to_have_count(0)
+
+
+@override_settings(
+    ROOT_URLCONF=staff_settings.ROOT_URLCONF,
+    INSTALLED_APPS=staff_settings.INSTALLED_APPS,
+)
+class CityEditorTests(BrowserTestCase):
+    fixtures = []
+
+    def get_user(self):
+        user = User.objects.create_user("editor", is_staff=True)
+        user.user_permissions.add(
+            *Permission.objects.filter(
+                content_type__app_label="atlas",
+                codename__in=["view_city", "change_city", "view_country"],
+            )
+        )
+        return user
+
+    def setUp(self):
+        france = Country.objects.create(code="FR", name="France")
+        Country.objects.create(code="BE", name="Belgium")
+        City.objects.create(name="Brussels", country=france, population=190000)
+        super().setUp()
+
+    def test_correct_country_and_return_to_search_with_view_only_country_access(self):
+        page = self.page
+        listing = self.live_server_url + "/atlas/city/?_search=Brussels"
+        page.goto(listing)
+        main = page.locator("main")
+        city = main.get_by_role("link", name="Brussels", exact=True)
+        expect(city).to_be_visible()
+        expect(main.locator('material-fab[icon="add"]')).to_have_count(0)
+        expect(main.locator('[data-action*="/action/delete/"]')).to_have_count(0)
+        city.click()
+        main.locator('material-fab[icon="edit"]').click()
+        page.wait_for_url("**/change/")
+        expect(main.locator('[data-href$="/delete/"]')).to_have_count(0)
+        main.locator(".mf-relation > material-icon-button").click()
+        select = page.get_by_role("menuitem", name="Select", exact=True)
+        expect(select).to_be_visible()
+        expect(
+            page.get_by_role("menuitem", name=re.compile("^(Add|Change|Delete)"))
+        ).to_have_count(0)
+        select.click()
+        sheet = page.locator("#mf-related")
+        sheet.get_by_role("radio", name=re.compile("^Belgium")).click()
+        sheet.get_by_role("button", name="Select", exact=True).click()
+        expect(sheet).to_have_count(0)
+        main.get_by_role("button", name="Save", exact=True).click()
+        expect(main.get_by_role("heading", name="Brussels, Belgium")).to_be_visible()
+        main.locator(".mf-header a").click()
+        expect(page).to_have_url(listing)
+        expect(main.locator("tbody")).to_contain_text("Belgium")
 
 
 class SwaggerTests(BrowserTestCase):

@@ -390,7 +390,9 @@ class DeleteViewMixin(metaclass=ViewsetMeta):
         return path("<material_pk:pk>/delete/", self.delete_view, name="delete")
 
     def get_update_page_actions(self, request, obj, *actions):
-        if self.has_delete_permission(request.user):
+        if self.has_delete_permission(
+            request.user, obj=obj
+        ) and self.has_view_permission(request.user, obj=obj):
             actions = (
                 Action(
                     name=_("Delete"),

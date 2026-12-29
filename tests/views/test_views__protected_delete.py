@@ -79,6 +79,27 @@ class ProtectedDeleteTests(TestCase):
         self.assertFalse(list(get_messages(response.wsgi_request)))
         self.assertEqual(Folder.objects.count(), 2)
 
+    def test_edit_menu_requires_view_and_delete_access_to_this_folder(self):
+        for name in ("Locked", "Private"):
+            with self.subTest(name=name):
+                self.folder.name = name
+                self.folder.save()
+                response = self.client.get(f"/folder/{self.folder.pk}/change/")
+                self.assertNotContains(response, f'data-href="{self.single}"')
+                self.assertEqual(self.client.post(self.single).status_code, 403)
+                self.assertTrue(Folder.objects.filter(pk=self.folder.pk).exists())
+
+    def test_edit_menu_allows_delete_access_granted_only_for_this_folder(self):
+        with patch.object(
+            FolderViewset,
+            "has_delete_permission",
+            lambda viewset, user, obj=None: obj == self.folder,
+        ):
+            response = self.client.get(f"/folder/{self.folder.pk}/change/")
+            self.assertContains(response, f'data-href="{self.single}"')
+            self.assertEqual(self.client.post(self.single).status_code, 302)
+            self.assertFalse(Folder.objects.filter(pk=self.folder.pk).exists())
+
     def test_preview_lists_protected_objects_and_links(self):
         doc = Document.objects.create(source=self.folder, name="A & B")
         Document.objects.create(source=self.folder, name="Second")

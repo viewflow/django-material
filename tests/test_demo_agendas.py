@@ -44,6 +44,24 @@ class AgendaTests(TestCase):
             "formset-topics-1-ORDER": 1,
         }
 
+    def login_agenda_editor(self):
+        editor = User.objects.create_user("planner", is_staff=True)
+        editor.user_permissions.add(
+            *Permission.objects.filter(
+                content_type__app_label="forms",
+                codename__in=[
+                    "view_agenda",
+                    "change_agenda",
+                    "add_topic",
+                    "view_topic",
+                    "change_topic",
+                    "delete_topic",
+                ],
+            )
+        )
+        self.client.force_login(editor)
+        return editor
+
     def mixed_changes(self):
         return {
             **self.data,
@@ -152,6 +170,24 @@ class AgendaTests(TestCase):
         ]:
             self.assertContains(page, text)
 
+    def test_editor_can_update_topics_but_cannot_copy_the_agenda(self):
+        self.login_agenda_editor()
+        page = self.client.get(self.url)
+        self.assertContains(page, 'data-submit-name="_continue"')
+        self.assertNotContains(page, 'data-submit-name="_saveasnew"')
+        self.assertNotContains(page, 'data-submit-name="_addanother"')
+        data = self.mixed_changes()
+        before = Agenda.objects.count()
+        response = self.client.post(self.url, {**data, "_saveasnew": "1"})
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(Agenda.objects.count(), before)
+        self.assert_unchanged()
+        self.assertRedirects(self.client.post(self.url, data), "/forms/agenda/")
+        self.assertEqual(
+            list(self.agenda.topics.values_list("subject", flat=True)),
+            ["Discuss proposals", "Assign owners"],
+        )
+
     def test_save_as_new_starts_its_own_history(self):
         self.client.post(self.url, {**self.data, "_saveasnew": "1"})
         entry = LogEntry.objects.get()
@@ -253,6 +289,28 @@ class AgendaTests(TestCase):
             .exclude(starts_at=new_start)
             .exists()
         )
+
+    def test_revoking_topic_access_after_preview_blocks_filtered_rescheduling(self):
+        editor = self.login_agenda_editor()
+        future = timezone.now() + timedelta(days=2)
+        Agenda.objects.filter(pk=self.agenda.pk).update(starts_at=future)
+        url = self.bulk_url + "?upcoming=on"
+        data = {"select_all": "1"}
+        preview = self.client.post(url, data)
+        self.assertContains(preview, "Weekly planning")
+        self.assertNotContains(preview, "Retrospective")
+
+        editor.user_permissions.remove(
+            Permission.objects.get(
+                content_type__app_label="forms", codename="change_topic"
+            )
+        )
+        self.assertNotContains(self.client.get("/forms/agenda/"), self.bulk_url)
+        data.update(_confirm="1", new_start=(future + timedelta(hours=1)).isoformat())
+        self.assertEqual(self.client.post(url, data).status_code, 403)
+        self.agenda.refresh_from_db()
+        self.assertEqual(self.agenda.starts_at, future)
+        self.assertFalse(LogEntry.objects.exists())
 
     def test_cannot_move_a_group_without_start_times_or_an_empty_selection(self):
         data = {"_confirm": "1", "new_start": "2027-04-07T11:30"}
