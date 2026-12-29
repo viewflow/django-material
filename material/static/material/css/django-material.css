@@ -318,11 +318,35 @@ a.mf-skip:focus {
 .mf-relation > material-icon-button { margin-block-start: 0.5rem; }
 
 /* The original controls stay connected, including pending uploads. */
-#mf-related:empty,
-.mf-content:has(> #mf-related:not(:empty)) > :not(#mf-related) { display: none; }
+.mf-content:has(> #mf-related:not([hidden])) > :not(#mf-related) { display: none; }
 
 .mf-related-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .mf-related-content .mf-header { gap: 1rem; }
+
+/* Keep the toolbar and navigation still. The two forms can have very different heights. */
+:active-view-transition-type(mf-related) { view-transition-name: none; }
+:active-view-transition-type(mf-related)::view-transition { pointer-events: none; clip-path: inset(4rem 0 0); }
+:active-view-transition-type(mf-related) .mf-content { view-transition-name: mf-draft; }
+:active-view-transition-type(mf-related) .mf-content:has(> #mf-related:not([hidden])) { view-transition-name: mf-related; }
+
+/* Fade through the surface so the two sets of labels don't overlap. */
+::view-transition-old(mf-draft) { animation: mf-fade-out var(--md-motion-effects) both; }
+::view-transition-new(mf-draft) { animation: mf-fade-in var(--md-motion-effects) var(--md-sys-motion-duration-short4) both; }
+
+::view-transition-new(mf-related) {
+  animation: mf-related-enter var(--md-motion-panel) var(--md-sys-motion-duration-short1) both,
+             mf-fade-in var(--md-motion-effects) var(--md-sys-motion-duration-short2) both;
+}
+
+::view-transition-old(mf-related) {
+  animation: mf-related-exit var(--md-motion-exit) both,
+             mf-fade-out var(--md-motion-effects) var(--md-sys-motion-duration-short2) both;
+}
+
+@keyframes mf-related-enter { from { translate: 0 1.5rem; } }
+@keyframes mf-related-exit { to { translate: 0 1.5rem; } }
+@keyframes mf-fade-in { from { opacity: 0; } }
+@keyframes mf-fade-out { to { opacity: 0; } }
 
 /* Keep space for the progress bar when the final message replaces it. */
 .mf-task-status { min-block-size: 2.5rem; }

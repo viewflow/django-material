@@ -1221,6 +1221,46 @@ class AutocompleteTests(BrowserTestCase):
 class RelatedPageTests(BrowserTestCase):
     fixtures = ["atlas.json", "users.json"]
 
+    def test_related_motion_only_on_entry_and_return(self):
+        page = self.page
+        page.emulate_media(reduced_motion="no-preference")
+        page.add_init_script("""
+            window.relatedAnimations = [];
+            addEventListener("animationstart", event => {
+                if (event.animationName.startsWith("mf-related-")) relatedAnimations.push(event.animationName);
+            });
+        """)
+        page.goto(self.live_server_url + "/atlas/city/add/")
+        actions = page.locator(".mf-relation > material-icon-button")
+        add = page.get_by_role("menuitem", name="Add", exact=True)
+        related = page.locator("#mf-related")
+        back = related.get_by_role("button", name="Back")
+        if page.evaluate(
+            "!!document.startViewTransition && CSS.supports('selector(:active-view-transition-type(mf-related))')"
+        ):
+            actions.click()
+            add.click()
+            page.wait_for_function("relatedAnimations.includes('mf-related-enter')")
+            # Submit the empty form to exercise server-side validation.
+            related.locator("form").evaluate("form => form.noValidate = true")
+            related.get_by_role("button", name="Save").click()
+            expect(related.locator('[name="code"] input')).to_have_attribute(
+                "aria-invalid", "true"
+            )
+            back.click()
+            page.wait_for_function("relatedAnimations.includes('mf-related-exit')")
+            self.assertEqual(
+                page.evaluate("relatedAnimations.splice(0)"),
+                ["mf-related-enter", "mf-related-exit"],
+            )
+
+        page.emulate_media(reduced_motion="reduce")
+        actions.click()
+        add.click()
+        back.click()
+        expect(related).to_have_count(0)
+        self.assertEqual(page.evaluate("relatedAnimations"), [])
+
     def test_rename_one_selected_country_keeps_the_other_chips(self):
         page = self.page
         page.goto(self.live_server_url + "/atlas/sea/7/change/")

@@ -62,6 +62,13 @@
 
   /* ---------- Helpers ---------- */
 
+  const transition = (scope, type, update) => {
+    if (!scope.startViewTransition || !CSS.supports(`selector(:active-view-transition-type(${type}))`)
+        || matchMedia('(prefers-reduced-motion: reduce)').matches) return update();
+    // A second transition can skip the first animation. Both updates still run.
+    scope.startViewTransition({types: [type], update}).ready.catch(() => {});
+  };
+
   const session = {
     get: (name) => JSON.parse(sessionStorage.getItem(`mf-${name}`)),
     set: (name, value) => sessionStorage.setItem(`mf-${name}`, JSON.stringify(value)),
@@ -724,10 +731,8 @@
       // A preceding click may have removed the row or reached the row limit.
       if (button.isConnected && !button.disabled) change(formset, button);
     };
-    if (!scope.startViewTransition || !CSS.supports('view-transition-name: match-element')
-        || matchMedia('(prefers-reduced-motion: reduce)').matches) return update();
-    // A second transition can skip the first animation. Both updates still run.
-    scope.startViewTransition({types: ['mf-formset'], update}).ready.catch(() => {});
+    if (!CSS.supports('view-transition-name: match-element')) return update();
+    transition(scope, 'mf-formset', update);
   };
 
   const managementField = (formset, name) => formset.elements.namedItem(`${formset.dataset.formset}-${name}`);
@@ -1065,6 +1070,7 @@
     if (!container || container.querySelector('#mf-related')) return;
     const page = document.createElement('div');
     page.id = 'mf-related';
+    page.hidden = true;
     page.setAttribute('hx-boost:inherited', 'false');
     page.originField = field;
     page.previousValue = action.value;
@@ -1102,11 +1108,14 @@
   };
 
   const returnToField = (page) => {
-    const field = page.originField;
-    page.remove();
-    document.title = page.previousTitle;
-    field.focus({preventScroll: true});
-    scrollTo(0, page.previousTop);
+    page.inert = true;
+    transition(document, 'mf-related', () => {
+      if (!page.isConnected) return;
+      page.remove();
+      document.title = page.previousTitle;
+      page.originField.focus({preventScroll: true});
+      scrollTo(0, page.previousTop);
+    });
   };
 
   const applyRelated = (field, previous, choice) => {
@@ -1208,10 +1217,20 @@
   addEventListener('htmx:after:swap', ({detail: {ctx}}) => {
     const page = ctx.target;
     if (!page?.originField) return;
-    page.removeAttribute('aria-busy');
-    page.querySelectorAll('[data-formset]').forEach(updateFormset);
-    scrollTo(0, 0);
-    nextFrame(() => focusFirst('.mf-errors, form [error], .mf-group:has(.mf-error) *', page) || focusFirst('h1', page));
+    const reveal = () => {
+      if (!page.isConnected) return;
+      page.hidden = false;
+      page.removeAttribute('aria-busy');
+      page.querySelectorAll('[data-formset]').forEach(updateFormset);
+      scrollTo(0, 0);
+      nextFrame(() => {
+        if (!page.isConnected || page.contains(document.activeElement)) return;
+        focusFirst('.mf-errors, form [error], .mf-group:has(.mf-error) *', page) || focusFirst('h1', page);
+      });
+    };
+    // Validation replaces the form in place, without another page transition.
+    if (page.hidden) transition(document, 'mf-related', reveal);
+    else reveal();
   });
 
   addEventListener('htmx:error', ({detail: {ctx}}) => {
