@@ -673,13 +673,16 @@
     nextFrame(() => focus.firstElementChild?.focus());
   });
 
+  const lockedForms = new WeakMap();
+
   // Before htmx, it reads the form in the same event.
   addEventListener('submit', (event) => {
     const {target: form, submitter} = event;
     // Enter for the second time, the form is on its way already
-    if (form.querySelector('[data-locked]')) {
+    if (lockedForms.has(form)) {
       event.preventDefault();
       event.stopPropagation();
+      return;
     }
     if (!form.matches('.mf-bulk')) return;
     const {all, values} = session.get('selection');
@@ -690,21 +693,23 @@
     });
   }, true);
 
-  const setLock = (locked, ctx) => {
-    if (!ctx.sourceElement.matches('form')) return;
-    const scope = ctx.target?.originField ? ctx.target : document;
-    scope.querySelectorAll(':is(material-button, material-split-button):is(form *, [form])').forEach((button) => {
-      if (locked && !button.disabled) {
-        button.disabled = true;
-        button.dataset.locked = '';
-      } else if (!locked && 'locked' in button.dataset) {
-        button.disabled = false;
-        delete button.dataset.locked;
-      }
-    });
-  };
-  addEventListener('htmx:before:request', ({detail: {ctx}}) => setLock(true, ctx));
-  addEventListener('htmx:finally:request', ({detail: {ctx}}) => setLock(false, ctx));
+  addEventListener('htmx:before:request', ({detail: {ctx}}) => {
+    const form = ctx.request.form;
+    if (!form || ctx.sourceElement !== form) return;
+    // form.elements includes external buttons such as Save beside the page title.
+    const buttons = [...form.elements].filter(button =>
+      button.matches('material-button, material-split-button') && !button.disabled);
+    lockedForms.set(form, {ctx, buttons});
+    for (const button of buttons) button.disabled = true;
+  });
+  addEventListener('htmx:finally:request', ({detail: {ctx}}) => {
+    // After a swap htmx may point sourceElement at the new results container.
+    const form = ctx.request.form;
+    const lock = lockedForms.get(form);
+    if (lock?.ctx !== ctx) return;
+    lockedForms.delete(form);
+    for (const button of lock.buttons) button.disabled = false;
+  });
 
   addEventListener('click', ({target, detail}) => {
     const remove = target.closest?.('material-icon-button[data-remove]');

@@ -1415,6 +1415,25 @@ class RelatedLookupTests(BrowserTestCase):
         expect(country.get_by_role("combobox")).to_contain_text("Algeria")
         self.assertTrue(country.evaluate("el => el.matches(':focus-within')"))
 
+    def test_search_then_select_and_save_a_city(self):
+        page = self.page
+        url = self.live_server_url + "/atlas/city/2177/"
+        page.goto(url + "change/")
+        page.locator(".mf-relation > material-icon-button").click()
+        page.get_by_role("menuitem", name="Select", exact=True).click()
+        sheet = page.locator("#mf-related")
+        sheet.get_by_role("searchbox").fill("Russ")
+        sheet.get_by_role("button", name="Search", exact=True).click()
+        sheet.get_by_role("radio", name=re.compile("^Russia")).click()
+        sheet.get_by_role("button", name="Select", exact=True).click()
+        expect(sheet).to_have_count(0)
+        expect(page.locator("#id_country").get_by_role("combobox")).to_have_value(
+            "Russia"
+        )
+        page.get_by_role("button", name="Save", exact=True).click()
+        expect(page).to_have_url(url + "detail/")
+        expect(page.get_by_role("heading", level=1)).to_have_text("Aalst, Russia")
+
 
 class RelatedPageTests(BrowserTestCase):
     fixtures = ["atlas.json", "users.json"]
@@ -1853,6 +1872,16 @@ class AgendaFormTests(BrowserTestCase):
         top.click()
         expect(meeting).to_be_focused()
         meeting.fill("Budget review")
+        bottom = main.locator("form").get_by_role("button", name="Save", exact=True)
+        pending = []
+        self.page.route(root + "add/", pending.append, times=1)
+        with self.page.expect_request(root + "add/"):
+            top.click()
+        expect(top).to_be_disabled()
+        expect(bottom).to_be_disabled()
+        pending.pop().abort()
+        expect(top).to_be_enabled()
+        expect(bottom).to_be_enabled()
         top.click()
         expect(self.page).to_have_url(root)
         expect(main.get_by_role("link", name="Budget review")).to_be_visible()
