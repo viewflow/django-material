@@ -84,6 +84,39 @@ class BrowserTestCase(StaticLiveServerTestCase):
 
 
 class ToolbarTests(BrowserTestCase):
+    def test_surface_tint_changes_independently_of_the_brand_and_selection(self):
+        page = self.page
+        page.goto(self.live_server_url + "/atlas/city/")
+        page.get_by_role("button", name="Branding").click()
+        panel = page.locator(".demo-brand")
+        panel.get_by_role("radio", name="Netflix").check()
+        code = panel.locator("code")
+        expect(code).to_contain_text('neutral_color="#64748b"')
+        expect(code).to_contain_text('secondary_color="#52647b"')
+        window = page.locator(".mf-body")
+        background = "el => getComputedStyle(el).backgroundColor"
+        cool = window.evaluate(background)
+        brand = page.locator("body").evaluate(background)
+        selection = panel.locator("label:has(:checked)").evaluate(background)
+
+        panel.locator('[name="tint"][value="Warm"]').click()
+        expect(code).to_contain_text('neutral_color="#9c8760"')
+        expect(window).not_to_have_css("background-color", cool)
+        expect(page.locator("body")).to_have_css("background-color", brand)
+        expect(panel.locator("label:has(:checked)")).to_have_css(
+            "background-color", selection
+        )
+
+        page.reload()
+        expect(panel.get_by_role("radio", name="Netflix")).to_be_checked()
+        expect(code).to_contain_text('neutral_color="#9c8760"')
+        panel.locator('[name="tint"][value="Auto"]').click()
+        expect(window).to_have_css("background-color", cool)
+        panel.get_by_role("radio", name="IKEA").check()
+        expect(code).to_contain_text('tertiary_color="#ffdb00"')
+        expect(code).not_to_contain_text("neutral_color")
+        expect(code).not_to_contain_text("secondary_color")
+
     def test_branded_window_matches_the_bar_and_keeps_the_content_background(self):
         page = self.page
         page.goto(self.live_server_url + "/atlas/city/")

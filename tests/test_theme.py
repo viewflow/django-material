@@ -13,11 +13,13 @@ from material.urls import Application, ModelViewset, Site
 
 THEME_CSS = Path(material.__file__).parent / "static/material/css/theme.css"
 
-# Blue, green, burgundy, graphite, orange, yellow and the ends of the scale
+# Cyan, light green, brown, indigo, light blue, teal and blue grey from #508.
+COLOR_SAMPLES = "#00bcd4 #8bc34a #795548 #3f51b5 #03a9f4 #009688 #607d8b".split()
+
 BRANDS = """
     #0b4f9e #00703c #8c1d40 #37474f #e8590c #ffc107
     #000 #fff #808080 #f00 #00ff00 #0000FF
-""".split()
+""".split() + COLOR_SAMPLES
 
 
 def contrast(one, other):
@@ -120,6 +122,17 @@ class Test(SimpleTestCase):
                     channels = [int(value[i : i + 2], 16) for i in (1, 3, 5)]
                     self.assertLessEqual(max(channels) - min(channels), 1, role)
 
+    def test_automatic_secondary_uses_the_available_chroma(self):
+        for color in COLOR_SAMPLES + ["#f00", "#0f0", "#00f"]:
+            for high in (False, True):
+                for scheme in color_scheme(color, high_contrast=high):
+                    for suffix in ("", "-container", "-fixed", "-fixed-dim"):
+                        primary = _hct(scheme["primary" + suffix])
+                        secondary = _hct(scheme["secondary" + suffix])
+                        if abs(primary[2] - secondary[2]) < 0.5:
+                            with self.subTest(color=color, high=high, suffix=suffix):
+                                self.assertGreater(primary[1] - secondary[1], 2)
+
     def test_other_colors_change_only_their_roles(self):
         plain, _ = color_scheme("#769cdf")
         for name in ("secondary", "tertiary"):
@@ -129,13 +142,53 @@ class Test(SimpleTestCase):
                 self.assertTrue(changed)
                 self.assertTrue(all(name in role for role in changed), changed)
 
+    def test_neutral_tints_surfaces_without_changing_accents(self):
+        for high in (False, True):
+            red = color_scheme("#b71d28", high_contrast=high)
+            self.assertEqual(
+                red, color_scheme("#b71d28", neutral="#b71d28", high_contrast=high)
+            )
+            cool = color_scheme("#b71d28", neutral="#64748b", high_contrast=high)
+            for before, after in zip(red, cool):
+                changed = {role for role in before if before[role] != after[role]}
+                self.assertIn("surface", changed)
+                self.assertIn("surface-container", changed)
+                self.assertIn("outline", changed)
+                for role in changed:
+                    self.assertIn(ROLES[role][0], ("neutral", "variant"))
+                for text in (
+                    "primary",
+                    "secondary",
+                    "on-surface",
+                    "on-surface-variant",
+                ):
+                    for bg in ("surface", "surface-container"):
+                        self.assertGreaterEqual(
+                            contrast(after[text], after[bg]), 7 if high else 4.5
+                        )
+
+    def test_secondary_does_not_depend_on_the_primary_colour(self):
+        for high in (False, True):
+            for a, b in zip(
+                color_scheme("#00bcd4", secondary="#00bcd4", high_contrast=high),
+                color_scheme("#f00", secondary="#00bcd4", high_contrast=high),
+            ):
+                for role in a:
+                    if "secondary" in role:
+                        self.assertEqual(a[role], b[role])
+
     def test_wrong_color(self):
+        with self.assertRaises(ValueError):
+            color_scheme(neutral="red")
         for color in ("teal", "769cdf", "#769cd", "#769cdf;}"):
             with self.subTest(color=color), self.assertRaises(ValueError):
                 color_scheme(color)
 
     def test_site(self):
         self.assertIsNone(Site().theme_css)
+        self.assertIn(
+            "--md-sys-color-surface:", Site(neutral_color="#64748b").theme_css
+        )
         self.assertIn(".dark{", Site(primary_color="#00695c").theme_css)
         self.assertIn("--mf-brand:", Site(brand_areas=("menu", "bar")).theme_css)
         self.assertEqual(Site(brand_areas="menu").brand_areas, ("menu",))

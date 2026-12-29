@@ -5,7 +5,7 @@
 
   // Not a `style` in the template, the Content Security Policy forbids it
   const paint = () => {
-    all('.demo-colors [title]').forEach(({value, style}) => {
+    all('.demo-colors [name=colors]:not([hidden])').forEach(({value, style}) => {
       const [first = '#415f91', second = first] = value.match(/#\w+/g) ?? [];
       style.background = `linear-gradient(90deg, ${first} 50%, ${second} 50%)`;
     });

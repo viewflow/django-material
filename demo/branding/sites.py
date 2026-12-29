@@ -2,6 +2,7 @@
 
 import re
 from copy import copy
+from typing import NamedTuple
 
 from django.http import QueryDict
 
@@ -13,6 +14,12 @@ from .views import SiteIndex
 COLOR = re.compile("#[0-9a-f]{6}")
 
 
+class Palette(NamedTuple):
+    name: str
+    secondary: str | None = None
+    neutral: str | None = None
+
+
 class DemoSite(Site):
     """The options are the first look, `panel.js` keeps the visitor's in a cookie."""
 
@@ -21,20 +28,20 @@ class DemoSite(Site):
     )
     logo_type = "icon"
     own_color = None
+    tint = "Auto"
 
     logos = {"icon": "Icon and title", "title": "Title", "picture": "Picture"}
+    tints = {"Auto": None, "Grey": "#808080", "Cool": "#64748b", "Warm": "#9c8760"}
 
-    # The primary colour, some with an accent
+    # The swatches show the primary colour and, if present, the action button.
     presets = {
-        "": "Default",
-        "#0b4f9e": "Blue",
-        "#00703c": "Green",
-        "#8c1d40": "Burgundy",
-        "#37474f": "Graphite",
-        "#111111": "Black",
-        "#0b4f9e #ffb000": "Blue with yellow",
-        "#14284b #00b8a9": "Dark blue with turquoise",
-        "#00563f #f28c28": "Green with orange",
+        "": Palette("Default"),
+        "#0b4f9e": Palette("Atlas"),
+        "#00704a": Palette("Starbucks", neutral="#9c8760"),
+        "#b71d28": Palette("Netflix", secondary="#52647b", neutral="#64748b"),
+        "#0058a3 #ffdb00": Palette("IKEA"),
+        "#4d148c #ff6600": Palette("FedEx", neutral="#64748b"),
+        "#1f2328 #1f883d": Palette("GitHub", secondary="#0969da"),
     }
 
     def get_branding(self, request):
@@ -45,6 +52,14 @@ class DemoSite(Site):
             branding.title = choice.get("title", "").strip()[:40] or self.title
             colors = COLOR.findall(choice.get("colors", ""))
             branding.primary_color, branding.tertiary_color, *_ = *colors, None, None
+            preset = self.presets.get(branding.colors)
+            if preset:
+                branding.secondary_color = preset.secondary
+                branding.neutral_color = preset.neutral
+            tint = choice.get("tint")
+            if self.tints.get(tint):
+                branding.tint = tint
+                branding.neutral_color = self.tints[tint]
             own, *_ = *COLOR.findall(choice.get("own", "")), branding.colors
             branding.own_color = None if own in self.presets else own
             areas = choice.getlist("areas")

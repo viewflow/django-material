@@ -12,8 +12,8 @@ A role is a hue and a chroma of CAM16 with a lightness of L*a*b*, that is what
 Google calls HCT, and the lightness is the tone. The scheme is "fidelity": the
 `primary-container` is the exact colour of the brand, and the tones around it
 move away as far as a readable text needs. Only on a dark page a darker colour than
-Google's own containers gets their tone. The neutral colours have the tint of the
-"vibrant" scheme, a grey brand leaves them grey.
+Google's own containers gets their tone. The neutral colours take their tint from
+`Site.neutral_color` or, by default, the primary colour.
 """
 
 import re
@@ -215,25 +215,32 @@ def _text(tone):
     return min(10, _tone(luminance / 4.5 - 5) - 0.4)
 
 
-def color_scheme(primary=None, secondary=None, tertiary=None, high_contrast=False):
+def _secondary_chroma(chroma):
+    return max(chroma - 32, chroma / 2)
+
+
+def color_scheme(
+    primary=None, secondary=None, tertiary=None, high_contrast=False, *, neutral=None
+):
     """
     The colours of the light and of the dark theme, by the role.
     """
     hue, chroma, tone = _hct(primary or DEFAULT_COLOR)
-    calm_hue, calm_chroma, _ = _hct(secondary or primary or DEFAULT_COLOR)
-    tint = min(chroma / 4, 10)
+    calm_hue, calm_chroma = _hct(secondary)[:2] if secondary else (hue, chroma)
+    surface_hue, surface_chroma = _hct(neutral)[:2] if neutral else (hue, chroma)
+    tint = min(surface_chroma / 4, 10)
     palettes = {
         "primary": (hue, chroma),
-        "secondary": (calm_hue, max(calm_chroma - 32, calm_chroma / 2)),
+        "secondary": (calm_hue, _secondary_chroma(calm_chroma)),
         "tertiary": _hct(tertiary)[:2] if tertiary else ((hue + 60) % 360, 24),
-        "neutral": (hue, tint),
-        "variant": (hue, tint + 2),
+        "neutral": (surface_hue, tint),
+        "variant": (surface_hue, tint + 2),
         "error": ERROR,
     }
     # Up to a chroma of 3 the grays are warmer than the gray of a screen
     for name in ("secondary", "neutral", "variant"):
         if palettes[name][1] < 3:
-            palettes[name] = (hue, 0)
+            palettes[name] = (palettes[name][0], 0)
 
     schemes = []
     for dark in (False, True):
@@ -252,12 +259,20 @@ def color_scheme(primary=None, secondary=None, tertiary=None, high_contrast=Fals
             container, tones[name] = _pair(container, dark)
             tones[f"{name}-container"] = container
             tones[f"on-{name}-container"] = _text(container)
-        schemes.append(
-            {
-                role: _color(*palettes[ROLES[role][0]], role_tone)
-                for role, role_tone in tones.items()
-            }
-        )
+        scheme = {}
+        for role, role_tone in tones.items():
+            h, c = palettes[ROLES[role][0]]
+            # At the same tone both colours can clip to the same RGB.
+            # Derive the quieter one from the chroma the screen can show.
+            if (
+                not secondary
+                and role.startswith("secondary")
+                and tones[role.replace("secondary", "primary")] == role_tone
+            ):
+                shown = _hct(_color(hue, chroma, role_tone))[1]
+                c = min(c, _secondary_chroma(shown))
+            scheme[role] = _color(h, c, role_tone)
+        schemes.append(scheme)
     return schemes
 
 
@@ -288,7 +303,7 @@ def brand_colors(primary=None, high_contrast=False):
 
 
 @lru_cache(maxsize=32)
-def theme_css(primary=None, secondary=None, tertiary=None):
+def theme_css(primary=None, secondary=None, tertiary=None, neutral=None):
     """
     The style for a page, it goes after `theme.css`.
     """
@@ -302,7 +317,9 @@ def theme_css(primary=None, secondary=None, tertiary=None):
             for rule, roles, brand in zip(
                 # On paper the dark theme is light too
                 (".light,.dark{%s}", "@media not print{.dark{%s}}"),
-                color_scheme(primary, secondary, tertiary, high_contrast),
+                color_scheme(
+                    primary, secondary, tertiary, high_contrast, neutral=neutral
+                ),
                 brand_colors(primary, high_contrast),
             )
         )

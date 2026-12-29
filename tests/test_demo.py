@@ -591,7 +591,7 @@ class Test(TestCase):
         self.assertContains(response, "--mf-brand:#8c1d40")
 
     def test_panel_with_a_wrong_cookie(self):
-        wrong = "title=+&colors=red;}</style>&own=red&areas=footer&logo=1"
+        wrong = "title=+&colors=red;}</style>&own=red&areas=footer&logo=1&tint=oops"
         for cookie in ("", wrong, "%ff%00"):
             with self.subTest(cookie=cookie):
                 self.client.cookies["branding"] = cookie

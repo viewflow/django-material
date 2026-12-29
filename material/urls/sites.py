@@ -162,6 +162,7 @@ class Site(IndexViewMixin, Viewset):
     it follows the primary one, `tertiary_color` is an accent for the main action
     of a page.
 
+    `neutral_color` tints the surfaces independently of the primary colour.
     `brand_areas` names the parts of a page that are filled with the colour of
     the brand: "menu" and "bar". `logo` is a static file.
     """
@@ -174,6 +175,7 @@ class Site(IndexViewMixin, Viewset):
     primary_color = None
     secondary_color = None
     tertiary_color = None
+    neutral_color = None
     brand_areas = ()
     permission = None
 
@@ -218,7 +220,12 @@ class Site(IndexViewMixin, Viewset):
 
     @property
     def theme_css(self):
-        colors = (self.primary_color, self.secondary_color, self.tertiary_color)
+        colors = (
+            self.primary_color,
+            self.secondary_color,
+            self.tertiary_color,
+            self.neutral_color,
+        )
         if any(colors) or self.brand_areas:
             return theme_css(*colors)
 

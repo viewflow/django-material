@@ -6,13 +6,21 @@
   <form method="dialog">
     <material-textfield name="title" label="Title" value="{{ branding.title }}"></material-textfield>
     <fieldset class="demo-colors">
-      <legend>Colour</legend>
-      {% for colors, name in branding.presets.items %}<input type="radio" name="colors" value="{{ colors }}" title="{{ name }}" aria-label="{{ name }}"{% if colors == branding.colors %} checked{% endif %}>
+      <legend>Colour palette</legend>
+      {% for colors, palette in branding.presets.items %}
+        <label><input type="radio" name="colors" value="{{ colors }}"{% if colors == branding.colors %} checked{% endif %}>{{ palette.name }}</label>
       {% endfor %}{% with own=branding.own_color %}<label>
         <input type="color"{% if own %} name="own"{% endif %} value="{{ own|default:branding.primary_color|default:'#415f91' }}">
         <input type="radio" name="colors" value="{{ own|default:'' }}" hidden{% if own == branding.colors %} checked{% endif %}>
-        Your own <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+        Custom <span class="material-symbols-outlined" aria-hidden="true">edit</span>
       </label>{% endwith %}
+    </fieldset>
+    <fieldset>
+      <legend>Surface tint</legend>
+      <material-chip-set selection="single">
+        {% for tint in branding.tints %}<material-chip variant="filter" name="tint" value="{{ tint }}" label="{{ tint }}"{% if tint == branding.tint %} selected{% endif %}></material-chip>
+        {% endfor %}
+      </material-chip-set>
     </fieldset>
     <fieldset>
       <legend>Filled areas</legend>
@@ -34,8 +42,10 @@
 {% endif %}site = Site(
     title="{{ branding.title|addslashes }}",{% if branding.logo_type == 'icon' %}
     logo="atlas/logo.svg",{% endif %}{% if branding.primary_color %}
-    primary_color="{{ branding.primary_color }}",{% endif %}{% if branding.tertiary_color %}
-    tertiary_color="{{ branding.tertiary_color }}",{% endif %}{% if branding.brand_areas %}
+    primary_color="{{ branding.primary_color }}",{% endif %}{% if branding.secondary_color %}
+    secondary_color="{{ branding.secondary_color }}",{% endif %}{% if branding.tertiary_color %}
+    tertiary_color="{{ branding.tertiary_color }}",{% endif %}{% if branding.neutral_color %}
+    neutral_color="{{ branding.neutral_color }}",{% endif %}{% if branding.brand_areas %}
     brand_areas={% if branding.brand_areas|length == 1 %}"{{ branding.brand_areas.0 }}"{% else %}("menu", "bar"){% endif %},{% endif %}
     viewsets=[...],
 )</code><material-icon-button class="demo-brand-copy" variant="standard" size="xs" icon="content_copy" title="Copy" aria-label="Copy"></material-icon-button></pre>
