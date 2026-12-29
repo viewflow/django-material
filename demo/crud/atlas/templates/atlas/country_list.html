@@ -18,7 +18,10 @@
             </li>
           {% endfor %}
         </ul>
-        <a href="{% reverse viewset.cities_path.viewset 'index' country_pk=obj.pk %}">{% trans "All cities" %}<span aria-hidden="true" class="material-symbols-outlined">arrow_forward</span></a>
+        <a href="{% reverse viewset.cities_path.viewset 'index' country_pk=obj.pk %}">
+          <span>{% trans "All cities" %}</span>
+          <span aria-hidden="true" class="material-symbols-outlined">arrow_forward</span>
+        </a>
       </section>
     </template>
   {% endif %}

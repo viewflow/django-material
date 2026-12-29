@@ -29,5 +29,7 @@
   min-block-size: 2rem;
 }
 
+.atlas-cities > a:hover { text-decoration: none; }
+.atlas-cities > a:hover > :first-child { text-decoration: underline; }
 .atlas-cities a .material-symbols-outlined { font-size: 1.125rem; }
 .atlas-cities:dir(rtl) .material-symbols-outlined { transform: scaleX(-1); }

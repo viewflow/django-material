@@ -97,7 +97,8 @@ class NestedCityTests(TestCase):
             1,
         )
         self.assertContains(response, "<template data-row-detail=", count=2)
-        self.assertContains(response, f'href="{self.url}">All cities')
+        self.assertContains(response, f'href="{self.url}"')
+        self.assertContains(response, "<span>All cities</span>")
         self.assertContains(
             response, f'href="{self.url}{third.pk}/detail/">A &amp; &lt;B&gt;</a>'
         )
