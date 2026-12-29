@@ -1161,6 +1161,44 @@ class OrderFormTests(BrowserTestCase):
 class AutocompleteTests(BrowserTestCase):
     fixtures = ["atlas.json", "users.json"]
 
+    def test_reopened_country_list_stays_by_the_field_as_results_shrink(self):
+        page = self.page
+        page.set_viewport_size({"width": 1280, "height": 800})
+        page.goto(self.live_server_url + "/atlas/sea/add/")
+        picker = page.locator("#id_basin_countries")
+        field = picker.get_by_role("combobox")
+        popup = picker.get_by_role("listbox")
+        options = popup.get_by_role("option")
+        field.click()
+        expect(options).to_have_count(25)
+        for index in range(12):
+            options.nth(index).click()
+        field.press("Escape")
+        field.click()
+        expect(options).to_have_count(25)
+        field.press_sequentially("russ")
+        expect(options).to_have_count(1)
+        expect(options.first).to_have_accessible_name("Russia")
+        self.assertIsNone(field.get_attribute("aria-activedescendant"))
+        field.press("ArrowDown")
+        expect(field).to_have_attribute("aria-activedescendant", "opt-0")
+        anchor = picker.locator(".field").bounding_box()
+        box = popup.bounding_box()
+        gap = max(
+            anchor["y"] - box["y"] - box["height"],
+            box["y"] - anchor["y"] - anchor["height"],
+        )
+        self.assertAlmostEqual(gap, 4, delta=1)
+        field.press("Space")
+        expect(picker.get_by_role("button", name="Remove Russia")).to_be_visible()
+        expect(field).to_have_value("")
+        self.assertEqual(len(picker.evaluate("el => el.values")), 13)
+        field.fill("russ")
+        expect(options).to_have_count(1)
+        field.press("Space")
+        expect(picker.get_by_role("button", name="Remove Russia")).to_have_count(0)
+        self.assertEqual(len(picker.evaluate("el => el.values")), 12)
+
     def test_clearing_a_country_restores_the_first_page_and_scrolling_appends(self):
         self.page.goto(self.live_server_url + "/forms/signup/")
         card = self.page.get_by_role("group", name="Addresses 1")
