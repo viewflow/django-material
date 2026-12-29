@@ -1,0 +1,24 @@
+{% load material static %}<!doctype html>
+<html lang="en">
+<head>
+  <title>Registration</title>
+  <link rel="stylesheet" href="{% static 'tests/host.css' %}" {% csp_nonce_attr %}>
+  {% include "material/includes/forms.html" %}
+</head>
+<body>
+  <a href="/report/">Report</a>
+  {% if form.is_valid %}<output>Registered {{ form.cleaned_data.name }}</output>{% endif %}
+  <form class="dark" data-formset="unrelated" data-csv="tag">
+    <input name="tag" value="first" data-slug-from="name">
+    <input name="tag" value="second">
+  </form>
+  <button commandfor="registration" command="show-modal">Register</button>
+  <dialog id="registration">
+    <form method="post">
+      {% csrf_token %}
+      {% render form form.layout %}
+      <button>Submit</button>
+    </form>
+  </dialog>
+</body>
+</html>

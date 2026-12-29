@@ -1,0 +1,436 @@
+/* Layout for {% render form %}, also used outside the Material page. */
+
+.mf-form [hidden] { display: none !important; }
+
+.mf-errors p { margin: 0; }
+
+.mf-fieldset > summary:focus-visible {
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  outline-offset: calc(-1 * var(--md-focus-ring-width));
+}
+
+.mf-spoken {
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  block-size: 1px;
+  white-space: nowrap;
+}
+
+.mf-form {
+  container: mf-form / inline-size;
+}
+
+.mf-form,
+.mf-column,
+.mf-fieldset,
+.mf-forms {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.mf-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.mf-row > * { grid-column: span var(--mobile, 4); }
+
+@container mf-form (width >= 30rem) {
+  .mf-row { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+
+  .mf-row > * { grid-column: span var(--tablet, 8); }
+}
+
+@container mf-form (width >= 45rem) {
+  .mf-row { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+
+  .mf-row > * { grid-column: span var(--desktop, 12); }
+}
+
+/* The sizes of a layout, see `Row` and `Span` */
+.mf-desktop-1 { --desktop: 1; }
+.mf-desktop-2 { --desktop: 2; }
+.mf-desktop-3 { --desktop: 3; }
+.mf-desktop-4 { --desktop: 4; }
+.mf-desktop-5 { --desktop: 5; }
+.mf-desktop-6 { --desktop: 6; }
+.mf-desktop-7 { --desktop: 7; }
+.mf-desktop-8 { --desktop: 8; }
+.mf-desktop-9 { --desktop: 9; }
+.mf-desktop-10 { --desktop: 10; }
+.mf-desktop-11 { --desktop: 11; }
+.mf-desktop-12 { --desktop: 12; }
+.mf-tablet-1 { --tablet: 1; }
+.mf-tablet-2 { --tablet: 2; }
+.mf-tablet-3 { --tablet: 3; }
+.mf-tablet-4 { --tablet: 4; }
+.mf-tablet-5 { --tablet: 5; }
+.mf-tablet-6 { --tablet: 6; }
+.mf-tablet-7 { --tablet: 7; }
+.mf-tablet-8 { --tablet: 8; }
+.mf-mobile-1 { --mobile: 1; }
+.mf-mobile-2 { --mobile: 2; }
+.mf-mobile-3 { --mobile: 3; }
+.mf-mobile-4 { --mobile: 4; }
+
+/* 48px by itself, 56px next to the fields */
+.mf-row > div > material-checkbox { margin-block: 0.25rem; }
+
+.mf-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.mf-parts > * {
+  flex: var(--desktop);
+  min-inline-size: min(100%, 9rem);
+}
+
+.mf-parts > :has(> material-number-field) { min-inline-size: min(100%, 13rem); }
+.mf-parts > :has(> .mf-parts) { min-inline-size: min(100%, 18.5rem); }
+
+.mf-fieldset,
+.mf-group {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mf-fieldset > :is(legend, summary),
+material-transfer::part(label) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  margin-block-end: 1rem;
+  padding: 0.5rem 0.75rem;
+  background: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
+}
+
+material-transfer::part(label) {
+  color: inherit;
+  font-size: var(--md-sys-typescale-title-medium-size);
+  font-weight: var(--md-sys-typescale-title-medium-weight);
+  line-height: var(--md-sys-typescale-title-medium-line-height);
+  letter-spacing: var(--md-sys-typescale-title-medium-tracking);
+}
+
+.mf-fieldset > material-button { justify-self: start; }
+
+/* The tab already shows the legend. Keep it as the fieldset's accessible name. */
+@media screen {
+  .mf-tabs ~ [role=tabpanel] > .mf-fieldset > legend {
+    position: absolute;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+  }
+}
+
+details.mf-fieldset { display: block; }
+.mf-fieldset > summary {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-block-size: 3rem;
+  cursor: pointer;
+}
+.mf-fieldset > summary::-webkit-details-marker { display: none; }
+.mf-fieldset > summary:hover { background: color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent); }
+.mf-fieldset > summary::before {
+  content: "more_horiz" / "";
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: 3rem;
+  block-size: 1rem;
+  border-radius: 0 0 1rem 1rem;
+  background: inherit;
+  color: var(--md-sys-color-outline);
+  font: 400 1.5rem/0.75rem "Material Symbols Outlined";
+  text-align: center;
+  transform-origin: top;
+}
+.mf-fieldset[open] > summary::before { scale: 0; opacity: 0; }
+.mf-fieldset > summary::after {
+  content: "expand_more" / "";
+  font: 400 1.5rem/1 "Material Symbols Outlined";
+  transition: rotate var(--md-motion-spatial);
+}
+.mf-fieldset[open] > summary::after { rotate: 180deg; }
+.mf-fieldset > summary + .mf-column { min-block-size: 0; }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .mf-fieldset > summary::before { transition: scale var(--md-motion-effects), opacity var(--md-motion-effects); }
+  details.mf-fieldset::details-content {
+    display: grid;
+    grid-template-rows: 0fr;
+    overflow: clip;
+    transition: grid-template-rows var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-standard),
+                content-visibility var(--md-sys-motion-duration-medium2) allow-discrete;
+  }
+  details.mf-fieldset[open]::details-content { grid-template-rows: 1fr; }
+  details.mf-fieldset[data-reveal]::details-content,
+  .mf-fieldset[data-reveal] > summary::before,
+  .mf-fieldset[data-reveal] > summary::after { transition: none; }
+}
+
+/* Reveal exactly as much of the new row as the moving controls have cleared. */
+:active-view-transition-type(mf-formset) { view-transition-name: none; }
+:active-view-transition-type(mf-formset)::view-transition { pointer-events: none; }
+
+:active-view-transition-type(mf-formset) :is(.mf-forms > *, .mf-fieldset[data-formset] > material-button, .mf-fieldset[data-formset] ~ *, .mf-actions) {
+  view-transition-name: match-element;
+  view-transition-class: mf-row;
+}
+
+::view-transition-group(*.mf-row) {
+  animation-duration: var(--md-sys-motion-duration-medium1);
+  animation-timing-function: var(--md-sys-motion-easing-standard);
+}
+
+::view-transition-new(*.mf-row):only-child { animation-name: mf-row-enter; clip-path: inset(0); }
+::view-transition-old(*.mf-row):only-child { animation-name: mf-row-exit; clip-path: inset(0); }
+
+@keyframes mf-row-enter { from { opacity: 0; clip-path: inset(0 0 100%); } }
+@keyframes mf-row-exit { to { opacity: 0; clip-path: inset(0 0 100%); } }
+
+.mf-forms > .mf-formset-row:has(> material-icon-button) {
+  display: flex;
+  gap: 0.5rem;
+  align-items: start;
+}
+
+.mf-forms > .mf-formset-row > .mf-form { flex: 1; min-inline-size: 0; }
+.mf-forms > .mf-formset-row > material-icon-button { margin-block-start: 0.25rem; }
+
+/* In cards, keep the full width for fields. Reserve the same heading space
+   for all cards in a set, even when only existing rows allow removal. */
+.mf-forms.mf-row { counter-reset: mf-card; }
+.mf-forms > material-card { counter-increment: mf-card; }
+material-card > .mf-formset-row { position: relative; }
+
+.mf-forms:has(> material-card > .mf-formset-row > material-icon-button)
+  > material-card > .mf-formset-row::before {
+  content: "#" counter(mf-card) / "";
+  display: block;
+  padding-block-end: 1rem;
+  color: var(--md-sys-color-on-surface);
+  font: 500 1.125rem/1.5rem var(--md-sys-typescale-brand-font);
+  font-variant-numeric: tabular-nums;
+}
+
+material-card > .mf-formset-row > material-icon-button {
+  position: absolute;
+  inset-block-start: -0.75rem;
+}
+
+material-card > .mf-formset-row > [data-remove] { inset-inline-end: -0.75rem; }
+material-card > .mf-formset-row > [data-edit-row] { inset-inline-end: -0.75rem; }
+material-card > .mf-formset-row:has(> [data-remove]) > [data-edit-row] { inset-inline-end: 2.25rem; }
+material-card > .mf-formset-row > [data-order] { inset-inline-start: -0.75rem; }
+material-card > .mf-formset-row:has(> [data-order])::before { padding-inline-start: 2.5rem; }
+
+/* Editable tables share the fieldset's Add button and row controls. */
+.mf-table-scroll { container: mf-table / inline-size; overflow-x: auto; }
+.mf-tabular {
+  inline-size: 100%;
+  border-spacing: 0;
+  text-align: start;
+}
+.mf-tabular > .mf-forms { display: table-row-group; }
+.mf-tabular th {
+  padding: 0 0.5rem 0.25rem;
+  color: var(--md-sys-color-on-surface-variant);
+  font-weight: 500;
+  text-align: start;
+}
+.mf-tabular td {
+  padding: 0.375rem 0.5rem;
+  vertical-align: top;
+}
+.mf-tabular .mf-control { inline-size: 3rem; padding-inline: 0; }
+.mf-tabular .mf-control:has([data-edit-row] + input) { inline-size: 6rem; white-space: nowrap; }
+.mf-tabular .mf-control > material-icon-button { margin-block-start: 0.25rem; }
+.mf-tabular .mf-errors { margin-block-end: 0.5rem; }
+
+@container mf-table (width >= 45rem) {
+  .mf-tabular td[data-column] { min-inline-size: 8rem; }
+  .mf-tabular td.mf-number { inline-size: 8rem; }
+  .mf-tabular td > material-number-field { min-inline-size: 12.5rem; }
+}
+
+/* In narrow containers place each heading right above its input. */
+@container mf-table (width < 45rem) {
+  .mf-tabular { display: block; }
+  .mf-tabular > thead { position: absolute; clip-path: inset(50%); inline-size: 1px; overflow: hidden; }
+  .mf-tabular > .mf-forms { display: grid; counter-reset: mf-card; }
+  .mf-tabular > .mf-forms > tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    counter-increment: mf-card;
+    border-block-start: 1px solid var(--md-sys-color-outline-variant);
+    padding-block-start: 0.5rem;
+  }
+  .mf-tabular td { padding: 0; }
+  .mf-tabular td[data-column] { min-inline-size: 0; grid-column: 1 / -1; }
+  .mf-tabular td[data-column]::before {
+    content: attr(data-column) / "";
+    display: block;
+    margin-block-end: 0.25rem;
+    font-weight: 500;
+  }
+  .mf-tabular td.mf-control { grid-row: 1; }
+  .mf-tabular td.mf-control:last-child { grid-column: 2; justify-self: end; }
+  .mf-tabular tr:has(> .mf-control)::before {
+    content: "#" counter(mf-card) / "";
+    grid-area: 1 / 1;
+    align-self: center;
+    font: 500 1.125rem/1.5rem var(--md-sys-typescale-brand-font);
+  }
+  .mf-tabular td.mf-control:first-child { grid-column: 1; }
+  .mf-tabular tr:has(> .mf-control:first-child)::before { padding-inline-start: 3.25rem; }
+}
+
+@container mf-table (25rem <= width < 45rem) {
+  .mf-tabular td.mf-number { grid-column: span 1; }
+}
+
+.mf-formset-row [data-order] {
+  touch-action: none;
+  user-select: none;
+}
+
+.mf-formset-row [data-order]:enabled::part(button) { cursor: grab; }
+.mf-ordered > * {
+  transition: box-shadow var(--md-motion-effects), translate var(--md-motion-spatial);
+}
+.mf-ordered > :focus-within { z-index: 1; }
+.mf-ordered:has(> [data-dragging]) { cursor: grabbing; }
+.mf-ordered[data-positioning] > *,
+.mf-ordered > [data-dragging] { transition: box-shadow var(--md-motion-effects); }
+.mf-ordered > [data-dragging] {
+  z-index: 2;
+  pointer-events: none;
+}
+.mf-ordered > .mf-formset-row[data-dragging] {
+  background: var(--md-sys-color-surface);
+  border-radius: 0.75rem;
+  box-shadow: var(--md-sys-elevation-3);
+}
+.mf-ordered > [data-dragging]::part(surface) { box-shadow: var(--md-sys-elevation-3); }
+.mf-forms > [data-drop] { position: relative; }
+.mf-forms > [data-drop]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  block-size: 0.25rem;
+  background: var(--md-sys-color-primary);
+  outline: 1px solid transparent;
+  pointer-events: none;
+}
+.mf-forms > [data-drop="before"]::after { inset-block-start: -0.625rem; }
+.mf-forms > [data-drop="after"]::after { inset-block-end: -0.625rem; }
+.mf-tabular tr[data-drop="before"]::after { inset-block-start: 0; }
+.mf-tabular tr[data-drop="after"]::after { inset-block-end: 0; }
+.mf-forms > [data-drop="start"]::after, .mf-forms > [data-drop="end"]::after {
+  inset: 0;
+  block-size: auto;
+  inline-size: 0.25rem;
+}
+.mf-forms > [data-drop="start"]::after { inset-inline: -0.625rem auto; }
+.mf-forms > [data-drop="end"]::after { inset-inline: auto -0.625rem; }
+
+.mf-group > legend {
+  padding: 0;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+:is(.mf-group, .mf-choices) > .mf-group {
+  grid-column: 1 / -1;
+  margin-block-start: 0.5rem;
+  margin-inline-start: 1rem;
+}
+
+.mf-group > material-checkbox { display: flex; }
+
+/* A group of controls may occupy only part of a form row. */
+.mf-group:has(> .mf-row, > .mf-duration) { container: mf-form / inline-size; }
+
+.mf-group > legend + :is(.mf-date, .mf-filter-pair, .mf-filter-links) { margin-block-start: 0.5rem; }
+
+.mf-filter-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.mf-filter-value {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-auto-flow: column;
+  align-items: center;
+  margin-block-start: 0.5rem;
+}
+
+.mf-filter-value:only-of-type > material-icon-button,
+.mf-filter-value:first-of-type > [icon=arrow_upward] { display: none; }
+
+.mf-duration {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-block: 0.5rem;
+}
+
+@container mf-form (width >= 36rem) {
+  .mf-duration { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.mf-choices {
+  row-gap: 0;
+  overflow-wrap: anywhere;
+}
+
+.mf-support {
+  margin-block-start: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+:is(.mf-form, .mf-group) a[slot="help-link"] { margin-inline-start: 0.3em; }
+
+.mf-group[aria-invalid="true"] > legend,
+.mf-support.mf-error { color: var(--md-sys-color-error); }
+
+.mf-errors {
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+@media print {
+  .mf-form, .mf-form > [name] { display: block; }
+  .mf-form > * { margin-block-end: 1rem; }
+  .mf-form [name] { break-inside: avoid; }
+  .mf-form :is(material-button, material-icon-button) { display: none !important; }
+  .mf-tabs { display: none; }
+  .mf-tabs ~ [role=tabpanel][hidden] { display: block !important; }
+
+  details.mf-fieldset::details-content { content-visibility: visible; }
+  .mf-fieldset > :is(legend, summary),
+  material-transfer::part(label) { background: none; padding: 0; min-block-size: 0; }
+  .mf-fieldset > summary::before,
+  .mf-fieldset > summary::after { display: none; }
+}

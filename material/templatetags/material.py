@@ -128,6 +128,9 @@ def render(context, form, layout=None):
         {% render form layout %}
         <td>{% render form.email %}</td>
 
+    Outside the Material base template, include
+    {% include "material/includes/forms.html" %} once in <head>.
+
     When placing fields individually, include hidden fields and
     form.non_field_errors once in the surrounding template.
     """

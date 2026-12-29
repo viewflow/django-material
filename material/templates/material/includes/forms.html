@@ -1,0 +1,11 @@
+{% comment %}
+  Include once in the host page's head, then use {% render form %} inside its form.
+  Include any custom widget media separately with {% csp_nonce_attr form.media %}.
+{% endcomment %}
+{% load static %}
+<link rel="stylesheet" href="{% static 'material/css/fonts.css' %}" {% csp_nonce_attr %}>
+<link rel="stylesheet" href="{% static 'material/css/embedded.css' %}" {% csp_nonce_attr %}>
+<link rel="stylesheet" href="{% static 'material/css/material.css' %}" {% csp_nonce_attr %}>
+<link rel="stylesheet" href="{% static 'material/css/forms.css' %}" {% csp_nonce_attr %}>
+<script src="{% static 'material/js/django-material.js' %}" data-forms-only defer {% csp_nonce_attr %}></script>
+<script src="{% static 'material/js/material.min.js' %}" type="module" {% csp_nonce_attr %}></script>

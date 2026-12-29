@@ -1,0 +1,25 @@
+/* Import the Material tokens without changing the host's native colour scheme.
+   The theme's .light and .dark class names may belong to the host. */
+@import url("theme.css") layer(material.theme);
+
+@layer material.theme {
+  .light, .light-medium-contrast, .light-high-contrast,
+  .dark, .dark-medium-contrast, .dark-high-contrast { color-scheme: revert-layer; }
+}
+
+.mf-form {
+  /* An inline-size container has no intrinsic width in a shrink-to-fit dialog. */
+  contain-intrinsic-inline-size: min(40rem, 85vw);
+  color: var(--md-sys-color-on-surface);
+  font: 400 0.875rem/1.25rem var(--md-sys-typescale-plain-font);
+}
+
+/* Restore the type scale from material.css over the host's heading styles. */
+:is(.mf-fieldset, .mf-group) > legend, .mf-form h4.md-typescale-title-small {
+  color: inherit;
+  font: revert-layer;
+  margin: 0;
+  border: none;
+  float: none;
+}
+:is(.mf-fieldset, .mf-group) > legend + * { clear: none; }

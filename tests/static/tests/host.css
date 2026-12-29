@@ -1,0 +1,5 @@
+html { font-size: 18px; }
+body { margin: 24px; background: #edf4ec; font: 16px Georgia, serif; }
+a { color: #962670; }
+legend { float: left; width: 100%; font-size: 1.5rem; }
+legend + * { clear: left; }

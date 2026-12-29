@@ -27,7 +27,16 @@ class Test(TestCase):
 
     def test_base(self):
         response = render(self.request, "material/base.html", {})
+        self.assertContains(response, "material/css/forms.css", count=1)
         self.validator.parse(response.content)
+
+    def test_standalone_forms(self):
+        response = render(self.request, "material/includes/forms.html")
+        self.assertContains(response, "material/css/forms.css", count=1)
+        self.assertContains(response, "material/js/material.min.js", count=1)
+        self.assertContains(response, "data-forms-only")
+        self.assertNotContains(response, "django-material.css")
+        self.assertNotContains(response, "htmx")
 
     def test_base__snackbar(self):
         response = render(

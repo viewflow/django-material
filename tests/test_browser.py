@@ -32,6 +32,7 @@ from demo.forms.forms import (
     ItemForm,
     OrderForm,
     ProfileForm,
+    QuestionnaireForm,
     SignupAddressForm,
     SignupForm,
     WidgetsForm,
@@ -2527,6 +2528,11 @@ def show_messages(request):
     return render(request, "material/base_page.html")
 
 
+def embedded_form(request):
+    form = QuestionnaireForm(request.POST or None)
+    return render(request, "tests/embedded_form.html", {"form": form})
+
+
 @never_cache
 def report(request, step=None):
     """A staff-only report that progresses without a worker."""
@@ -2554,6 +2560,7 @@ def report(request, step=None):
 
 
 urlpatterns = [
+    path("embedded/", embedded_form),
     path("report/", report),
     path("status/<int:step>/", report),
     path("messages/", show_messages),
@@ -2567,6 +2574,60 @@ urlpatterns = [
         ),
     ),
 ]
+
+
+@override_settings(ROOT_URLCONF=__name__, SECURE_CSP=demo_settings.SECURE_CSP)
+class EmbeddedFormTests(BrowserTestCase):
+    def test_modal_form_keeps_the_host_styles_navigation_and_other_forms(self):
+        page = self.page
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.add_init_script("""
+            localStorage.setItem('mf-zoom', '150');
+            localStorage.setItem('theme', 'dark');
+        """)
+        page.goto(self.live_server_url + "/embedded/")
+        expect(page.locator("html")).to_have_css("font-size", "18px")
+        expect(page.locator("body")).to_have_css("margin-top", "24px")
+        expect(page.locator("body")).to_have_css(
+            "background-color", "rgb(237, 244, 236)"
+        )
+        expect(page.locator("body")).to_have_css("font-family", "Georgia, serif")
+        expect(page.get_by_role("link", name="Report")).to_have_css(
+            "color", "rgb(150, 38, 112)"
+        )
+        host = page.locator("form.dark")
+        expect(host).to_have_css("color-scheme", "normal")
+        host.get_by_role("textbox").first.fill("one")
+        self.assertEqual(
+            host.evaluate("form => new FormData(form).getAll('tag')"), ["one", "second"]
+        )
+        expect(host.locator("[data-slug-from]")).to_have_count(1)
+        self.assertTrue(page.evaluate("typeof window.htmx === 'undefined'"))
+
+        page.get_by_role("button", name="Register").click()
+        dialog = page.get_by_role("dialog")
+        expect(dialog.locator(".mf-form").first).to_have_css("display", "grid")
+        self.assertGreater(dialog.bounding_box()["width"], 500)
+        expect(dialog.locator("legend").first).to_have_css("float", "none")
+        expect(dialog.locator("legend").first).to_have_css("font-size", "18px")
+        dialog.get_by_role("textbox", name="Full name").fill("Jo Lee")
+        dialog.get_by_role("textbox", name="Email").fill("jo@example.org")
+        dialog.get_by_role("checkbox", name="Stage crew").click()
+        dialog.get_by_role("button", name="Add Emergency contacts").click()
+        dialog.get_by_role("textbox", name="Name 2").fill("Alex")
+        dialog.get_by_role("textbox", name="Phone 2").fill("123")
+        dialog.get_by_role("button", name="Remove Emergency contacts 1").click()
+        expect(dialog.get_by_role("textbox", name="Name 1")).to_have_value("Alex")
+        with page.expect_request("**/embedded/") as submitted:
+            dialog.get_by_role("button", name="Submit").click()
+        data = parse_qs(submitted.value.post_data)
+        self.assertEqual(data["formset-contacts-TOTAL_FORMS"], ["1"])
+        self.assertEqual(data["formset-contacts-0-name"], ["Alex"])
+        expect(page.locator("output")).to_have_text("Registered Jo Lee")
+        page.get_by_role("link", name="Report").click()
+        expect(page).to_have_url(self.live_server_url + "/report/")
+        self.assertEqual(errors, [])
 
 
 @override_settings(ROOT_URLCONF=__name__, INSTALLED_APPS=settings.INSTALLED_APPS)
