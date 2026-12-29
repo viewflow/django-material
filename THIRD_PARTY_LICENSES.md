@@ -16,6 +16,12 @@ The method and the constants of the colour scheme in `material/theme.py` come fr
 [material-color-utilities](https://github.com/material-foundation/material-color-utilities),
 Copyright Google LLC, Apache-2.0.
 
+The optional Great Lakes demo includes [OpenLayers 10.9.0](https://github.com/openlayers/openlayers/releases/tag/v10.9.0)
+in `demo/forms/static/forms/ol/` (BSD-2-Clause, see `LICENSE.md` there).
+The GeoJSON is a clipped and simplified extract of [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/)
+public domain data. It uses the 1:50m lakes, populated places, country and
+province boundaries, and 1:10m rivers.
+
 ## Stencil
 
 ```

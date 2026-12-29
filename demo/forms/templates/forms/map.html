@@ -1,0 +1,13 @@
+{% extends "forms/form.html" %}
+
+{% block page-toolbar-actions %}
+  <span class="mf-menu">
+    <material-button variant="tonal" icon="layers" trailing-icon="arrow_drop_down" popovertarget="layers">Layers</material-button>
+    <material-menu id="layers" placement="bottom-end" aria-label="Layers">
+      {% for slug, layer in view.layers.items %}
+        <material-menu-item data-href="?layer={{ slug }}"{% if slug == view.layer %} leading-icon="check"{% endif %}>{{ layer.0 }}</material-menu-item>
+      {% endfor %}
+    </material-menu>
+  </span>
+  {{ block.super }}
+{% endblock %}

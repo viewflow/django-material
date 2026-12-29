@@ -181,6 +181,13 @@ class Icon:
         )
 
 
+def _raster_summary(raster):
+    """Show the grid and its projection without exposing GDAL's file name."""
+    size = f"{raster.width} × {raster.height} px"
+    srid = getattr(raster.srs, "srid", None)
+    return f"{size} · SRID {srid}" if srid else size
+
+
 def _field_data(obj, field):
     """Read one model field without fetching any unrelated objects."""
     # imported here, the module is loaded before the app registry is ready
@@ -195,6 +202,8 @@ def _field_data(obj, field):
     value = display() if display else getattr(obj, field.name)
     if field.many_to_many:
         value = value.all()
+    elif value is not None and getattr(field, "geom_type", None) == "RASTER":
+        value = _raster_summary(value)
     elif value is True:
         value = format_html("{} {}", str(Icon("check")), _("Yes"))
     elif value is False:

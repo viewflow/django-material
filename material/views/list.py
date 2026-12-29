@@ -30,7 +30,7 @@ from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from django.views import generic
 
-from material.utils import Icon, _order_for_pagination, has_object_perm
+from material.utils import Icon, _order_for_pagination, _raster_summary, has_object_perm
 from .base import _ViewsetQuerysetMixin
 from .columns import Column, column_declarations, column_flags
 from .filters import FilterableViewMixin
@@ -165,6 +165,11 @@ class ModelFieldColumn(BaseColumn):
     def format_value(self, obj, value):
         if getattr(self.model_field, "flatchoices", None):
             return dict(self.model_field.flatchoices).get(value, "")
+        elif (
+            value is not None
+            and getattr(self.model_field, "geom_type", None) == "RASTER"
+        ):
+            return _raster_summary(value)
         elif isinstance(self.model_field, ModelFieldColumn.BOOLEAN_FIELD_TYPES):
             if value is None:
                 return ""  # Icon("remove")

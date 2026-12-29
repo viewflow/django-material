@@ -363,6 +363,50 @@ material-card > .mf-formset-row:has(> [data-order])::before { padding-inline-sta
 
 .mf-group > material-checkbox { display: flex; }
 
+/* GeoDjango. Keep the serialized field usable if map media isn't available. */
+mf-geometry { display: grid; gap: 0.25rem; margin-block-start: 0.5rem; }
+mf-geometry > textarea { min-block-size: 6rem; resize: vertical; }
+mf-geometry > material-button { justify-self: end; }
+mf-geometry:not([data-ready]) > :is(div, material-button),
+mf-geometry[data-ready] > textarea:not([data-raw]),
+mf-geometry > [data-full] .switch-type { display: none; }
+mf-geometry > [role=region] {
+  block-size: clamp(16rem, 45vh, 28rem);
+  border-radius: var(--md-sys-shape-corner-md);
+  outline: 1px solid var(--md-sys-color-outline-variant);
+  overflow: hidden;
+}
+mf-geometry > [role=region]:focus-visible {
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+}
+.mf-group[aria-invalid=true] mf-geometry > [role=region] { outline-color: var(--md-sys-color-error); }
+mf-geometry .ol-control button {
+  width: 2rem;
+  height: 2rem;
+  color: var(--md-sys-color-on-surface);
+  background: var(--md-sys-color-surface);
+}
+mf-geometry .switch-type {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface-variant);
+  border-radius: 50%;
+  font: 1.375rem/1 "Material Symbols Outlined";
+}
+mf-geometry .switch-type.type-active {
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+mf-geometry .type-Point { right: 0.5rem; }
+mf-geometry .type-LineString { right: 3.25rem; }
+mf-geometry .type-Polygon { right: 6rem; }
+mf-geometry .type-Point::before { content: "location_on"; }
+mf-geometry .type-LineString::before { content: "timeline"; }
+mf-geometry .type-Polygon::before { content: "pentagon"; }
+
 /* A group of controls may occupy only part of a form row. */
 .mf-group:has(> .mf-row, > .mf-duration) { container: mf-form / inline-size; }
 

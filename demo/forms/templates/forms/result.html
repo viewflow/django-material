@@ -9,6 +9,6 @@
   <h2 class="md-typescale-title-medium">Form data</h2>
   <pre class="demo-form-data" dir="ltr"><code>{{ result }}</code></pre>
   <div class="mf-actions">
-    <material-button href="{{ request.path }}" icon="replay">One more time</material-button>
+    <material-button href="{{ request.get_full_path }}" icon="replay">One more time</material-button>
   </div>
 {% endblock %}

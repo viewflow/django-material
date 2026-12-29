@@ -63,6 +63,12 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "demo.wsgi.application"
 
+if os.environ.get("MATERIAL_GIS"):
+    # The map uses the GeoDjango form fields with the normal SQLite demo.
+    INSTALLED_APPS.append("django.contrib.gis")
+    GDAL_LIBRARY_PATH = os.environ.get("GDAL_LIBRARY_PATH")
+    GEOS_LIBRARY_PATH = os.environ.get("GEOS_LIBRARY_PATH")
+
 if database := os.environ.get("MATERIAL_POSTGRES_DB"):
     # Use libpq's PGHOST, PGPORT and PGUSER for the optional Atlas search demo.
     INSTALLED_APPS.append("django.contrib.postgres")

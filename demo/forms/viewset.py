@@ -1,5 +1,6 @@
 import json
 
+from django.apps import apps
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.files.uploadedfile import UploadedFile
@@ -8,6 +9,7 @@ from django.db import transaction
 from django.db.models import Model
 from django.forms import CheckboxInput, PasswordInput
 from django.forms.formsets import DELETION_FIELD_NAME, ORDERING_FIELD_NAME
+from django.http import Http404
 from django.shortcuts import render
 from django.urls import path
 from django.utils import formats, timezone
@@ -77,6 +79,23 @@ class TabularOrderView(FormView):
 
     def get_form_kwargs(self):
         return {**super().get_form_kwargs(), "request": self.request}
+
+
+class MapView(FormView):
+    template_name = "forms/map.html"
+    title = "Great Lakes"
+
+    def get_form(self, form_class=None):
+        from .maps import LAYERS, MapForm
+
+        self.layers = LAYERS
+        self.layer = self.request.GET.get("layer", "lakes")
+        if self.layer not in self.layers:
+            raise Http404
+        return MapForm(self.layer, **self.get_form_kwargs())
+
+    def form_valid(self, form):
+        return form_result(self.request, self.title, form.feature())
 
 
 class SignupView(FormView):
@@ -332,3 +351,9 @@ class FormsApp(Application):
             icon="steps",
         ),
     ]
+    if apps.is_installed("django.contrib.gis"):
+        urlpatterns.append(
+            menu_path(
+                "map/", MapView.as_view(), name="map", title=MapView.title, icon="map"
+            )
+        )

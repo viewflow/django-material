@@ -528,6 +528,95 @@
     if (target.matches?.('material-calendar') && input?.type === 'hidden') input.value = detail.value;
   });
 
+  // GeoDjango's own initializer runs once at page load. A map may also arrive
+  // in a formset, a related form or a new page after an htmx swap.
+  let mapId = 0;
+  class GeometryField extends HTMLElement {
+    connectedCallback() {
+      if (this.widget || typeof MapWidget === 'undefined' || !window.ol) return;
+      const target = this.firstElementChild;
+      const input = this.querySelector('textarea');
+      const clear = this.querySelector('material-button');
+      // MapWidget looks these up by ID on every edit. Keep the IDs independent
+      // of the row prefix, which can change when a sibling is removed.
+      input.id = `mf-geometry-${++mapId}`;
+      target.id = `${input.id}-map`;
+      const changed = () => {
+        if (clear) clear.disabled = !input.value;
+        input.dispatchEvent(new Event('change', {bubbles: true}));
+      };
+      class FieldMap extends MapWidget {
+        // Django toggles the drawing tools of every map in the document.
+        enableDrawing() {
+          this.interactions.draw.setActive(true);
+          target.removeAttribute('data-full');
+        }
+        disableDrawing() {
+          this.interactions.draw.setActive(false);
+          target.setAttribute('data-full', '');
+        }
+        serializeFeatures() {
+          super.serializeFeatures();
+          changed();
+        }
+      }
+      this.dataset.ready = '';
+      const options = JSON.parse(this.dataset.options);
+      const widget = this.widget = new FieldMap({...options, id: input.id, map_id: target.id});
+      if (input.value && widget.featureCollection.getLength()) {
+        // Leave room to grab vertices on the edge, including in a narrow card.
+        const view = widget.map.getView();
+        const geometry = widget.featureCollection.item(0).getGeometry();
+        view.fit(geometry.getExtent(), {padding: [24, 24, 24, 24], minResolution: 1});
+        if (geometry.getType() === 'Point' && options.default_zoom != null) view.setZoom(options.default_zoom);
+      }
+      // OpenLayers reads a collection as one feature. Editing it as such would
+      // nest the original collection under a second GeometryCollection.
+      if (options.geom_name === 'GeometryCollection'
+          && widget.featureCollection.item(0)?.getGeometry() instanceof ol.geom.GeometryCollection) {
+        const collection = widget.featureCollection.pop().getGeometry();
+        widget.ready = false;
+        collection.getGeometries().forEach(geometry => widget.featureCollection.push(new ol.Feature(geometry)));
+        widget.ready = true;
+      }
+      if (!clear) {
+        widget.interactions.modify.setActive(false);
+        widget.disableDrawing();
+        return;
+      }
+      for (const tool of target.querySelectorAll('.switch-type')) {
+        tool.role = 'button';
+        tool.tabIndex = 0;
+        tool.title = tool.ariaLabel = [...tool.classList].find(name => name.startsWith('type-')).slice(5);
+        tool.ariaPressed = String(tool.classList.contains('type-active'));
+        tool.onclick = () => {
+          for (const choice of target.querySelectorAll('.switch-type')) choice.ariaPressed = String(choice === tool);
+        };
+        tool.onkeydown = (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            tool.click();
+          }
+        };
+      }
+      clear.onclick = () => {
+        widget.clearFeatures();
+        changed();
+        target.focus();
+      };
+    }
+
+    disconnectedCallback() {
+      // Moving a formset row disconnects it only momentarily.
+      queueMicrotask(() => {
+        if (this.isConnected || !this.widget) return;
+        this.widget.map.dispose();
+        this.widget = null;
+      });
+    }
+  }
+  document.addEventListener('DOMContentLoaded', () => customElements.define('mf-geometry', GeometryField));
+
   // A host page keeps its theme, navigation, focus and submit behaviour.
   if (document.currentScript.hasAttribute('data-forms-only')) {
     document.addEventListener('DOMContentLoaded', () => {

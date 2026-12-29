@@ -20,6 +20,7 @@ renderer instead. Subclasses that just customize attrs inherit the usual tag.
 """
 
 import html
+import json
 import posixpath
 import re
 from collections import defaultdict
@@ -223,6 +224,12 @@ class WidgetRenderer:
         for klass in widget_class.__mro__:
             if klass in settings.WIDGET_RENDERERS:
                 return settings.WIDGET_RENDERERS[klass]
+            # Importing django.contrib.gis.forms would load GDAL for every project.
+            if (
+                klass.__module__ == "django.contrib.gis.forms.widgets"
+                and klass.__name__ == "OpenLayersWidget"
+            ):
+                return OpenLayersRenderer
             # A third-party widget can replace its parent's HTML entirely.
             # Stop before e.g. a custom Select inherits SelectRenderer.
             if klass.__module__ not in (
@@ -281,6 +288,54 @@ class DjangoWidgetRenderer(WidgetRenderer):
         return self.render_widget(
             part["name"], part["value"], part["attrs"], context=context
         )
+
+
+class OpenLayersRenderer(WidgetRenderer):
+    """Use GeoDjango's projected GeoJSON and map options with its own Media."""
+
+    def create_root(self, context):
+        widget = context["widget"]
+        attrs = widget["attrs"]
+        options = {
+            key: attrs[key]
+            for key in (
+                "base_layer",
+                "geom_name",
+                "map_srid",
+                "default_lat",
+                "default_lon",
+                "default_zoom",
+            )
+            if key in attrs
+        }
+        label = _plain_text(self.label or widget["name"])
+        with _group(self, context) as group:
+            if self.bound_field.errors:
+                group.set("aria-invalid", "true")
+            if attrs.get("disabled"):
+                group.set("disabled", "disabled")
+            host = ElementTree.SubElement(
+                group, "mf-geometry", {"data-options": json.dumps(options)}
+            )
+            ElementTree.SubElement(
+                host, "div", {"role": "region", "aria-label": label, "tabindex": "0"}
+            )
+            raw = ElementTree.SubElement(
+                host, "textarea", {"name": widget["name"], "aria-label": label}
+            )
+            raw.text = context["serialized"]
+            if attrs.get("display_raw"):
+                raw.set("data-raw", "")
+            if not attrs.get("disabled"):
+                clear = ElementTree.SubElement(
+                    host,
+                    "material-button",
+                    {"type": "button", "variant": "text", "icon": "delete"},
+                )
+                clear.text = gettext("Clear")
+                if not raw.text:
+                    clear.set("disabled", "disabled")
+        return group
 
 
 class CheckboxRenderer(WidgetRenderer):
