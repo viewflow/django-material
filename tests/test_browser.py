@@ -2301,6 +2301,25 @@ class NestedCityTests(BrowserTestCase):
 class ObjectCardTests(BrowserTestCase):
     fixtures = ["atlas.json", "users.json"]
 
+    @override_settings(SECURE_CSP=demo_settings.SECURE_CSP)
+    def test_ocean_maps_fit_the_table_and_the_mobile_details(self):
+        page = self.page
+        page.goto(self.live_server_url + "/atlas/ocean/")
+        table = page.locator(".mf-list")
+        expect(table.get_by_role("columnheader", name="Map")).to_be_visible()
+        maps = table.get_by_role("img", name=re.compile("Globe centered on"))
+        expect(maps).to_have_count(5)
+        page.wait_for_function(
+            "Array.from(document.querySelectorAll('.mf-list img')).every(img => img.naturalWidth)"
+        )
+        expect(maps.first).to_have_css("width", "40px")
+        expect(maps.first).to_have_css("height", "40px")
+        page.set_viewport_size({"width": 320, "height": 690})
+        table.get_by_role("button", name="More fields").first.click()
+        expect(
+            table.get_by_role("img", name="Globe centered on the Arctic Ocean")
+        ).to_be_visible()
+
     def test_public_ocean_opens_without_losing_edits(self):
         page = self.page
         page.set_viewport_size({"width": 390, "height": 844})

@@ -1,0 +1,17 @@
+{% extends "material/views/list.html" %}
+{% load i18n static %}
+
+{% block extrahead %}{{ block.super }}
+  <link rel="stylesheet" href="{% static 'atlas/ocean_list.css' %}" {% csp_nonce_attr %}>
+{% endblock %}
+
+{% block list-cell-value %}
+  {% if column.attr_name != "map" %}
+    {{ block.super }}
+  {% elif value %}
+    <img class="atlas-globe" src="{% static value %}" width="40" height="40"
+         alt="{% blocktranslate with name=obj.name %}Globe centered on the {{ name }} Ocean{% endblocktranslate %}">
+  {% else %}
+    —
+  {% endif %}
+{% endblock %}

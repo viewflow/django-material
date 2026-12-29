@@ -212,10 +212,15 @@ class OceanViewset(ExportViewsetMixin, UpdateViewMixin, ReadonlyModelViewset):
 
     icon = "directions_boat"
     model = models.Ocean
-    list_columns = ("name", "area")
+    list_columns = ("name", "map", "area")
     list_filterset_class = filters.OceanFilterSet
     update_form_class = forms.OceanForm
     update_form_layout = Layout(Row("area", "slug"), "map_url", "description")
+
+    def map(self, ocean):
+        """Local globes projected from Natural Earth land polygons at 1:110m."""
+        if ocean.name in ("Arctic", "Atlantic", "Indian", "Pacific", "Southern"):
+            return f"atlas/oceans/{ocean.name.lower()}.webp"
 
     def get_search_results(self, request, queryset, search_term):
         """Search the permitted, filtered oceans. A name match ranks above a mention."""
