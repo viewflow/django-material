@@ -1218,6 +1218,109 @@ class AutocompleteTests(BrowserTestCase):
         self.assertEqual(len(set(values)), 2)
 
 
+class RelatedLookupTests(BrowserTestCase):
+    fixtures = ["atlas.json", "users.json"]
+
+    def setUp(self):
+        Country.objects.create(code="A,B", name="Aland")
+        Country.objects.create(code="A+B", name="Aland")
+        super().setUp()
+
+    def test_lookup_ids_errors_selection_and_cancel(self):
+        page = self.page
+        page.goto(self.live_server_url + "/atlas/sea/add/")
+        actions = page.locator(".mf-relation > material-icon-button")
+        lookup = page.get_by_role("menuitem", name="Select", exact=True)
+        sheet = page.locator("#mf-related")
+        codes = sheet.get_by_role("textbox", name="Code")
+        select = sheet.get_by_role("button", name="Select", exact=True)
+        field = page.locator("#id_basin_countries")
+        values = "el => new FormData(el.closest('form')).getAll(el.name)"
+        actions.click()
+        lookup.click()
+        codes.fill("GR, XXX")
+        select.click()
+        expect(codes).to_have_attribute("aria-invalid", "true")
+        self.assertEqual(field.evaluate(values), [])
+        codes.fill("GR, TR\nGR")
+        select.click()
+        expect(sheet).to_have_count(0)
+        self.assertEqual(field.evaluate(values), ["GR", "TR"])
+        expect(field.get_by_role("button", name="Remove Greece")).to_be_visible()
+        actions.click()
+        lookup.click()
+        expect(codes).to_have_value("GR, TR")
+        sheet.get_by_role("button", name="Clear selection").click()
+        sheet.get_by_role("button", name="Cancel").click()
+        expect(sheet).to_have_count(0)
+        self.assertEqual(field.evaluate(values), ["GR", "TR"])
+        actions.click()
+        lookup.click()
+        sheet.get_by_role("button", name="Clear selection").click()
+        select.click()
+        expect(sheet).to_have_count(0)
+        self.assertEqual(field.evaluate(values), [])
+
+    def test_lookup_keeps_checks_across_pages_and_search(self):
+        page = self.page
+        page.goto(self.live_server_url + "/atlas/sea/add/")
+        page.locator(".mf-relation > material-icon-button").click()
+        page.get_by_role("menuitem", name="Select", exact=True).click()
+        sheet = page.locator("#mf-related")
+        first = sheet.get_by_role("checkbox", name=re.compile("^Afghanistan"))
+        first.click()
+        sheet.get_by_role("button", name="Next page").click()
+        expect(first).to_have_count(0)
+        second = sheet.locator("[data-choice]").first
+        code = second.get_attribute("value")
+        second.click()
+        sheet.get_by_role("button", name="Previous page").click()
+        expect(first).to_be_checked()
+        sheet.locator('[name="_search"] input').fill(".dk")
+        sheet.get_by_role("button", name="Search", exact=True).click()
+        sheet.get_by_role("checkbox", name=re.compile("^Denmark")).click()
+        sheet.get_by_role("button", name="Select", exact=True).click()
+        expect(sheet).to_have_count(0)
+        field = page.locator("#id_basin_countries")
+        self.assertEqual(field.evaluate("el => el.values"), ["AF", code, "DK"])
+
+    def test_lookup_preserves_literal_keys_from_the_list(self):
+        page = self.page
+        page.goto(self.live_server_url + "/atlas/sea/add/")
+        page.locator(".mf-relation > material-icon-button").click()
+        page.get_by_role("menuitem", name="Select", exact=True).click()
+        sheet = page.locator("#mf-related")
+        sheet.get_by_role("checkbox", name="Aland · A,B").click()
+        sheet.get_by_role("button", name="Select", exact=True).click()
+        expect(sheet).to_have_count(0)
+        self.assertEqual(
+            page.locator("#id_basin_countries").evaluate("el => el.values"), ["A,B"]
+        )
+
+    def test_lookup_single_relation(self):
+        page = self.page
+        page.set_viewport_size({"width": 390, "height": 680})
+        page.goto(self.live_server_url + "/atlas/city/add/")
+        page.locator(".mf-relation > material-icon-button").click()
+        page.get_by_role("menuitem", name="Select", exact=True).click()
+        sheet = page.locator("#mf-related")
+        sheet.locator("summary").click()
+        sheet.get_by_role("combobox", name="Continent").click()
+        sheet.get_by_role("option", name="Africa", exact=True).click()
+        sheet.get_by_role("button", name="Filter", exact=True).click()
+        expect(
+            sheet.get_by_role("radio", name=re.compile("^Afghanistan"))
+        ).to_have_count(0)
+        expect(sheet.locator('th[data-column="name"]')).to_be_visible()
+        expect(sheet.locator('th[data-column="independence_day"]')).to_be_hidden()
+        sheet.get_by_role("radio", name=re.compile("^Algeria")).click()
+        sheet.get_by_role("button", name="Select", exact=True).click()
+        expect(sheet).to_have_count(0)
+        country = page.locator("#id_country")
+        expect(country.get_by_role("combobox")).to_contain_text("Algeria")
+        self.assertTrue(country.evaluate("el => el.matches(':focus-within')"))
+
+
 class RelatedPageTests(BrowserTestCase):
     fixtures = ["atlas.json", "users.json"]
 

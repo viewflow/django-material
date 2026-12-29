@@ -514,3 +514,9 @@ msgstr "{obj} сәтті жойылды."
 #, python-brace-format
 msgid "The {obj} was changed successfully. {link}"
 msgstr "{obj} сәтті өзгертілді. {link}"
+
+msgid "Select"
+msgstr "Таңдау"
+
+msgid "Separate values with commas or line breaks."
+msgstr "Мәндерді үтірмен бөліңіз немесе әр мәнді жаңа жолға жазыңыз."

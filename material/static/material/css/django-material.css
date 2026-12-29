@@ -323,6 +323,18 @@ a.mf-skip:focus {
 .mf-rail[expanded] ~ .mf-body #mf-related { --side-sheet-width: clamp(32rem, 100vw - 24rem, 48rem); }
 #mf-related::part(body) { padding-block-start: 0.5rem; }
 
+.mf-lookup-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.5rem;
+}
+
+#mf-lookup { margin-block-end: 1rem; }
+.mf-lookup-row material-icon-button { margin-block-start: 0.5rem; }
+#mf-lookup-results nav { display: flex; align-items: center; justify-content: end; gap: 0.5rem; }
+#mf-lookup-results .mf-column > material-button { justify-self: start; }
+
 @media (width < 600px) {
   #mf-related::part(header),
   #mf-related::part(body),

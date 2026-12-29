@@ -1,6 +1,6 @@
 from django.utils.translation import gettext_lazy as _
 
-from material.forms import ModelForm
+from material.forms import AjaxMultipleModelSelect, DependentModelSelect, ModelForm
 
 from . import models
 
@@ -9,6 +9,33 @@ class CountryForm(ModelForm):
     class Meta:
         model = models.Country
         fields = ["name", "code", "independence_day", "democratic_status", "continent"]
+
+
+class SeaForm(ModelForm):
+    """Let editors paste country codes such as GR, TR."""
+
+    basin_countries = models.Sea._meta.get_field("basin_countries").formfield(
+        to_field_name="code",
+        widget=AjaxMultipleModelSelect(lookups=["name__istartswith", "code__iexact"]),
+    )
+
+    class Meta:
+        model = models.Sea
+        fields = [
+            "ocean",
+            "name",
+            "parent",
+            "area",
+            "avg_depth",
+            "max_depth",
+            "basin_countries",
+        ]
+        widgets = {
+            "parent": DependentModelSelect(
+                depends_on="ocean",
+                queryset=lambda parent: models.Sea.objects.filter(ocean=parent),
+            ),
+        }
 
 
 class OceanForm(ModelForm):

@@ -510,3 +510,9 @@ msgstr "{obj}は正常に削除されました。"
 #, python-brace-format
 msgid "The {obj} was changed successfully. {link}"
 msgstr "{obj}は正常に変更されました。{link}"
+
+msgid "Select"
+msgstr "選択"
+
+msgid "Separate values with commas or line breaks."
+msgstr "値はカンマまたは改行で区切ってください。"

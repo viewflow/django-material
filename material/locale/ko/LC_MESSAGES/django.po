@@ -502,3 +502,9 @@ msgstr "{obj}이(가) 삭제되었습니다."
 #, python-brace-format
 msgid "The {obj} was changed successfully. {link}"
 msgstr "{obj}이(가) 변경되었습니다. {link}"
+
+msgid "Select"
+msgstr "선택"
+
+msgid "Separate values with commas or line breaks."
+msgstr "쉼표나 줄바꿈으로 값을 구분하세요."

@@ -418,9 +418,9 @@
       const order = [first, ...ranked.filter(th => th !== first)];
       order.forEach((th, index) => {
         // Two fields on a phone, a third at 30rem, a fourth at 40rem.
-        // Restore the entire row at the desktop grid breakpoint.
+        // Only a full list has a desktop layout. A side sheet stays narrow.
         const position = fixed + index + 1;
-        th.dataset.hideBelow = position <= 2 ? '0' : Math.min(position * 10, 45) + 'rem';
+        th.dataset.hideBelow = position <= 2 ? '0' : Math.min(position * 10, path ? 45 : Infinity) + 'rem';
       });
       menu?.querySelectorAll('material-menu-item').forEach(item =>
         item.toggleAttribute('selected', item.getAttribute('value') === first.dataset.column));
@@ -440,7 +440,7 @@
         } catch { /* Storage may be disabled. */ }
       });
     }
-    show(setting(key));
+    show(path && setting(key));
   };
 
   // A list and its forms share a query in this tab. Only the list URL shows it.
@@ -1053,7 +1053,7 @@
     const form = field.closest('form');
     const url = formUrl(form, {_related: field.getAttribute('name')});
     if (field.dataset.dependsOn) {
-      url.searchParams.set('parent', form.elements.namedItem(field.dataset.dependsOn)?.value ?? '');
+      url.searchParams.set('_parent', form.elements.namedItem(field.dataset.dependsOn)?.value ?? '');
     }
     return url;
   };
@@ -1083,7 +1083,12 @@
       page.remove();
     });
     container.append(page);
-    htmx.ajax('GET', action.url, {source: page, target: page, select: '.mf-related-content > *', swap: 'innerHTML'});
+    let url = action.url;
+    if (action.action === 'lookup') {
+      url = relatedUrl(field);
+      url.searchParams.set('_lookup', 'list');
+    }
+    htmx.ajax('GET', String(url), {source: page, target: page, select: '.mf-related-content > *', swap: 'innerHTML'});
   };
 
   const relatedMenu = async (button) => {
@@ -1108,29 +1113,30 @@
       item.leadingIcon = action.icon;
       if (action.object) item.supportingText = action.object;
       item.addEventListener('materialMenuSelect', () => openRelated(field, action));
-      menu.append(item);
+      if (action.action === 'lookup') menu.prepend(item);
+      else menu.append(item);
     }
     showMenu(button, menu);
   };
 
-  const applyRelated = (field, previous, choice) => {
-    const values = [...relatedValues(field)];
-    const index = values.indexOf(previous);
-    if (index !== -1) values.splice(index, 1);
-    // Replace the option so both select and autocomplete refresh the visible label.
+  const selectRelated = (field, values, choices, previous) => {
+    const before = relatedValues(field);
+    const labels = new Map(choices.map(choice => [choice.value, choice.label]));
     for (const option of field.querySelectorAll('material-option')) {
-      if (option.value === previous || option.value === choice?.value) option.remove();
-      else if (field.matches('material-autocomplete')) option.selected = false;
+      if (option.value === previous || (field.src && labels.has(option.value))) option.remove();
+      else {
+        labels.delete(option.value);
+        if (field.src) option.selected = false;
+      }
     }
-    if (choice) {
+    for (const [value, label] of labels) {
       const option = document.createElement('material-option');
-      option.value = choice.value;
-      option.textContent = choice.label;
+      option.value = value;
+      option.textContent = label;
       field.append(option);
-      values.splice(index === -1 ? values.length : index, 0, choice.value);
     }
     if (field.multiple) field.values = [...new Set(values)];
-    else field.value = choice?.value ?? '';
+    else field.value = values[0] ?? '';
     // Invalidate pages fetched before the edit, including deleted options.
     if (field.src) {
       const src = field.src;
@@ -1138,7 +1144,77 @@
       field.src = src;
     }
     // A label-only change must not clear a dependent choice.
-    if (previous !== choice?.value) field.dispatchEvent(new Event('change', {bubbles: true}));
+    if (before.length !== values.length || before.some((value, i) => value !== values[i])) {
+      field.dispatchEvent(new Event('change', {bubbles: true}));
+    }
+  };
+
+  // Only parse typed input. A key selected from the list can itself contain a comma.
+  const setupLookup = (page, form) => {
+    const field = page.originField;
+    const input = form.elements.namedItem('value');
+    let selected = new Set(relatedValues(field));
+    const sync = () => {
+      for (const item of page.querySelectorAll('[data-choice]')) item.checked = selected.has(item.value);
+    };
+    const display = () => {
+      input.value = [...selected].join(', ');
+      input.error = false;
+      sync();
+    };
+    const results = page.querySelector('#mf-lookup-results');
+    prepareColumns(results.querySelector('material-data-table'));
+    display();
+    input.addEventListener('input', () => {
+      const values = field.multiple ? input.value.split(/[,\n\t]/).map(value => value.trim()) : [input.value];
+      selected = new Set(values.filter(Boolean));
+      input.error = false;
+      sync();
+    });
+    form.querySelector('[data-clear]').addEventListener('click', () => {
+      selected.clear();
+      display();
+      input.focus();
+    });
+    results.addEventListener('htmx:after:swap', () => {
+      const table = results.querySelector('material-data-table');
+      if (table) prepareColumns(table);
+      results.querySelectorAll('a[href]').forEach(link => link.target = '_blank');
+      sync();
+    });
+    results.addEventListener('radioSelect', ({target}) => {
+      if (!target.matches('[data-choice]')) return;
+      selected = new Set([target.value]);
+      display();
+    });
+    results.addEventListener('checkedChange', ({target}) => {
+      if (!target.matches('[data-choice]')) return;
+      if (target.checked) selected.add(target.value);
+      else selected.delete(target.value);
+      display();
+    });
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (page.hasAttribute('aria-busy')) return;
+      const url = relatedUrl(field);
+      url.searchParams.set('_lookup', 'resolve');
+      const submitted = input.value;
+      for (const value of selected) url.searchParams.append('value', value);
+      page.setAttribute('aria-busy', 'true');
+      const response = await fetch(url).catch(() => null);
+      const data = response?.ok ? await response.json().catch(() => null) : null;
+      if (!page.isConnected) return;
+      page.removeAttribute('aria-busy');
+      if (input.value !== submitted) return;
+      if (!data?.choices) {
+        input.errorText = data?.error || gettext('No connection to the server');
+        input.error = true;
+        input.focus();
+        return;
+      }
+      selectRelated(field, data.choices.map(choice => choice.value), data.choices);
+      page.close();
+    });
   };
 
   const savedRelated = async (page, result) => {
@@ -1158,7 +1234,13 @@
         return;
       }
     }
-    if (choice || page.previousValue !== undefined) applyRelated(field, page.previousValue, choice);
+    if (choice || page.previousValue !== undefined) {
+      const values = field.multiple ? [...relatedValues(field)] : [];
+      const index = values.indexOf(page.previousValue);
+      if (index !== -1) values.splice(index, 1);
+      if (choice) values.splice(index === -1 ? values.length : index, 0, choice.value);
+      selectRelated(field, values, choice ? [choice] : [], page.previousValue);
+    }
     page.close();
     if (choice || result.deleted) notify({message: result.message});
     else warn({message: gettext('The saved record is not available for this field.')});
@@ -1214,6 +1296,8 @@
     if (!page?.originField || !page.isConnected) return;
     page.removeAttribute('aria-busy');
     page.querySelectorAll('[data-formset]').forEach(updateFormset);
+    const lookup = page.querySelector('#mf-lookup');
+    if (lookup) setupLookup(page, lookup);
     if (!page.open) page.show();
     else nextFrame(() => focusFirst('.mf-errors, form [error], .mf-group:has(.mf-error) *', page));
   });

@@ -520,3 +520,9 @@ msgstr "{obj} је успешно обрисан."
 #, python-brace-format
 msgid "The {obj} was changed successfully. {link}"
 msgstr "{obj} је успешно измењен. {link}"
+
+msgid "Select"
+msgstr "Изабери"
+
+msgid "Separate values with commas or line breaks."
+msgstr "Раздвојте вредности зарезима или преломима реда."

@@ -1,0 +1,67 @@
+{% extends 'material/base.html' %}
+{% load i18n l10n material %}
+
+{% block title %}{{ field.label }}{% endblock %}
+{% block body %}
+  <div class="mf-related-content">
+    <material-icon-button slot="leading" data-return type="button" variant="standard" icon="arrow_back" aria-label="{% trans 'Back' %}"></material-icon-button>
+    <span slot="headline">{{ field.label }}</span>
+    <form id="mf-lookup" class="mf-lookup-row">
+      {% if multiple %}
+        <material-textarea name="value" rows="2" label="{{ key_label }}" help-text="{% trans 'Separate values with commas or line breaks.' %}"></material-textarea>
+      {% else %}
+        <material-textfield name="value" label="{{ key_label }}"></material-textfield>
+      {% endif %}
+      <material-icon-button data-clear type="button" variant="standard" icon="clear" aria-label="{% trans 'Clear selection' %}"></material-icon-button>
+    </form>
+    <div id="mf-lookup-results">
+      <form class="mf-column" hx-get="{{ request.path }}" hx-target="#mf-lookup-results" hx-select="#mf-lookup-results > *" hx-swap="innerHTML settle:0">
+        <input type="hidden" name="_related" value="{{ field.html_name }}">
+        <input type="hidden" name="_lookup" value="list">
+        {% if parent %}<input type="hidden" name="_parent" value="{{ parent }}">{% endif %}
+        <div class="mf-lookup-row">
+          <material-textfield type="search" name="_search" label="{% trans 'Search' %}" value="{{ search }}"></material-textfield>
+          <material-icon-button type="submit" variant="tonal" icon="search" aria-label="{% trans 'Search' %}"></material-icon-button>
+        </div>
+        {% if filters %}
+          <details class="mf-fieldset"{% if filters.has_changed or filters.errors %} open{% endif %}>
+            <summary>{% trans 'Filter' %}</summary>
+            <div class="mf-column">{% render filters %}<material-button variant="tonal">{% trans 'Filter' %}</material-button></div>
+          </details>
+        {% endif %}
+        <material-data-table dense>
+          <table>
+            <thead><tr>
+              <th class="cell-select" aria-label="{% trans 'Select' %}"></th>
+              <th data-column="_key">{{ key_label }}</th>
+              {% for column in columns %}<th data-column="{{ column.attr_name }}"{% if column.priority %} data-priority="{{ column.priority|unlocalize }}"{% endif %}>{{ column.header }}</th>{% endfor %}
+            </tr></thead>
+            <tbody>
+              {% for obj, choice, row in rows %}
+                <tr>
+                  <td class="cell-select">
+                    {% if multiple %}<material-checkbox data-choice value="{{ choice.value }}" aria-label="{{ choice.label }} · {{ choice.value }}"></material-checkbox>
+                    {% else %}<material-radio data-choice value="{{ choice.value }}" aria-label="{{ choice.label }} · {{ choice.value }}"></material-radio>{% endif %}
+                  </td>
+                  <td>{{ choice.value }}</td>
+                  {% for column, value in row %}<td class="{{ column.column_type }}">{% if column.template_name %}{% include column.template_name %}{% else %}{{ value }}{% endif %}</td>{% endfor %}
+                </tr>
+              {% empty %}
+                <tr><td class="empty" colspan="100">{% trans 'Nothing found' %}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </material-data-table>
+        {% if page.has_other_pages %}
+          <nav aria-label="{% trans 'Pagination' %}">
+            <material-icon-button type="submit" variant="standard" icon="chevron_left" aria-label="{% trans 'Previous page' %}"{% if page.has_previous %} name="page" value="{{ page.previous_page_number|unlocalize }}"{% else %} disabled{% endif %}></material-icon-button>
+            <span>{{ page.number }}</span>
+            <material-icon-button type="submit" variant="standard" icon="chevron_right" aria-label="{% trans 'Next page' %}"{% if page.has_next %} name="page" value="{{ page.next_page_number|unlocalize }}"{% else %} disabled{% endif %}></material-icon-button>
+          </nav>
+        {% endif %}
+      </form>
+    </div>
+    <material-button slot="actions" form="mf-lookup">{% trans 'Select' %}</material-button>
+    <material-button slot="actions" data-return type="button" variant="text">{% trans 'Cancel' %}</material-button>
+  </div>
+{% endblock %}

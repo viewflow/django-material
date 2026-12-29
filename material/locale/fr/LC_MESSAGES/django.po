@@ -521,3 +521,9 @@ msgstr "L'objet {obj} a été supprimé avec succès."
 #, python-brace-format
 msgid "The {obj} was changed successfully. {link}"
 msgstr "L'objet {obj} a été modifié avec succès. {link}"
+
+msgid "Select"
+msgstr "Sélectionner"
+
+msgid "Separate values with commas or line breaks."
+msgstr "Séparez les valeurs par des virgules ou des sauts de ligne."

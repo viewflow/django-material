@@ -10,8 +10,6 @@ from material.contrib.history import AdminHistoryMixin
 from material.contrib.import_export import ExportViewsetMixin, ImportViewsetMixin
 from material.forms import (
     AjaxModelSelect,
-    AjaxMultipleModelSelect,
-    DependentModelSelect,
     FieldSet,
     Layout,
     Row,
@@ -220,7 +218,7 @@ class CountryViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
     list_view_kwargs = {"paginator_class": NoCountPaginator}
     list_columns = (
         "tld",
-        "name",
+        Column("name", priority=1),
         "independence_day",
         "continent",
         "became_independent_in_20_century",
@@ -355,15 +353,7 @@ class SeaViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
         Row("area", "avg_depth", "max_depth"),
         "basin_countries",
     )
-    form_widgets = {
-        "parent": DependentModelSelect(
-            depends_on="ocean",
-            queryset=lambda parent: models.Sea.objects.filter(ocean=parent),
-        ),
-        "basin_countries": AjaxMultipleModelSelect(
-            lookups=["name__istartswith", "code__iexact"]
-        ),
-    }
+    form_class = forms.SeaForm
 
     def parent_sea(self, sea):
         return sea.parent

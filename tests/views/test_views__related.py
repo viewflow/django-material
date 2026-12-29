@@ -7,7 +7,7 @@ from django.contrib.auth.models import Permission, User
 from django.test import TestCase, override_settings
 from django.urls import path
 
-from demo.crud.atlas.models import City, Continent, Country
+from demo.crud.atlas.models import City, Continent, Country, Ocean, Sea
 from demo.crud.atlas.viewset import CityViewset, CountryViewset, SeaViewset
 from material.forms import (
     AjaxModelSelect,
@@ -143,7 +143,7 @@ class RelatedPageTests(TestCase):
                 response = self.client.get(url)
                 self.assertContains(response, f'<div class="mf-relation"><{tag}')
                 values = (
-                    [self.kaz.pk, self.fra.pk]
+                    [self.kaz.code, self.fra.code]
                     if name == "basin_countries"
                     else [self.kaz.pk]
                 )
@@ -155,8 +155,9 @@ class RelatedPageTests(TestCase):
                     "delete" in [a["action"] for a in actions], url != self.change_url
                 )
                 self.assertEqual(
-                    {a["value"] for a in actions[1:]}, set(map(str, values))
+                    {a["value"] for a in actions if "value" in a}, set(map(str, values))
                 )
+                self.assertEqual(actions[-1]["action"], "lookup")
                 detail = next(a for a in actions if a["action"] == "detail")
                 self.assertContains(
                     self.client.get(detail["url"], headers=HEADERS),
@@ -210,13 +211,12 @@ class RelatedPageTests(TestCase):
         self.client.force_login(editor)
         query = {"_related": "country", "value": self.kaz.pk}
         actions = self.client.get(self.city_url, query).json()["actions"]
-        self.assertEqual([a["action"] for a in actions], ["detail"])
+        self.assertEqual([a["action"] for a in actions], ["detail", "lookup"])
         for code in ("BAN", "HID"):
             obj = Country.objects.create(code=code, name="Private")
             query["value"] = obj.pk
-            self.assertEqual(
-                self.client.get(self.city_url, query).json()["actions"], []
-            )
+            actions = self.client.get(self.city_url, query).json()["actions"]
+            self.assertEqual([a["action"] for a in actions], ["lookup"])
             self.assertEqual(
                 self.client.get(self.city_url, {**query, "pk": obj.pk}).status_code, 404
             )
@@ -269,6 +269,13 @@ class RelatedPageTests(TestCase):
         self.assertEqual(actions[0]["url"], base + "add/")
         self.assertEqual(actions[1]["url"], base + f"{self.city.pk}/detail/")
         paris = City.objects.create(name="Paris", country=self.fra, population=100)
+        choices = self.client.get(url, {**query, "_lookup": "list"})
+        self.assertContains(choices, "Almaty")
+        self.assertNotContains(choices, "Paris")
+        result = self.client.get(
+            url, {**query, "_lookup": "resolve", "value": paris.pk}
+        ).json()
+        self.assertIn("error", result)
         self.assertEqual(
             self.client.get(url, {**query, "pk": paris.pk}).status_code, 404
         )
@@ -276,8 +283,107 @@ class RelatedPageTests(TestCase):
         self.kaz.save()
         self.assertEqual(self.client.get(url, query).status_code, 404)
 
+    def test_lookup_uses_prefixed_row_and_does_not_confuse_duplicate_labels(self):
+        query = {"_related": "trip-formset-stops-1-country", "_lookup": "list"}
+        response = self.client.get(self.plan_url, query)
+        self.assertContains(response, 'value="FRA"')
+        self.assertNotContains(response, "Kazakhstan")
+        query["_lookup"] = "resolve"
+        result = self.client.get(self.plan_url, {**query, "value": "KAZ"}).json()
+        self.assertIn("error", result)
+        result = self.client.get(self.plan_url, {**query, "value": "FRA"}).json()
+        self.assertEqual(result["choices"], [{"value": "FRA", "label": "France (FRA)"}])
+        other = Country.objects.create(code="FR2", name="France")
+        query = {"_related": "basin_countries", "_lookup": "resolve"}
+        url = "/atlas/sea/add/"
+        result = self.client.get(
+            url, {**query, "value": [other.code, "FRA", other.code]}
+        ).json()
+        self.assertEqual(
+            result["choices"],
+            [
+                {"value": "FR2", "label": "France"},
+                {"value": "FRA", "label": "France"},
+            ],
+        )
+        self.assertEqual(self.client.get(url, query).json(), {"choices": []})
+
+    def test_lookup_filters_searches_and_rechecks_the_whole_selection(self):
+        url = "/atlas/sea/add/"
+        query = {"_related": "basin_countries", "_lookup": "list"}
+        for code in ("BAN", "HID"):
+            Country.objects.create(code=code, name="Private")
+        response = self.client.get(url, query)
+        self.assertNotContains(response, "Private")
+        self.assertContains(response, "France")
+        response = self.client.get(url, {**query, "continent": "Asia"})
+        self.assertContains(response, "Kazakhstan")
+        self.assertNotContains(response, "France")
+        response = self.client.get(url, {**query, "_search": ".fra"})
+        self.assertContains(response, "France")
+        self.assertNotContains(response, "Kazakhstan")
+        query["_lookup"] = "resolve"
+        for code in ("BAN", "HID", "XXX"):
+            result = self.client.get(url, {**query, "value": ["FRA", code]}).json()
+            self.assertIn("error", result)
+            self.assertNotIn("choices", result)
+        query = {"_related": "country", "_lookup": "resolve"}
+        for value in ("invalid", "9999999999999999999999999", [1, 2]):
+            self.assertIn(
+                "error",
+                self.client.get(self.city_url, {**query, "value": value}).json(),
+            )
+        self.assertEqual(
+            self.client.get(url, {"_related": "ocean", "_lookup": "list"}).status_code,
+            404,
+        )
+
+    def test_country_codes_round_trip_through_the_sea_form(self):
+        ocean = Ocean.objects.create(name="Atlantic", area=1000)
+        data = {
+            "ocean": ocean.pk,
+            "name": "Test sea",
+            "area": 100,
+            "basin_countries": ["FRA", "KAZ"],
+        }
+        self.assertEqual(self.client.post("/atlas/sea/add/", data).status_code, 302)
+        sea = Sea.objects.get()
+        self.assertCountEqual(sea.basin_countries.all(), [self.kaz, self.fra])
+        url = f"/atlas/sea/{sea.pk}/change/"
+        response = self.client.get(url)
+        for code in data["basin_countries"]:
+            self.assertContains(response, f'value="{code}" selected="selected"')
+        data.pop("basin_countries")
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        self.assertFalse(sea.basin_countries.exists())
+
+    def test_lookup_respects_list_permission_and_limits_results(self):
+        query = {"_related": "country", "_lookup": "list"}
+        with patch.object(CountryViewset, "list_paginate_by", 1):
+            first = self.client.get(self.city_url, query)
+            self.assertContains(first, "France")
+            self.assertNotContains(first, "Kazakhstan")
+            second = self.client.get(self.city_url, {**query, "page": 2})
+            self.assertNotContains(second, "France")
+            self.assertContains(second, "Kazakhstan")
+            self.assertEqual(
+                self.client.get(self.city_url, {**query, "page": -1}).status_code, 404
+            )
+        editor = User.objects.create_user("no_list")
+        editor.user_permissions.add(Permission.objects.get(codename="add_city"))
+        self.client.force_login(editor)
+        self.assertEqual(self.client.get(self.city_url, query).status_code, 404)
+        query.update(_lookup="resolve", value=self.kaz.pk)
+        self.assertEqual(self.client.get(self.city_url, query).status_code, 404)
+
     def test_dependent_lookup_intersects_the_original_choices(self):
-        query = {"_related": "trip-destination", "parent": "Asia"}
+        query = {"_related": "trip-destination", "_parent": "Asia"}
+        page = self.client.get(self.plan_url, {**query, "_lookup": "list"})
+        self.assertContains(page, "Kazakhstan")
+        self.assertNotContains(page, "Not a choice")
+        self.assertNotContains(page, "France")
+        resolve = {**query, "_lookup": "resolve", "value": self.off.pk}
+        self.assertIn("error", self.client.get(self.plan_url, resolve).json())
         self.assertEqual(
             self.client.get(self.plan_url, {**query, "pk": self.kaz.pk}).json()[
                 "label"

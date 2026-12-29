@@ -498,3 +498,9 @@ msgstr "{obj} 已成功删除。"
 #, python-brace-format
 msgid "The {obj} was changed successfully. {link}"
 msgstr "{obj} 已成功更改。{link}"
+
+msgid "Select"
+msgstr "选择"
+
+msgid "Separate values with commas or line breaks."
+msgstr "请用逗号或换行符分隔各个值。"
