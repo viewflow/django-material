@@ -64,10 +64,8 @@
                       {% endif %}
                       {{ value }}
                       {% if value.errors %}<div class="mf-support mf-error" role="alert">{{ value.errors }}</div>{% endif %}
-                    </td>
                   {% else %}
-                    <td class="{{ column.column_type }}">{% block list-cell-value %}{% if column.template_name %}{% include column.template_name %}{% else %}{{ value }}{% endif %}{% endblock %}</td>
-                  {% endif %}
+                    <td class="{{ column.column_type }}">{% block list-cell-value %}{% if column.template_name %}{% include column.template_name %}{% else %}{{ value }}{% endif %}{% endblock %}{% endif %}{% if forloop.first %}{% block list-row-detail %}{% endblock %}{% endif %}</td>
                 {% endfor %}
               </tr>
             {% empty %}

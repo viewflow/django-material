@@ -739,6 +739,16 @@ class ListModelView(
           {% endif %}
         {% endblock %}
 
+    To expand a row, supply a template in the list-row-detail block.
+    Omit the template for rows with no extra information. The disclosure
+    also shows any columns hidden on a narrow screen::
+
+        {% block list-row-detail %}
+          {% if obj.notes %}
+            <template data-row-detail="Notes">{{ obj.notes }}</template>
+          {% endif %}
+        {% endblock %}
+
     Use max_show_all to let users see small results on one page, and
     show_full_result_count to include the size of the unfiltered list.
     Both require a paginator with a count and are off by default.

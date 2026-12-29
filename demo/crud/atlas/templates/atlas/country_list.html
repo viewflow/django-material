@@ -1,0 +1,25 @@
+{% extends "material/views/list.html" %}
+{% load i18n material static %}
+
+{% block extrahead %}{{ block.super }}
+  <link rel="stylesheet" href="{% static 'atlas/country_list.css' %}" {% csp_nonce_attr %}>
+{% endblock %}
+
+{% block list-row-detail %}
+  {% if obj.largest_cities %}
+    <template data-row-detail="{% blocktranslate with name=obj.name %}Cities in {{ name }}{% endblocktranslate %}">
+      <section class="atlas-cities">
+        <header><h2>{% trans "Largest cities" %}</h2><span>{% trans "Population" %}</span></header>
+        <ul>
+          {% for city in obj.largest_cities %}
+            <li>
+              <a href="{% reverse viewset.cities_path.viewset 'detail' country_pk=obj.pk pk=city.pk %}">{{ city.name }}</a>
+              <span>{{ city.formatted_population }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+        <a href="{% reverse viewset.cities_path.viewset 'index' country_pk=obj.pk %}">{% trans "All cities" %}<span aria-hidden="true" class="material-symbols-outlined">arrow_forward</span></a>
+      </section>
+    </template>
+  {% endif %}
+{% endblock %}

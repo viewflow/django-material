@@ -2205,6 +2205,48 @@ class InlineFormSetTests(BrowserTestCase):
 class NestedCityTests(BrowserTestCase):
     fixtures = ["atlas.json", "users.json"]
 
+    @override_settings(SECURE_CSP=demo_settings.SECURE_CSP)
+    def test_search_countries_and_expand_cities_without_leaving_the_list(self):
+        page = self.page
+        page.set_viewport_size({"width": 1080, "height": 900})
+        page.goto(self.live_server_url + "/atlas/country/")
+        page.evaluate("window.onCountryList = true")
+        search = page.get_by_role("searchbox", name="Search")
+        search.fill(".kz")
+        search.press("Enter")
+        page.wait_for_url("**/?_search=.kz")
+        self.assertTrue(page.evaluate("window.onCountryList"))
+        table = page.locator(".mf-list")
+        expect(table.locator("tr[data-row-link]")).to_have_count(1)
+        checkbox = table.get_by_role("checkbox", name="Kazakhstan")
+        checkbox.click()
+        toggle = table.get_by_role("button", name="Cities in Kazakhstan")
+        expect(toggle).to_be_in_viewport(ratio=1)
+        toggle.press("Enter")
+        detail = table.locator(".detail-row")
+        expect(detail.get_by_role("heading", name="Largest cities")).to_be_visible()
+        expect(detail.locator("li a")).to_have_text(["Almaty", "Karagandy", "Shymkent"])
+        expect(detail.locator("li span").first).to_have_text("2,000,900")
+        expect(detail.locator("dl")).to_have_count(0)
+        toggle.press("Space")
+        expect(detail).to_have_count(0)
+        expect(checkbox).to_be_checked()
+        expect(page.locator(".mf-bulk [data-count]")).to_have_text("1")
+        page.set_viewport_size({"width": 320, "height": 740})
+        # Wait for the navigation rail to slide out before measuring the table.
+        expect(page.locator("main")).to_have_js_property("clientWidth", 320)
+        expect(table.get_by_role("columnheader", name="Continent")).to_be_hidden()
+        expect(table.locator(".row-more")).to_have_count(1)
+        toggle.press("Space")
+        expect(detail.locator("dl")).to_contain_text("Asia")
+        expect(detail.locator("li")).to_have_count(3)
+        self.assertTrue(table.evaluate("el => el.scrollWidth <= el.clientWidth"))
+        expect(detail.get_by_role("link", name="Almaty")).to_have_attribute(
+            "href", re.compile(r"/atlas/country/178/cities/\d+/detail/")
+        )
+        detail.get_by_role("link", name="All cities").press("Enter")
+        expect(page).to_have_url(self.live_server_url + "/atlas/country/178/cities/")
+
     def test_edit_population_on_the_country_list(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
         url = self.live_server_url + "/atlas/country/178/cities/?_orderby=name"

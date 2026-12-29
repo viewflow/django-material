@@ -1,8 +1,12 @@
 """City routes that only exist inside a permitted country."""
 
+from unittest.mock import patch
+
 from django.contrib.auth.models import Permission, User
 from django.core.exceptions import ImproperlyConfigured
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import path
 
 from demo.crud.atlas.models import City, Country
@@ -78,6 +82,62 @@ class NestedCityTests(TestCase):
         self.assertEqual(
             list(response.context["object_list"]), [self.city, self.capital]
         )
+
+    def test_country_row_previews_share_one_bounded_query(self):
+        self.country.cities.create(name="Small", population=1)
+        third = self.country.cities.create(name="A & <B>", population=2)
+        Country.objects.create(name="Empty", code="EMP")
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get("/atlas/country/")
+        self.assertEqual(
+            sum(
+                f"FROM {connection.ops.quote_name(City._meta.db_table)}" in q["sql"]
+                for q in queries
+            ),
+            1,
+        )
+        self.assertContains(response, "<template data-row-detail=", count=2)
+        self.assertContains(response, f'href="{self.url}">All cities')
+        self.assertContains(
+            response, f'href="{self.url}{third.pk}/detail/">A &amp; &lt;B&gt;</a>'
+        )
+        self.assertNotContains(response, ">Small</a>")
+        self.assertNotContains(response, f"{self.url}{self.foreign.pk}/detail/")
+        self.assertContains(
+            response,
+            f"/atlas/country/{self.other.pk}/cities/{self.foreign.pk}/detail/",
+        )
+
+    def test_previews_obey_country_and_city_permissions_and_city_queryset(self):
+        denied = Country.objects.create(name="Restricted", code="BAN")
+        denied.cities.create(name="Hidden country", population=10)
+        with (
+            patch.object(
+                CityViewset,
+                "get_queryset",
+                create=True,
+                return_value=City.objects.exclude(pk=self.capital.pk),
+            ),
+            patch.object(
+                CityViewset,
+                "has_view_permission",
+                side_effect=lambda user, obj=None: obj != self.foreign,
+            ),
+        ):
+            response = self.client.get("/atlas/country/")
+        self.assertContains(response, ">Almaty</a>")
+        self.assertNotContains(response, "Hidden country")
+        self.assertNotContains(response, "Astana")
+        self.assertNotContains(response, "Paris")
+        self.assertContains(response, "<template data-row-detail=", count=1)
+
+        reader = User.objects.create_user("country-reader")
+        reader.user_permissions.add(Permission.objects.get(codename="view_country"))
+        self.client.force_login(reader)
+        with CaptureQueriesContext(connection) as queries:
+            response = self.client.get("/atlas/country/")
+        self.assertNotContains(response, "data-row-detail")
+        self.assertNotIn(City._meta.db_table, " ".join(q["sql"] for q in queries))
 
     def test_parent_scope_and_parent_permission_on_direct_visits(self):
         for code, status in (("HID", 404), ("BAN", 403)):

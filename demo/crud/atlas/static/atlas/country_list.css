@@ -1,0 +1,33 @@
+.atlas-cities {
+  max-inline-size: 30rem;
+  padding-inline-end: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.atlas-cities :is(header, li) {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.atlas-cities header {
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.atlas-cities h2 { margin: 0; font: inherit; }
+.atlas-cities ul { margin: 0.25rem 0; padding: 0; list-style: none; }
+.atlas-cities li span { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.atlas-cities a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-block-size: 2rem;
+}
+
+.atlas-cities a .material-symbols-outlined { font-size: 1.125rem; }
+.atlas-cities:dir(rtl) .material-symbols-outlined { transform: scaleX(-1); }

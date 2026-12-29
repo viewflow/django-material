@@ -629,7 +629,7 @@ material-data-table tbody tr.detail-row td {
   padding-block: 1rem;
 }
 
-material-data-table tr.detail-row dl {
+material-data-table tr.detail-row > td > dl {
   display: grid;
   grid-template-columns: fit-content(45%) minmax(0, 1fr);
   align-items: center;
@@ -640,7 +640,7 @@ material-data-table tr.detail-row dl {
   line-height: 1.25rem;
 }
 
-material-data-table tr.detail-row dt {
+material-data-table tr.detail-row > td > dl > dt {
   font-weight: 500;
   color: var(--_detail);
 }
@@ -649,15 +649,19 @@ material-data-table tbody tr.detail-row > td a {
   color: var(--_link);
 }
 
-material-data-table tbody tr.detail-row > td dt a {
+material-data-table tbody tr.detail-row > td > dl > dt a {
   display: inline-flex;
   align-items: center;
   min-height: 1.5rem;
   color: var(--_detail);
 }
 
-material-data-table tr.detail-row dd {
+material-data-table tr.detail-row > td > dl > dd {
   margin: 0;
+}
+
+material-data-table tr.detail-row > td > dl + * {
+  margin-block-start: 1rem;
 }
 
 /* --- virtual rows (v2) ------------------------------------------------------- */

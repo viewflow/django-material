@@ -1,6 +1,6 @@
 from django.apps import apps
 from django.db import connections
-from django.db.models import Case, When
+from django.db.models import Case, Prefetch, When, prefetch_related_objects
 from django.urls import NoReverseMatch
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
@@ -169,8 +169,40 @@ class ContinentViewset(
         return ", ".join(ocean.name for ocean in continent.oceans.all())
 
 
+class CountryListView(ListModelView):
+    """Preview the largest cities in each country on the current page."""
+
+    def get_page_data(self, page):
+        user = self.request.user
+        cities = self.viewset.cities_path.viewset
+        if cities.has_view_permission(user):
+            page = list(page)
+            countries = [obj for obj in page if self.has_view_permission(user, obj)]
+            queryset = (
+                cities.get_queryset(self.request)
+                if hasattr(cities, "get_queryset")
+                else cities.queryset
+            )
+            prefetch_related_objects(
+                countries,
+                Prefetch(
+                    "cities",
+                    queryset=queryset.order_by("-population", "name")[:3],
+                    to_attr="largest_cities",
+                ),
+            )
+            for country in countries:
+                country.largest_cities = [
+                    city
+                    for city in country.largest_cities
+                    if cities.has_view_permission(user, city)
+                ]
+        return super().get_page_data(page)
+
+
 class CountryViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
     icon = "nature_people"
+    list_view_class = CountryListView
     cities_path = route(
         "<int:country_pk>/cities/",
         CityViewset(

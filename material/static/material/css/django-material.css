@@ -425,6 +425,14 @@ a.mf-skip:focus {
   display: none;
 }
 
+/* Keep the disclosure in reach when all columns have just become visible. */
+@container mf-list (45rem <= width < 64rem) {
+  .mf-list:has(th.cell-more) :is(th, td):not(.cell-select, .cell-more) {
+    padding-inline: 0.5rem;
+    white-space: normal;
+  }
+}
+
 @container mf-list (width < 30rem) {
   .mf-list :is(th, td):not(.cell-select, .cell-more) {
     padding-inline: 0.5rem;
