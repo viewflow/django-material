@@ -1,0 +1,5 @@
+{% extends "material/base_page.html" %}
+{% load material %}
+{% block content %}
+  <a href="{% reverse viewset 'detail' pk=42 %}">Issue 42</a>
+{% endblock %}

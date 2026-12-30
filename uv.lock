@@ -479,6 +479,14 @@ wheels = [
 ]
 
 [[package]]
+name = "django-class-based-urls"
+version = "0.1.0"
+source = { git = "https://github.com/viewflow/django-class-based-urls.git?rev=8029abbdaba3116810cddd186e2570012bbaade6#8029abbdaba3116810cddd186e2570012bbaade6" }
+dependencies = [
+    { name = "django" },
+]
+
+[[package]]
 name = "django-filter"
 version = "26.2"
 source = { registry = "https://pypi.org/simple" }
@@ -543,6 +551,7 @@ version = "3.0.0a1"
 source = { editable = "." }
 dependencies = [
     { name = "django" },
+    { name = "django-class-based-urls" },
     { name = "django-filter" },
 ]
 
@@ -586,6 +595,7 @@ prod = [
 [package.metadata]
 requires-dist = [
     { name = "django", specifier = ">=6.1" },
+    { name = "django-class-based-urls", git = "https://github.com/viewflow/django-class-based-urls.git?rev=8029abbdaba3116810cddd186e2570012bbaade6" },
     { name = "django-filter", specifier = ">=26.2" },
     { name = "django-formtools", marker = "extra == 'wizard'", specifier = ">=2.7" },
     { name = "django-fsm", marker = "extra == 'fsm'", specifier = ">=5.1.2" },

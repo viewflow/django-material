@@ -8,10 +8,9 @@
 from django.urls import NoReverseMatch, path
 from django.utils.functional import cached_property
 
+from cburls import IndexViewMixin, Viewset
 from material.theme import theme_css
 from material.utils import Icon, camel_case_to_title, strip_suffixes
-
-from .base import IndexViewMixin, Viewset
 
 
 class AppMenuMixin:
@@ -23,6 +22,7 @@ class AppMenuMixin:
 
     title = None
     icon: Icon | str = Icon("view_carousel")
+    boost_disabled = False
     menu_count = None
 
     def __init__(self, **kwargs):
@@ -96,6 +96,7 @@ def menu_path(
 class Application(IndexViewMixin, Viewset):
     title = ""
     icon: Icon | str = Icon("view_module")
+    boost_disabled = False
     menu_count = None
     menu_template_name = "material/includes/app_menu.html"
     base_template_name = "material/base_page.html"
@@ -169,6 +170,7 @@ class Site(IndexViewMixin, Viewset):
 
     title = None
     icon = Icon("view_comfy")
+    boost_disabled = False
     menu_count = None
     menu_template_name = "material/includes/site_menu.html"
     logo = None

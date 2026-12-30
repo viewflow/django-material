@@ -6,7 +6,7 @@
 # which is part of this source code package.
 
 import re
-from typing import Any, Iterator, List, Optional, Tuple, Type
+from typing import Any, Iterator, Optional, Tuple, Type
 
 from django.contrib import auth
 from django.core.exceptions import ImproperlyConfigured
@@ -15,23 +15,16 @@ from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 
+from cburls import DEFAULT
+from cburls.utils import (
+    MARKER as MARKER,
+    camel_case_to_underscore as camel_case_to_underscore,
+    first_not_default,
+    list_path_components as list_path_components,
+    strip_suffixes as strip_suffixes,
+)
+
 __all__ = ("has_object_perm", "viewprop", "DEFAULT", "Icon", "first_not_default")
-
-
-class MARKER:
-    """A named value that can't be mixed up with real data."""
-
-    def __init__(self, marker: str):
-        self.marker = marker
-
-    def __iter__(self):
-        return iter(())
-
-    def __repr__(self):
-        return self.marker
-
-
-DEFAULT: Any = MARKER("DEFAULT")
 
 
 def _order_for_pagination(queryset):
@@ -56,31 +49,6 @@ def _order_for_pagination(queryset):
     return queryset.order_by(*ordering, "-pk")
 
 
-def first_not_default(*args):
-    """
-    Return the first argument that is not the `DEFAULT` marker. If all arguments
-    are `DEFAULT`, return the last one.
-    """
-    if not args:
-        return None
-
-    for arg in args:
-        if arg is not DEFAULT:
-            return arg
-    return arg
-
-
-def camel_case_to_underscore(name):
-    """
-    Convert a camel-cased string to an underscore-separated string.
-    For example, 'SomeString' becomes 'some_string'.
-    """
-
-    return re.sub(
-        "([a-z0-9])([A-Z])", r"\1_\2", re.sub("(.)([A-Z][a-z]+)", r"\1_\2", name)
-    ).lower()
-
-
 def camel_case_to_title(name):
     """
     Convert a camel-cased string to a title-cased string.
@@ -103,18 +71,6 @@ def has_object_perm(user, short_perm_name, model, obj=None):
     if not has_perm and obj is not None:
         has_perm = user.has_perm(perm_name, obj=obj)
     return has_perm
-
-
-def strip_suffixes(word, suffixes):
-    """
-    Strip the specified suffixes from the given word.
-    Never strip the whole word to an empty string.
-    """
-
-    for suffix in suffixes:
-        if word != suffix and word.endswith(suffix):
-            word = word[: -len(suffix)]
-    return word
 
 
 class viewprop:
@@ -237,23 +193,3 @@ def get_object_data(
             continue
         if item := _field_data(obj, field):
             yield item
-
-
-PATH_PARAMETER_COMPONENT_RE = re.compile(
-    r"<(?:(?P<converter>[^>:]+):)?(?P<parameter>[^>]+)>"
-)
-
-
-def list_path_components(route: str) -> List[str]:
-    """
-    Extract keyword arguments from a Django path expression, which are used as
-    input parameters for a view function.
-
-    Example Usage:
-
-     >>> list_path_components('/prefix/<str:pk>')
-     ['pk']
-     >>> list_path_components('<str:pk>/<int:id>')
-     ['pk', 'id']
-    """
-    return [match["parameter"] for match in PATH_PARAMETER_COMPONENT_RE.finditer(route)]

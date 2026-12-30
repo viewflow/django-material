@@ -1,6 +1,7 @@
 """Class based CRUD."""
 
-from .base import BaseViewset, IndexViewMixin, Viewset, ViewsetMeta, route
+from cburls import BaseViewset, IndexViewMixin, Viewset, ViewsetMeta, route
+
 from .sites import AppMenuMixin, Application, Site, menu_path
 from .model import (
     BaseModelViewset,
