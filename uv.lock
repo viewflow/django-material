@@ -480,10 +480,14 @@ wheels = [
 
 [[package]]
 name = "django-class-based-urls"
-version = "0.1.0"
-source = { git = "https://github.com/viewflow/django-class-based-urls.git?rev=8029abbdaba3116810cddd186e2570012bbaade6#8029abbdaba3116810cddd186e2570012bbaade6" }
+version = "26.53.0"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "django" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/5d/3f/dd37ebe494523388a171f0754495eb26ad3d25ff14c45ea161b67bbd0d6d/django_class_based_urls-26.53.0.tar.gz", hash = "sha256:8fba443cabe851d621170257cbd32b163b3aba79b3020de95c19fc59c31d6aac", size = 33097, upload-time = "2026-12-30T06:18:15.388Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/50/c9/fd4f7daa39605bbfc5f0f54c67e466b053b3bc68febcf4cfd4b7c0d48295/django_class_based_urls-26.53.0-py3-none-any.whl", hash = "sha256:b1a40a0fc91fb2cba675ee85ae82a9dfd870551cbece85a86076ab5646bf34a6", size = 28731, upload-time = "2026-12-30T06:18:14.264Z" },
 ]
 
 [[package]]
@@ -595,7 +599,7 @@ prod = [
 [package.metadata]
 requires-dist = [
     { name = "django", specifier = ">=6.1" },
-    { name = "django-class-based-urls", git = "https://github.com/viewflow/django-class-based-urls.git?rev=8029abbdaba3116810cddd186e2570012bbaade6" },
+    { name = "django-class-based-urls", specifier = ">=26.53.0" },
     { name = "django-filter", specifier = ">=26.2" },
     { name = "django-formtools", marker = "extra == 'wizard'", specifier = ">=2.7" },
     { name = "django-fsm", marker = "extra == 'fsm'", specifier = ">=5.1.2" },
