@@ -258,7 +258,7 @@ class AgendaViewset(FlowViewsMixin, AdminHistoryMixin, ModelViewset):
 
     @property
     def bulk_reschedule_path(self):
-        kwargs = self.filter_kwargs(RescheduleMeetings, **self.get_list_view_kwargs())
+        kwargs = self.filter_kwargs(RescheduleMeetings, self.get_list_view_kwargs())
         return path(
             "action/reschedule/",
             RescheduleMeetings.as_view(**kwargs),

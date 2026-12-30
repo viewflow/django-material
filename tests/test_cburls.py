@@ -2,6 +2,7 @@
 
 import cburls
 from django.conf import settings
+from django.contrib.auth.models import User
 from django.test import SimpleTestCase, override_settings
 from django.urls import path, resolve
 from django.views.generic import TemplateView
@@ -57,3 +58,27 @@ class RoutingTests(SimpleTestCase):
         self.assertEqual(
             settings.MIDDLEWARE.count("material.middleware.SiteMiddleware"), 1
         )
+
+    def test_replacement_list_view_accepts_only_its_own_options(self):
+        class Directory(urls.BaseModelViewset):
+            model = User
+            list_columns = ("username",)
+            list_view_class = TemplateView
+
+        directory = Directory(list_view_kwargs={"template_name": "people.html"})
+        self.assertEqual(
+            directory.list_view.view_initkwargs, {"template_name": "people.html"}
+        )
+        self.assertEqual(
+            directory.get_list_view_kwargs(template_name=None), {"template_name": None}
+        )
+        self.assertEqual(
+            directory.get_list_view_kwargs(template_name=cburls.DEFAULT), {}
+        )
+
+        broken = Directory(list_view_kwargs={"temlpate_name": "people.html"})
+
+        with self.assertRaisesRegex(
+            TypeError, "TemplateView.*temlpate_name.*template_name"
+        ):
+            path("", broken.urls)

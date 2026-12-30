@@ -24,15 +24,14 @@ class ExportViewsetMixin(BaseExportMixin, metaclass=ViewsetMeta):
         return super().get_list_bulk_actions(request, *actions)
 
     def get_export_view_kwargs(self, **kwargs):
-        view_kwargs = {
+        defaults = {
             "filterset_class": self.list_filterset_class,
             "filterset_initial": self.list_filterset_initial,
             "filter_fields": self.list_filter_fields,
             "search_fields": self.list_search_fields,
-            **self.export_view_kwargs,
-            **kwargs,
         }
-        return self.filter_kwargs(self.export_view_class, **view_kwargs)
+        view_kwargs = {**self.export_view_kwargs, **kwargs}
+        return self.filter_kwargs(self.export_view_class, defaults, **view_kwargs)
 
     @viewprop
     def export_view_kwargs(self):

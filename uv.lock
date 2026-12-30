@@ -481,7 +481,7 @@ wheels = [
 [[package]]
 name = "django-class-based-urls"
 version = "26.53.0"
-source = { git = "https://github.com/viewflow/django-class-based-urls.git?rev=3e56aa4ec6495a4a2c1ab57aeaa2d5f51037ea00#3e56aa4ec6495a4a2c1ab57aeaa2d5f51037ea00" }
+source = { git = "https://github.com/viewflow/django-class-based-urls.git?rev=67a1227917bcdb39e3209aca6b339081f7386fc6#67a1227917bcdb39e3209aca6b339081f7386fc6" }
 dependencies = [
     { name = "django" },
     { name = "typing-extensions", marker = "python_full_version < '3.13'" },
@@ -596,7 +596,7 @@ prod = [
 [package.metadata]
 requires-dist = [
     { name = "django", specifier = ">=6.1" },
-    { name = "django-class-based-urls", git = "https://github.com/viewflow/django-class-based-urls.git?rev=3e56aa4ec6495a4a2c1ab57aeaa2d5f51037ea00" },
+    { name = "django-class-based-urls", git = "https://github.com/viewflow/django-class-based-urls.git?rev=67a1227917bcdb39e3209aca6b339081f7386fc6" },
     { name = "django-filter", specifier = ">=26.2" },
     { name = "django-formtools", marker = "extra == 'wizard'", specifier = ">=2.7" },
     { name = "django-fsm", marker = "extra == 'fsm'", specifier = ">=5.1.2" },
