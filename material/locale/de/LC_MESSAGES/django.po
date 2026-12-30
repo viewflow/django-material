@@ -526,3 +526,6 @@ msgstr "Auswählen"
 
 msgid "Separate values with commas or line breaks."
 msgstr "Werte durch Kommas oder Zeilenumbrüche trennen."
+
+msgid "Could not load this table."
+msgstr "Diese Tabelle konnte nicht geladen werden."

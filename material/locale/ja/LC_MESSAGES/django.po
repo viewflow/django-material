@@ -516,3 +516,6 @@ msgstr "選択"
 
 msgid "Separate values with commas or line breaks."
 msgstr "値はカンマまたは改行で区切ってください。"
+
+msgid "Could not load this table."
+msgstr "この表を読み込めませんでした。"

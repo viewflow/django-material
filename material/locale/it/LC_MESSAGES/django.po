@@ -529,3 +529,6 @@ msgstr "Seleziona"
 
 msgid "Separate values with commas or line breaks."
 msgstr "Separa i valori con virgole o a capo."
+
+msgid "Could not load this table."
+msgstr "Impossibile caricare questa tabella."

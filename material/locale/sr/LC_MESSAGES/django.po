@@ -526,3 +526,6 @@ msgstr "Изабери"
 
 msgid "Separate values with commas or line breaks."
 msgstr "Раздвојте вредности зарезима или преломима реда."
+
+msgid "Could not load this table."
+msgstr "Није могуће учитати ову табелу."

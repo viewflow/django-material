@@ -424,6 +424,18 @@ a.mf-skip:focus {
   .mf-dates time { display: inline; }
 }
 
+.mf-table-panel { min-inline-size: 0; }
+.mf-table-panel > h2 { margin: 0 0 0.75rem; }
+.mf-table-panel > h2 a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  text-decoration: none;
+}
+.mf-table-panel > h2 a:hover > :first-child { text-decoration: underline; }
+.mf-table-panel > h2 .material-symbols-outlined { font-size: 1.125rem; }
+.mf-table-panel:dir(rtl) > h2 .material-symbols-outlined { transform: scaleX(-1); }
+
 /* The rows lie on the window */
 .mf-list {
   container: mf-list / inline-size;
@@ -461,8 +473,8 @@ a.mf-skip:focus {
 }
 
 /* Offer a choice only when the table has both a free slot and hidden fields. */
-.mf-content:not(:has(.mf-list th.col-hidden)) .mf-columns,
-.mf-content:not(:has(.mf-list th[data-hide-below]:not(.col-hidden))) .mf-columns {
+.mf-content:not(:has(.mf-list:not(.mf-table-slot *) th.col-hidden)) .mf-columns,
+.mf-content:not(:has(.mf-list:not(.mf-table-slot *) th[data-hide-below]:not(.col-hidden))) .mf-columns {
   display: none;
 }
 
@@ -707,6 +719,7 @@ a.mf-skip:focus {
 }
 
 .mf-object > aside, .mf-object > .mf-object-card { flex: 1 1 16rem; }
+.mf-object > .mf-table-panel { flex: 1 1 25rem; }
 
 .mf-object h2 { margin: 0 0 0.75rem; }
 

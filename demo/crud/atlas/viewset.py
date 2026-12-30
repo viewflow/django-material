@@ -32,7 +32,23 @@ from . import models, filters, forms
 from .api import AtlasAPI
 
 
-class CityListView(ListModelView):
+class AtlasListView(ListModelView):
+    """Keep the previews on the continent page compact."""
+
+    def get_paginate_by(self, queryset):
+        return 5 if self.table_only else super().get_paginate_by(queryset)
+
+    def get_columns(self):
+        return self.table_columns if self.table_only else super().get_columns()
+
+
+class CityListView(AtlasListView):
+    table_columns = (
+        "name",
+        Column(view="country"),
+        Column("population", priority=1, formatter="{:,}".format),
+    )
+
     @display(description=_("Country"), ordering="country__name")
     def country(self, city):
         site = getattr(self.request.resolver_match, "site", None)
@@ -59,7 +75,7 @@ class CityViewset(
         icon (Icon): An icon representing the viewset in the UI.
         model (models.City): The model class this viewset works with.
         list_columns (tuple): Columns to display in the list view.
-        list_filter_fields (tuple): Fields to provide filtering capabilities in the list view.
+        list_filterset_class: Filters for the city list.
         list_search_fields (list): Fields to provide search capabilities in the list view.
         queryset: The queryset used for list, detail, and other actions, optimized with select_related.
         form_widgets (dict, optional): Custom form widgets to use in forms. Uses AjaxModelSelect for country field to
@@ -71,8 +87,8 @@ class CityViewset(
     model = models.City
     list_view_class = CityListView
     list_columns = ("name", Column(view="country"), "population", "country__code")
-    list_filter_fields = ("is_capital", "country")
-    list_filter_counts = list_filter_fields
+    list_filterset_class = filters.CityFilterSet
+    list_filter_counts = ("is_capital", "country")
     list_view_kwargs = {"max_show_all": 200, "show_full_result_count": True}
     list_search_fields = ["name"]
     queryset = model._default_manager.select_related("country")
@@ -169,10 +185,14 @@ class ContinentViewset(
         return ", ".join(ocean.name for ocean in continent.oceans.all())
 
 
-class CountryListView(ListModelView):
+class CountryListView(AtlasListView):
     """Preview the largest cities in each country on the current page."""
 
+    table_columns = ("name", "tld", "independence_day")
+
     def get_page_data(self, page):
+        if self.table_only:
+            return super().get_page_data(page)
         user = self.request.user
         cities = self.viewset.cities_path.viewset
         if cities.has_view_permission(user):
@@ -209,6 +229,7 @@ class CountryViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
             parent_field="country",
             list_columns=("name", Column("population", editable=True), "is_capital"),
             list_paginate_by=10,
+            list_filterset_class=None,
             list_filter_fields=("is_capital",),
             list_filter_counts=("is_capital",),
         ),

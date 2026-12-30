@@ -1,0 +1,20 @@
+{% extends "material/views/detail.html" %}
+{% load i18n material %}
+
+{% block detail-content %}
+  {{ block.super }}
+  <div class="mf-object">
+    {% with continent=object.pk|urlencode %}
+      {% if perms.atlas.view_country or perms.atlas.change_country %}
+        {% reverse request.resolver_match.app 'country:list' as countries %}
+        {% translate "Countries" as label %}
+        {% include "material/includes/table.html" with src=countries|add:"?continent="|add:continent title=label %}
+      {% endif %}
+      {% if perms.atlas.view_city or perms.atlas.change_city %}
+        {% reverse request.resolver_match.app 'city:list' as cities %}
+        {% translate "Cities" as label %}
+        {% include "material/includes/table.html" with src=cities|add:"?continent="|add:continent|add:"&_orderby=-population" title=label %}
+      {% endif %}
+    {% endwith %}
+  </div>
+{% endblock %}

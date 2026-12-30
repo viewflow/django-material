@@ -1,0 +1,15 @@
+{% load i18n %}
+<section class="mf-table-panel" aria-label="{{ title|force_escape }}">
+  <h2 class="md-typescale-title-medium">
+    <a href="{{ src|force_escape }}">
+      <span>{{ title|force_escape }}</span>
+      <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+    </a>
+  </h2>
+  <div class="mf-table-slot" tabindex="-1" hx-get="{{ src|force_escape }}" hx-trigger="load"
+       hx-headers='{"X-Material-Table":"1"}' hx-swap="innerHTML ignoreTitle:true"
+       hx-config='{"redirect":"error"}' hx-indicator="this"
+       data-unavailable="{% trans 'Could not load this table.' %}">
+    <material-linear-progress label="{% trans 'Loading…' %}"></material-linear-progress>
+  </div>
+</section>

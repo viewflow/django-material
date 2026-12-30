@@ -29,6 +29,7 @@ from django.utils.functional import cached_property
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from django.views import generic
+from django.views.decorators.vary import vary_on_headers
 
 from material.utils import Icon, _order_for_pagination, _raster_summary, has_object_perm
 from .base import _ViewsetQuerysetMixin
@@ -757,10 +758,26 @@ class ListModelView(
     Use max_show_all to let users see small results on one page, and
     show_full_result_count to include the size of the unfiltered list.
     Both require a paginator with a count and are off by default.
+
+    Embed independent read-only tables in another Material page. Each src
+    is a normal list URL, including any initial filters and ordering::
+
+        {% include "material/includes/table.html" with src=cities_url title="Cities" %}
     """
 
     max_show_all = 0
     show_full_result_count = False
+    table_only = False
+
+    @method_decorator(vary_on_headers("X-Material-Table"))
+    def get(self, request, *args, **kwargs):
+        if request.headers.get("X-Material-Table") == "1":
+            # Keep the normal queryset, permission checks and pagination. Only
+            # the full page has forms for editing rows and running actions.
+            self.table_only = True
+            self.template_name = "material/views/list.html#table"
+            self.editable_columns = ()
+        return super().get(request, *args, **kwargs)
 
     def paginate_queryset(self, queryset, page_size):
         result = super().paginate_queryset(queryset, page_size)

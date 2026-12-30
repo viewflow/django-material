@@ -520,3 +520,6 @@ msgstr "Таңдау"
 
 msgid "Separate values with commas or line breaks."
 msgstr "Мәндерді үтірмен бөліңіз немесе әр мәнді жаңа жолға жазыңыз."
+
+msgid "Could not load this table."
+msgstr "Бұл кестені жүктеу мүмкін болмады."

@@ -504,3 +504,6 @@ msgstr "选择"
 
 msgid "Separate values with commas or line breaks."
 msgstr "请用逗号或换行符分隔各个值。"
+
+msgid "Could not load this table."
+msgstr "无法加载此表格。"

@@ -17,6 +17,7 @@ from django.contrib.staticfiles.testing import StaticLiveServerTestCase
 from django.core.validators import MaxLengthValidator, MinValueValidator
 from django.http import HttpResponseForbidden
 from django.shortcuts import render
+from django.template.loader import render_to_string
 from django.test import override_settings
 from django.urls import path
 from django.utils import timezone
@@ -3211,6 +3212,108 @@ class ObjectCardTests(BrowserTestCase):
         self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
         card.get_by_role("link", name="France", exact=True).click()
         expect(main.get_by_role("heading", level=1)).to_have_text("France")
+
+
+class EmbeddedTableTests(BrowserTestCase):
+    fixtures = ["atlas.json", "users.json"]
+
+    @classmethod
+    def _make_connections_override(cls):
+        # Simultaneous requests need separate cursors and statement caches.
+        # Django's SQLite test database already uses a shared in-memory URI.
+        return {}
+
+    def test_sort_and_page_independently(self):
+        page = self.page
+        url = self.live_server_url + "/atlas/continent/Africa/detail/"
+        page.goto(url)
+        title = page.title()
+        countries = page.get_by_role("region", name="Countries", exact=True)
+        cities = page.get_by_role("region", name="Cities", exact=True)
+        expect(countries.locator("tbody tr")).to_have_count(5)
+        expect(cities.locator("tbody tr")).to_have_count(5)
+        expect(cities.locator("tbody tr").first).to_contain_text("Lagos")
+        expect(
+            cities.locator("tbody tr").first.get_by_text("9,000,000")
+        ).to_be_visible()
+        countries.get_by_role("link", name="Next page").click()
+        expect(countries.locator("footer")).to_contain_text("6–10")
+        expect(cities.locator("tbody tr").first).to_contain_text("Lagos")
+        cities.get_by_role("link", name="Next page").click()
+        expect(cities.locator("footer")).to_contain_text("6–10")
+        cities.locator('th[data-column="name"] a').click()
+        expect(cities.locator("footer")).to_contain_text("1–5")
+        expect(cities.locator("th[aria-sort]")).to_have_text("Name")
+        cities.locator('th[data-column="population"] a').click(modifiers=["Shift"])
+        expect(cities.locator("th[aria-sort]")).to_have_count(2)
+        expect(countries.locator("footer")).to_contain_text("6–10")
+        expect(page).to_have_url(url)
+        expect(page).to_have_title(title)
+
+        page.set_viewport_size({"width": 390, "height": 810})
+        expect(cities.locator("th[data-column=population]")).to_be_visible()
+        cities.get_by_role("link", name="Cities", exact=True).click()
+        expect(page).to_have_url(
+            self.live_server_url + "/atlas/city/?continent=Africa&_orderby=-population"
+        )
+        expect(page.locator("tbody tr[data-row-link]")).to_have_count(25)
+        page.go_back()
+        expect(cities.locator("tbody tr")).to_have_count(5)
+        cities.get_by_role("link", name="Lagos").click()
+        expect(page).to_have_url(re.compile(r"/atlas/city/\d+/detail/$"))
+
+    def test_same_list_with_different_filters_on_a_list_page(self):
+        page = self.page
+        url = self.live_server_url + "/atlas/city/?_search=Toronto"
+
+        def add_tables(route):
+            response = route.fetch()
+            tables = "".join(
+                render_to_string(
+                    "material/includes/table.html",
+                    {"src": f"/atlas/city/?continent={name}", "title": name},
+                )
+                for name in ("Africa", "Europe", "Asia")
+            )
+            route.fulfill(
+                response=response,
+                body=response.text().replace("</main>", tables + "</main>"),
+            )
+
+        page.route(url, add_tables)
+        page.goto(url)
+        africa = page.get_by_role("region", name="Africa")
+        europe = page.get_by_role("region", name="Europe")
+        asia = page.get_by_role("region", name="Asia")
+        for panel in (africa, europe, asia):
+            expect(panel.locator("tbody tr")).to_have_count(5)
+        africa.get_by_role("link", name="Next page").click()
+        europe.locator('th[data-column="population"] a').click()
+        expect(africa.locator("footer")).to_contain_text("6–10")
+        expect(europe.locator("th[aria-sort]")).to_have_text("Population")
+        expect(asia.locator("footer")).to_contain_text("1–5")
+        for panel, name in ((africa, "Africa"), (europe, "Europe"), (asia, "Asia")):
+            href = panel.locator('th[data-column="name"] a').get_attribute("href")
+            self.assertEqual(
+                parse_qs(urlsplit(href).query),
+                {"continent": [name], "_orderby": ["name"]},
+            )
+        expect(page.locator("tr:has(td.cell-select)")).to_have_count(1)
+        expect(page.locator("tr:has(td.cell-select)")).to_contain_text("Toronto")
+        expect(page).to_have_url(url)
+
+    def test_unavailable_list_does_not_replace_the_page(self):
+        page = self.page
+        page.route(
+            "**/atlas/country/?**",
+            lambda route: route.fulfill(status=403, body="Private error page"),
+        )
+        page.goto(self.live_server_url + "/atlas/continent/Africa/detail/")
+        expect(
+            page.get_by_role("region", name="Countries", exact=True)
+        ).to_contain_text("Could not load this table.")
+        expect(page.get_by_role("table", name="Cities", exact=True)).to_be_visible()
+        expect(page.locator("body")).not_to_contain_text("Private error page")
 
 
 class ListSelectionTests(BrowserTestCase):

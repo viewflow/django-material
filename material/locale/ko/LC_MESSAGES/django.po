@@ -508,3 +508,6 @@ msgstr "선택"
 
 msgid "Separate values with commas or line breaks."
 msgstr "쉼표나 줄바꿈으로 값을 구분하세요."
+
+msgid "Could not load this table."
+msgstr "이 표를 불러올 수 없습니다."

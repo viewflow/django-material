@@ -1,7 +1,19 @@
 from django_filters import BaseInFilter, FilterSet, ModelChoiceFilter, RangeFilter
 from django_filters.widgets import LinkWidget
 
-from .models import Ocean, Sea
+from .models import City, Continent, Ocean, Sea
+
+
+class CityFilterSet(FilterSet):
+    continent = ModelChoiceFilter(
+        field_name="country__continent",
+        queryset=Continent.objects.all(),
+        label="Continent",
+    )
+
+    class Meta:
+        model = City
+        fields = ("is_capital", "country", "continent")
 
 
 class OceanFilterSet(FilterSet):

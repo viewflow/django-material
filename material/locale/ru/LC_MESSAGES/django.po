@@ -528,3 +528,6 @@ msgstr "Выбрать"
 
 msgid "Separate values with commas or line breaks."
 msgstr "Разделяйте значения запятыми или вводите каждое с новой строки."
+
+msgid "Could not load this table."
+msgstr "Не удалось загрузить таблицу."

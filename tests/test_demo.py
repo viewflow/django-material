@@ -513,6 +513,29 @@ class Test(TestCase):
         )
         self.assertContains(response, f'href="/atlas/city/{city.pk}/detail/"')
 
+    def test_embedded_table_uses_the_list_permissions_and_scoped_queryset(self):
+        url = "/atlas/country/178/cities/"
+        headers = {"X-Material-Table": "1"}
+        table = self.client.get(url, headers=headers)
+        self.assertContains(table, "<material-data-table", count=1)
+        self.assertContains(table, "<tr data-row-link", count=5)
+        self.assertNotContains(table, "<form")
+        self.assertNotContains(table, "cell-select")
+        self.assertNotContains(table, "data-editable")
+        self.assertTrue(
+            all(city.country_id == 178 for city in table.context["object_list"])
+        )
+        page = self.client.get(url)
+        self.assertContains(page, "data-editable")
+        self.assertContains(page, "cell-select")
+        for response in (page, table):
+            self.assertIn("X-Material-Table", response["Vary"])
+        with patch(
+            "demo.crud.atlas.viewset.CityViewset.has_view_permission",
+            return_value=False,
+        ):
+            self.assertEqual(self.client.get(url, headers=headers).status_code, 403)
+
     def test_city_country_column_sorts_by_name_across_pages(self):
         capitals = City.objects.filter(is_capital=True)
         for direction in ("", "-"):

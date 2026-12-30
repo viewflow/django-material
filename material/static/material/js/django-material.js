@@ -726,7 +726,7 @@
       toggleOf(filter, body)?.setAttribute('aria-expanded', open);
     }
 
-    const list = body.querySelector('.mf-list');
+    const list = pageList(body);
     if (list) prepareColumns(list, body.querySelector('#list-columns'), url.pathname);
     prepareListLinks(body, url, list);
     prepareListEdits(body);
@@ -977,6 +977,43 @@
 
   /* ---------- Lists ---------- */
 
+  // Search, bulk actions and saved selection belong to the page's own list.
+  const pageList = (root = document) => root.querySelector('.mf-list:not(.mf-table-slot *)');
+
+  const tableError = (slot) => {
+    const message = slot.dataset.unavailable;
+    if (slot.querySelector('.mf-list')) warn({message});
+    else slot.textContent = message;
+  };
+
+  addEventListener('htmx:error', ({detail: {ctx}}) => {
+    if (ctx?.target?.matches?.('.mf-table-slot')) tableError(ctx.target);
+  });
+
+  addEventListener('htmx:before:swap', (event) => {
+    const {ctx, tasks} = event.detail;
+    const slot = ctx.target;
+    if (!slot?.matches?.('.mf-table-slot')) return;
+    const fragment = tasks[0]?.fragment;
+    const list = fragment?.firstElementChild;
+    if (ctx.response.status !== 200 || tasks.length !== 1 || fragment?.childElementCount !== 1
+      || !list.matches('material-data-table.mf-list') || !list.querySelector('table')) {
+      event.preventDefault();
+      tableError(slot);
+      return;
+    }
+    dropScripts(fragment, ctx.response);
+    list.querySelector('table').ariaLabel = slot.parentElement.ariaLabel;
+    // Resolve query-only URLs against the list that produced them, never
+    // against the host page or another table on it.
+    for (const link of list.querySelectorAll('thead th a[href], :scope > footer [href], :scope > footer [href-template]')) {
+      const attr = link.hasAttribute('href-template') ? 'href-template' : 'href';
+      link.setAttribute(attr, new URL(link.getAttribute(attr), ctx.response.raw.url).href);
+    }
+    prepareColumns(list);
+    if (slot.contains(document.activeElement)) slot.focus({preventScroll: true});
+  });
+
   // Only the collapse order changes. The table keeps its cells, links and inputs.
   const prepareColumns = (list, menu, path) => {
     const headers = [...list.querySelectorAll('thead th[data-column]')];
@@ -1123,7 +1160,7 @@
   addEventListener('click', (event) => {
     const button = event.target.closest?.('[data-select]');
     if (button) {
-      const list = document.querySelector('.mf-list');
+      const list = pageList();
       const all = button.dataset.select === 'all';
       const header = list.querySelector('[data-select-all]');
       header.checked = all;
@@ -1134,12 +1171,16 @@
 
   // Shift adds the column to the order, reverses it, takes it away.
   addEventListener('click', (event) => {
-    const link = event.shiftKey && event.target.closest?.('.mf-list th a');
-    if (link) {
-      event.preventDefault();
+    const link = event.target.closest?.('.mf-list thead th a, .mf-list > footer [href]');
+    if (!link || event.ctrlKey || event.metaKey || event.altKey) return;
+    const slot = link.closest('.mf-table-slot');
+    const multi = event.shiftKey && link.closest('th');
+    if (!multi && (!slot || event.shiftKey)) return;
+    const url = new URL(link.getAttribute('href'), location.href);
+    if (multi) {
       const {order} = link.closest('.mf-list').dataset;
-      const url = new URL(link.href);
       const next = url.searchParams.get(order);
+      if (!next) return;
       const name = next.replace(/^-/, '');
       const terms = [...link.closest('tr').querySelectorAll('[data-term]')]
         .sort((a, b) => a.dataset.position - b.dataset.position)
@@ -1149,14 +1190,17 @@
       else if (next.startsWith('-')) terms[index] = next;
       else terms.splice(index, 1);
       url.searchParams.set(order, terms.join(','));
-      follow(url);
     }
+    event.preventDefault();
+    event.stopPropagation();
+    if (slot) htmx.ajax('GET', url.href, {source: slot});
+    else follow(url);
   }, true);
 
   addEventListener('materialSearchSubmit', ({target, detail}) => {
     if (!target.matches('.mf-toolbar')) return;
     const url = new URL(location.href);
-    url.searchParams.delete(document.querySelector('.mf-list')?.dataset.page ?? 'page');
+    url.searchParams.delete(pageList()?.dataset.page ?? 'page');
     url.searchParams.delete(target.name);
     if (detail.value) url.searchParams.set(target.name, detail.value);
     follow(url);
