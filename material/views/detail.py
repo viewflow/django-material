@@ -80,7 +80,7 @@ class DetailModelView(
         site = getattr(self.request.resolver_match, "site", None)
         children = {
             (child.model, child.parent_field): child
-            for child in getattr(self.viewset, "_children", ())
+            for child in getattr(self.viewset, "children", ())
             if getattr(child, "parent_field", None)
         }
         relations = self.object._meta.related_objects if site or children else ()

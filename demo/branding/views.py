@@ -45,7 +45,7 @@ def _navigation(request, words):
     # A model can also be mounted directly on the site.
     items.extend(
         child
-        for child in site._children
+        for child in site.children
         if isinstance(child, BaseModelViewset) and child not in items
     )
     sections, direct = [], []

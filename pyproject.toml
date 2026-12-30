@@ -37,7 +37,7 @@ classifiers = [
 dependencies = [
     "django>=6.1",
     "django-filter>=26.2",
-    "django-class-based-urls>=26.53.0",
+    "django-class-based-urls @ git+https://github.com/viewflow/django-class-based-urls.git@3e56aa4ec6495a4a2c1ab57aeaa2d5f51037ea00",
 ]
 
 [project.optional-dependencies]

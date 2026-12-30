@@ -1,3 +1,4 @@
+from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from django.urls import path
 from django.views.generic import TemplateView
@@ -43,11 +44,11 @@ class Test(TestCase):
         self.assertEqual(match.site, site)
 
         self.assertTrue(hasattr(match, "app"))
-        self.assertEqual(match.app, site._children[0])
+        self.assertEqual(match.app, site.children[0])
 
         # App -> Site -> CityViewset
         self.assertTrue(hasattr(match, "viewset"))
-        self.assertEqual(match.viewset, site._children[0]._children[0])
+        self.assertEqual(match.viewset, site.children[0].children[0])
 
     def test_nested_viewset_injected(self):
         response = self.client.get("/test/city/nested/page/")
@@ -56,5 +57,37 @@ class Test(TestCase):
         # App -> Site -> CityViewset -> Nested
         self.assertTrue(hasattr(match, "viewset"))
         self.assertEqual(
-            match.viewset, site._children[0]._children[0].nested_path.viewset
+            match.viewset, site.children[0].children[0].nested_path.viewset
         )
+
+    def test_registered_application(self):
+        portal = Site()
+
+        @portal.register
+        class People(Application):
+            app_name = "people"
+            model = User
+            index_path = path(
+                "",
+                TemplateView.as_view(template_name="material/base.html"),
+                name="index",
+            )
+
+            def get_object_url(self, request, obj):
+                return self.reverse("index")
+
+        (app,) = portal.menu_items()
+        self.assertIsInstance(app, People)
+        self.assertIs(app.parent, portal)
+
+        class URLs:
+            urlpatterns = (path("", portal.urls),)
+
+        with self.settings(ROOT_URLCONF=URLs):
+            response = self.client.get("/people/")
+            request = response.wsgi_request
+            self.assertIs(request.resolver_match.app, app)
+            self.assertEqual(portal.get_absolute_url(request, User()), "/people/")
+
+        with self.assertRaisesRegex(RuntimeError, "register"):
+            portal.register(People)

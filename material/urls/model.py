@@ -75,7 +75,7 @@ class BaseModelViewset(Viewset):
         """
         matches = [
             child
-            for child in getattr(self.parent, "_children", ())
+            for child in getattr(self.parent, "children", ())
             if getattr(child, "model", None) is field.field.queryset.model
             and not child.extra_kwargs
         ]

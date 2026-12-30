@@ -80,6 +80,13 @@ class Test(TestCase):
         self.assertIn('label="Test Application" href="/application/" active', content)
         self.assertNotIn('label="Reports" href="/reports/" active', content)
 
+    def test_menu_includes_pages_before_first_url_lookup(self):
+        app = PagesApplication()
+        self.assertEqual(
+            [item.title for item in app.menu_items()],
+            ["About", "Review queue", "Our API", "Groups"],
+        )
+
     def test_menu_path(self):
         self.assertTrue(self.client.login(username="admin", password="admin"))
         response = self.client.get("/pages/api/")
