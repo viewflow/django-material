@@ -5,6 +5,7 @@
 # LICENSE_EXCEPTION and the Commercial license defined in file 'COMM_LICENSE',
 # which is part of this source code package.
 
+from cburls import get_resolver_extra
 from django.core.exceptions import PermissionDenied
 
 
@@ -28,7 +29,7 @@ class SiteMiddleware(object):
             )
         match = request.resolver_match
         if match:
-            extra = getattr(match.url_name, "extra", {})
+            extra = get_resolver_extra(match)
             site, app = extra.get("site"), extra.get("app")
 
             if site:
