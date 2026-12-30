@@ -62,7 +62,12 @@ def _resolve_args(context, args, kwargs):
 
 @register.tag("reverse")
 class ViewsetURLNode(template.Node):
-    """Build a viewset URL, e.g. {% reverse viewset 'change' obj.pk %}."""
+    """Reverse a named route on the mounted viewset.
+
+    {% reverse viewset 'change' pk=obj.pk %} takes missing parent parameters
+    from the current URL. Use {% reverse viewset 'detail' pk=obj.pk as link %}
+    for an optional route. An unresolved route leaves link empty.
+    """
 
     def __init__(self, parser, token):
         bits = token.split_contents()
@@ -321,18 +326,17 @@ def site_branding(context):
 
 @register.tag("get_absolute_url")
 class AbsoluteURLNode(template.Node):
-    """
-    Call viewset.get_absolute_url for an object from site
+    """Find an object's page in the Material site for the current user.
 
-    Example::
-        {% get_absolute_url site view.object %}
+    Use {% get_absolute_url site obj as link %} and test link before rendering
+    an anchor. The link is empty if the model has no route or access is denied.
     """
 
     def __init__(self, parser, token):
         bits = token.split_contents()
         if len(bits) < 3:
             raise template.TemplateSyntaxError(
-                "viewset_url takes at least two arguments, a " "site and an object."
+                "get_absolute_url requires a site and an object."
             )
 
         self.site = parser.compile_filter(bits[1])
@@ -352,12 +356,12 @@ class AbsoluteURLNode(template.Node):
         obj = self.object.resolve(context)
         if not isinstance(obj, Model):
             raise template.TemplateSyntaxError(
-                "get_absolute_url third argument must be a model instance"
+                "get_absolute_url second argument must be a model instance"
             )
 
         url = ""
         try:
-            url = site.get_absolute_url(context.request, obj)
+            url = site.get_absolute_url(context.request, obj) or ""
         except NoReverseMatch:
             if self.variable_name is None:
                 raise

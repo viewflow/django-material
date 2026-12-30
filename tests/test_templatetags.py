@@ -1,9 +1,9 @@
 from django import forms
-from django.contrib.auth.models import User
+from django.contrib.auth.models import AnonymousUser, Group, User
 from django.tasks import TaskResultStatus
-from django.template import Context, Template, TemplateSyntaxError
+from django.template import Context, RequestContext, Template, TemplateSyntaxError
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
-from django.urls import path
+from django.urls import NoReverseMatch, path
 from django.utils import translation
 
 from material.forms import Form, FormField, FormLayout, Layout
@@ -178,6 +178,26 @@ class Test(TestCase):
             "{% load material %}{% get_absolute_url site user as var%}{{ var }}"
         ).render(context)
         self.assertEqual(f"/user/{self.user.pk}/change/", content)
+
+    def test_object_link_without_permission(self):
+        self.request.user = AnonymousUser()
+        context = RequestContext(self.request, {"site": site, "obj": self.user})
+        template = Template("{% load material %}{% get_absolute_url site obj %}")
+        self.assertEqual(template.render(context), "")
+
+    def test_optional_object_link_for_an_unregistered_model(self):
+        context = RequestContext(
+            self.request, {"site": site, "obj": Group(name="Team")}
+        )
+        template = Template(
+            "{% load material %}{% get_absolute_url site obj as link %}"
+            '{% if link %}<a href="{{ link }}">{{ obj }}</a>{% else %}{{ obj }}{% endif %}'
+        )
+        self.assertEqual(template.render(context), "Team")
+        with self.assertRaises(NoReverseMatch):
+            Template("{% load material %}{% get_absolute_url site obj %}").render(
+                context
+            )
 
     def test_reverse(self):
         context = Context(

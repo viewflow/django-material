@@ -273,6 +273,12 @@ class Site(IndexViewMixin, Viewset):
         return result
 
     def get_absolute_url(self, request, obj):
+        """Return the object's Material URL or None if access is denied.
+
+        The first matching viewset in a breadth-first search chooses the page.
+        If the model has several mounts, call the desired viewset's
+        get_object_url(request, obj) directly. Missing routes raise NoReverseMatch.
+        """
         model = type(obj)
         if model in self._viewset_models:
             viewset = self._viewset_models[model]

@@ -85,7 +85,7 @@ Route = namedtuple("Route", ["prefix", "viewset"])
 
 
 def route(prefix, viewset: "BaseViewset") -> Route:
-    """A viewset url"""
+    """Mount a child viewset, e.g. cities_path = route("cities/", CityViewset())."""
     if not isinstance(viewset, BaseViewset):
         raise ValueError(
             "route(...) second argument should be a viewset instance, got {} instead".format(
@@ -180,7 +180,16 @@ class BaseViewset:
         kwargs: Optional[Dict[str, Any]] = None,
         current_app: Optional[str] = None,
     ) -> str:
-        """Build a URL with explicit arguments for the view and its enclosing routes."""
+        """Reverse a local route name on this mounted viewset, without a request.
+
+        Supply all path parameters, including those of the parent routes::
+
+            cities = countries.cities_path.viewset
+            cities.reverse("detail", kwargs={"country_pk": 7, "pk": 42})
+
+        In a view, use get_route_kwargs(request.resolver_match, pk=42) to
+        fill in the parent parameters from the current URL.
+        """
         names = [viewname]
         current = self
         while current is not None:
@@ -252,14 +261,10 @@ class ViewsetMeta(type):
 
 
 class Viewset(BaseViewset, metaclass=ViewsetMeta):
-    """
-    Declarative, class-based django routing configuration
+    """Group Django URL patterns and child viewsets in attributes ending in _path.
 
-    An Viewset class automatically collect URL patterns from class attributes
-    with names ends on `_url` and includes nested Viewset classes from
-    attributes with names ends on '_urls'.
-
-    Viewset classes could be inherited, extended, and have overridden attributes.
+    Declare a view with path() and a child viewset with route(). Each mount
+    gets its own children, so reverse URLs on the instance under that mount.
     """
 
     viewsets = None
