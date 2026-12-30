@@ -3242,6 +3242,16 @@ class EmbeddedTableTests(BrowserTestCase):
         self.assertEqual(details["x"], countries["x"])
         self.assertEqual(details["x"] + details["width"], cities["x"] + cities["width"])
 
+        expect(page.locator("main material-fab")).to_have_count(0)
+        header = page.locator("main header.mf-header")
+        change = header.get_by_role("link", name="Change", exact=True)
+        expect(change).to_be_visible()
+        page.set_viewport_size({"width": 390, "height": 820})
+        change.click()
+        expect(page).to_have_url(
+            self.live_server_url + "/atlas/continent/Africa/change/"
+        )
+
     def test_sort_and_page_independently(self):
         page = self.page
         url = self.live_server_url + "/atlas/continent/Africa/detail/"

@@ -3,6 +3,14 @@
 
 {% block detail-cell-span %}{% endblock %}
 {% block detail-related %}{% endblock %}
+{% block detail-fab %}{% endblock %}
+
+{% block page-toolbar-actions %}
+  {% with change_link=view.get_object_change_link %}{% if change_link %}
+    <material-button icon="edit" href="{{ change_link }}">{% trans "Change" %}</material-button>
+  {% endif %}{% endwith %}
+  {{ block.super }}
+{% endblock %}
 
 {% block detail-content %}
   {{ block.super }}

@@ -513,6 +513,18 @@ class Test(TestCase):
         )
         self.assertContains(response, f'href="/atlas/city/{city.pk}/detail/"')
 
+    def test_continent_toolbar_respects_change_permission(self):
+        url = "/atlas/continent/Africa/detail/"
+        link = 'href="/atlas/continent/Africa/change/"'
+        self.assertContains(self.client.get(url), link, count=1)
+        with patch(
+            "demo.crud.atlas.viewset.ContinentViewset.has_change_permission",
+            return_value=False,
+        ):
+            response = self.client.get(url)
+            self.assertNotContains(response, link)
+            self.assertNotContains(response, "<material-fab")
+
     def test_continent_tables_and_drill_down_stay_under_the_parent(self):
         lagos = City.objects.get(name="Lagos", country__code="NG")
         root = "/atlas/continent/Africa/"
@@ -532,6 +544,7 @@ class Test(TestCase):
         countries = self.client.get(root + "countries/", {"_search": "Nigeria"})
         self.assertContains(countries, f'href="{country}cities/{lagos.pk}/detail/"')
         details = self.client.get(country + "detail/")
+        self.assertContains(details, "<material-fab", count=1)
         self.assertContains(details, f'href="{root}detail/">Africa</a>')
         self.assertContains(details, f'href="{country}cities/"')
         self.assertContains(

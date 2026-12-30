@@ -36,6 +36,12 @@
     <div class="mf-actions">
       {% block detail-actions-list %}{% include "material/includes/object_actions.html" %}{% endblock %}
     </div>
-    {% with change_link=view.get_object_change_link %}{% if change_link %}<div class="mf-float"><material-fab size="small"{% if branding.tertiary_color %} variant="tertiary-container"{% endif %} icon="edit" href="{{ change_link }}" label="{% trans 'Change' %}"></material-fab></div>{% endif %}{% endwith %}
+    {% block detail-fab %}
+      {% with change_link=view.get_object_change_link %}{% if change_link %}
+        <div class="mf-float">
+          <material-fab size="small"{% if branding.tertiary_color %} variant="tertiary-container"{% endif %} icon="edit" href="{{ change_link }}" label="{% trans 'Change' %}"></material-fab>
+        </div>
+      {% endif %}{% endwith %}
+    {% endblock detail-fab %}
   {% endblock detail-actions %}
 {% endblock content %}
