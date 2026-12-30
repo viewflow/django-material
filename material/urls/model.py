@@ -8,7 +8,7 @@
 from urllib.parse import urlsplit
 
 from django.contrib.admin.utils import quote, unquote
-from django.core.exceptions import ImproperlyConfigured
+from django.core.exceptions import FieldDoesNotExist, ImproperlyConfigured
 from django.db.models import ForeignKey
 from django.http import QueryDict
 from django.urls import path, register_converter
@@ -59,6 +59,8 @@ class BaseModelViewset(Viewset):
 
     The route parameter identifies the parent. Keep the foreign key in the
     ModelForm for uniqueness checks. The view sets it and hides the input.
+    A path such as "country__continent" keeps the country input visible
+    and limits its choices to the current continent.
     """
 
     model = DEFAULT
@@ -94,12 +96,20 @@ class BaseModelViewset(Viewset):
 
     def _get_urls(self):
         if self.parent_field:
-            field = self.model._meta.get_field(self.parent_field)
+            model = self.model
+            for name in self.parent_field.split("__"):
+                try:
+                    field = model._meta.get_field(name)
+                except FieldDoesNotExist:
+                    field = None
+                if not isinstance(field, ForeignKey) or field.name != name:
+                    raise ImproperlyConfigured(
+                        f"parent_field must follow foreign keys, got {self.parent_field!r}."
+                    )
+                model = field.related_model
             if (
-                not isinstance(field, ForeignKey)
-                or field.name != self.parent_field
-                or not hasattr(self.parent, "detail_view_class")
-                or field.related_model is not self.parent.model
+                not hasattr(self.parent, "detail_view_class")
+                or model is not self.parent.model
                 or len(self.extra_kwargs or ()) != 1
                 or "pk" in self.extra_kwargs
             ):

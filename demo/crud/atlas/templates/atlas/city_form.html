@@ -4,6 +4,8 @@
 {% block form-cell %}
   <div class="mf-object">
     {{ block.super }}
-    {% object_card object.country|default:view.parent_object "code" "continent" "independence_day" actions=True %}
+    {% if viewset.parent_field == "country" or object.country %}
+      {% object_card object.country|default:view.parent_object "code" "continent" "independence_day" actions=True %}
+    {% endif %}
   </div>
 {% endblock %}

@@ -3223,6 +3223,25 @@ class EmbeddedTableTests(BrowserTestCase):
         # Django's SQLite test database already uses a shared in-memory URI.
         return {}
 
+    def test_continent_details_span_both_tables(self):
+        page = self.page
+        page.set_viewport_size({"width": 1800, "height": 1000})
+        page.goto(self.live_server_url + "/atlas/continent/Africa/detail/")
+        expect(page.locator(".mf-table-slot table")).to_have_count(2)
+        expect(page.locator("main aside")).to_have_count(0)
+        details = page.locator("main .mf-details").bounding_box()
+        countries, cities = [
+            panel.bounding_box() for panel in page.locator(".mf-table-panel").all()
+        ]
+        self.assertEqual(
+            details["width"],
+            page.locator("main header.mf-header").bounding_box()["width"],
+        )
+        self.assertLess(details["y"] + details["height"], countries["y"])
+        self.assertEqual(countries["y"], cities["y"])
+        self.assertEqual(details["x"], countries["x"])
+        self.assertEqual(details["x"] + details["width"], cities["x"] + cities["width"])
+
     def test_sort_and_page_independently(self):
         page = self.page
         url = self.live_server_url + "/atlas/continent/Africa/detail/"
@@ -3254,13 +3273,15 @@ class EmbeddedTableTests(BrowserTestCase):
         expect(cities.locator("th[data-column=population]")).to_be_visible()
         cities.get_by_role("link", name="Cities", exact=True).click()
         expect(page).to_have_url(
-            self.live_server_url + "/atlas/city/?continent=Africa&_orderby=-population"
+            self.live_server_url + "/atlas/continent/Africa/cities/"
         )
         expect(page.locator("tbody tr[data-row-link]")).to_have_count(25)
         page.go_back()
         expect(cities.locator("tbody tr")).to_have_count(5)
         cities.get_by_role("link", name="Lagos").click()
-        expect(page).to_have_url(re.compile(r"/atlas/city/\d+/detail/$"))
+        expect(page).to_have_url(
+            re.compile(r"/atlas/continent/Africa/cities/\d+/detail/$")
+        )
 
     def test_same_list_with_different_filters_on_a_list_page(self):
         page = self.page
@@ -3305,7 +3326,7 @@ class EmbeddedTableTests(BrowserTestCase):
     def test_unavailable_list_does_not_replace_the_page(self):
         page = self.page
         page.route(
-            "**/atlas/country/?**",
+            "**/atlas/continent/Africa/countries/",
             lambda route: route.fulfill(status=403, body="Private error page"),
         )
         page.goto(self.live_server_url + "/atlas/continent/Africa/detail/")

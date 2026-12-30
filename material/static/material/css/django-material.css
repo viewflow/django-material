@@ -708,16 +708,11 @@ a.mf-skip:focus {
   display: flex;
   flex-wrap: wrap;
   gap: 1.5rem;
-  max-inline-size: 80rem;
 }
 
+.mf-object:has(> .mf-narrow) { max-inline-size: 80rem; }
 .mf-object > * { min-inline-size: 0; }
-
-.mf-object > div {
-  flex: 3 1 36rem;
-  max-inline-size: 60rem;
-}
-
+.mf-object > div { flex: 3 1 36rem; }
 .mf-object > aside, .mf-object > .mf-object-card { flex: 1 1 16rem; }
 .mf-object > .mf-table-panel { flex: 1 1 25rem; }
 

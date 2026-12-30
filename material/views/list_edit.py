@@ -24,7 +24,7 @@ def editable_column(model, name, columns, links, parent):
         not isinstance(name, str)
         or name not in columns
         or name in links
-        or name == parent
+        or (parent and name == parent.partition("__")[0])
     ):
         return False
     column = columns[name]

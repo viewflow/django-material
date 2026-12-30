@@ -513,6 +513,88 @@ class Test(TestCase):
         )
         self.assertContains(response, f'href="/atlas/city/{city.pk}/detail/"')
 
+    def test_continent_tables_and_drill_down_stay_under_the_parent(self):
+        lagos = City.objects.get(name="Lagos", country__code="NG")
+        root = "/atlas/continent/Africa/"
+        country = f"{root}countries/{lagos.country_id}/"
+        cities = root + "cities/"
+        page = self.client.get(root + "detail/")
+        self.assertContains(page, f'hx-get="{root}countries/"')
+        self.assertContains(page, f'hx-get="{cities}"')
+        self.assertNotContains(page, "mf-related-row")
+        table = self.client.get(
+            cities,
+            {"continent": "Europe"},
+            headers={"X-Material-Table": "1"},
+        )
+        self.assertContains(table, f'href="{cities}{lagos.pk}/detail/"')
+        self.assertContains(table, f'href="{country}detail/"')
+        countries = self.client.get(root + "countries/", {"_search": "Nigeria"})
+        self.assertContains(countries, f'href="{country}cities/{lagos.pk}/detail/"')
+        details = self.client.get(country + "detail/")
+        self.assertContains(details, f'href="{root}detail/">Africa</a>')
+        self.assertContains(details, f'href="{country}cities/"')
+        self.assertContains(
+            self.client.get(country + "cities/"), f'href="{country}detail/"'
+        )
+        for url in (country + "cities/", cities + f"{lagos.pk}/detail/"):
+            self.assertEqual(
+                self.client.get(url.replace("Africa", "Europe")).status_code, 404
+            )
+        with patch(
+            "demo.crud.atlas.viewset.ContinentViewset.has_view_permission",
+            return_value=False,
+        ):
+            self.assertEqual(self.client.get(cities).status_code, 403)
+            self.assertEqual(self.client.get(country + "cities/").status_code, 403)
+
+    def test_continent_limits_country_choices_and_saves(self):
+        lagos = City.objects.get(name="Lagos", country__code="NG")
+        canada = Country.objects.get(code="CA")
+        cities = "/atlas/continent/Africa/cities/"
+        change = f"{cities}{lagos.pk}/change/"
+        choices = self.client.get(change, {"_autocomplete": "country", "q": "Can"})
+        self.assertEqual(choices.json()["results"], [])
+        data = {"name": "New town", "country": canada.pk, "population": 123}
+        for url in (cities + "add/", change):
+            response = self.client.post(url, data)
+            self.assertIn("country", response.context["form"].errors)
+        self.assertFalse(City.objects.filter(name="New town").exists())
+        lagos.refresh_from_db()
+        self.assertEqual(lagos.country.code, "NG")
+        response = self.client.post(
+            cities + "add/", {**data, "country": lagos.country_id}
+        )
+        city = City.objects.get(name="New town")
+        self.assertRedirects(response, f"{cities}{city.pk}/detail/")
+
+    def test_custom_form_cannot_move_a_city_out_of_the_parent(self):
+        from material.forms import ModelForm
+
+        canada = Country.objects.get(code="CA")
+        lagos = City.objects.get(name="Lagos", country__code="NG")
+
+        class MoveCityForm(ModelForm):
+            class Meta:
+                model = City
+                fields = ["name"]
+
+            def save(self, commit=True):
+                self.instance.country = canada
+                return super().save(commit=commit)
+
+        with patch(
+            "demo.crud.atlas.viewset.CityViewset.get_update_form_class",
+            create=True,
+            return_value=MoveCityForm,
+        ):
+            response = self.client.post(
+                f"/atlas/continent/Africa/cities/{lagos.pk}/change/", {"name": "Moved"}
+            )
+        self.assertEqual(response.status_code, 403)
+        lagos.refresh_from_db()
+        self.assertEqual((lagos.name, lagos.country.code), ("Lagos", "NG"))
+
     def test_embedded_table_uses_the_list_permissions_and_scoped_queryset(self):
         url = "/atlas/country/178/cities/"
         headers = {"X-Material-Table": "1"}

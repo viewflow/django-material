@@ -12,7 +12,7 @@
 {% block content %}
   {% block detail-content %}
     <div class="mf-object">
-      <div>
+      <div class="{% block detail-cell-span %}mf-narrow{% endblock %}">
         {% object_data view.get_object_data view.layout %}
         {% block detail-extra %}{% endblock %}
       </div>

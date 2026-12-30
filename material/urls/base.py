@@ -269,7 +269,6 @@ class Viewset(BaseViewset, metaclass=ViewsetMeta):
     def __init__(self, **initkwargs):
         super().__init__()
         self._urls_cache = None
-        self._children = []
 
         # customize instance attributes
         for key, value in initkwargs.items():
@@ -288,16 +287,30 @@ class Viewset(BaseViewset, metaclass=ViewsetMeta):
                 )
             setattr(self, key, value)
 
+        self._clone_children()
+
+    def _clone_children(self):
+        # A mount owns the entire route tree. Sharing a grandchild would
+        # make its reverse() follow the last site that registered it.
+        def clone(viewset):
+            child = copy.copy(viewset)
+            if isinstance(child, Viewset):
+                child._parent = None
+                child._urls_cache = None
+                child._clone_children()
+            return child
+
+        self._children = []
         # clone additional routes
         if self.viewsets:
-            self.viewsets = [copy.copy(viewset) for viewset in self.viewsets]
+            self.viewsets = [clone(viewset) for viewset in self.viewsets]
             self._children += self.viewsets
 
         # clone route instances
         for attr_name in self.declared_patterns:
             attr_value = getattr(self.__class__, attr_name)
             if isinstance(attr_value, Route):
-                viewset = copy.copy(attr_value.viewset)
+                viewset = clone(attr_value.viewset)
                 viewset.extra_kwargs = list_path_components(attr_value.prefix)
                 setattr(self, attr_name, Route(attr_value.prefix, viewset))
                 self._children.append(viewset)

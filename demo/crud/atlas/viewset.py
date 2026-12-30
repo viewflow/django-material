@@ -53,7 +53,11 @@ class CityListView(AtlasListView):
     def country(self, city):
         site = getattr(self.request.resolver_match, "site", None)
         try:
-            url = site and site.get_absolute_url(self.request, city.country)
+            if isinstance(self.viewset.parent, ContinentViewset):
+                countries = self.viewset.parent.countries_path.viewset
+                url = countries.get_object_url(self.request, city.country)
+            else:
+                url = site and site.get_absolute_url(self.request, city.country)
         except NoReverseMatch:
             url = None
         if url:
@@ -116,73 +120,6 @@ class CityViewset(
                     )
 
         return CityCreateForm
-
-
-class ContinentResource(ModelResource):
-    class Meta:
-        model = models.Continent
-        import_id_fields = ["name"]
-
-
-class ContinentViewset(
-    ImportViewsetMixin, ExportViewsetMixin, DetailViewMixin, ModelViewset
-):
-    """
-    A viewset for displaying and editing continent instances.
-
-    Provides capabilities to list, create, and edit continents along with export and import.
-
-    Attributes:
-        icon (Icon): An icon representing the viewset in the UI.
-        model (models.Continent): The model class this viewset works with.
-        list_columns (tuple): Columns to display in the list view.
-        list_filter_fields (tuple): Fields to provide filtering capabilities in the list view.
-        create_form_layout (Layout): Defines the layout of the form used for creating a continent.
-        form_layout (Layout): Defines the layout of the form used for editing a continent.
-
-    Methods:
-        surrounded_oceans: Returns a string listing the names of oceans surrounding a continent.
-    """
-
-    icon = "terrain"
-    model = models.Continent
-    resource_classes = [ContinentResource]
-    list_columns = (
-        "name",
-        "surrounded_oceans",
-        "countries_count",
-        "area",
-        "population",
-    )
-    list_filter_fields = ("oceans",)
-    update_form_class = forms.ContinentForm
-    create_form_layout = Layout(
-        "name",
-        FieldSet(
-            _("Details"),
-            "area",
-            Row("oceans", "hemisphere"),
-            Row("population", "population_density"),
-        ),
-    )
-    form_layout = Layout(
-        Row(Value("name"), Value(models.Continent.countries_count)),
-        FieldSet(
-            _("Details"),
-            "area",
-            Row("oceans", "hemisphere"),
-            Row("population", "population_density"),
-        ),
-        FieldSet(
-            _("Fun facts"),
-            Row("largest_country", "biggest_mountain"),
-            Row("biggest_city", "longest_river"),
-        ),
-    )
-
-    @display(description=_("Surrounded oceans"))
-    def surrounded_oceans(self, continent):
-        return ", ".join(ocean.name for ocean in continent.oceans.all())
 
 
 class CountryListView(AtlasListView):
@@ -267,6 +204,90 @@ class CountryViewset(DetailViewMixin, DeleteViewMixin, ModelViewset):
     def became_independent_in_20_century(self, country):
         if country.independence_day:
             return 1900 <= country.independence_day.year <= 2000
+
+
+class ContinentResource(ModelResource):
+    class Meta:
+        model = models.Continent
+        import_id_fields = ["name"]
+
+
+class ContinentViewset(
+    ImportViewsetMixin, ExportViewsetMixin, DetailViewMixin, ModelViewset
+):
+    """
+    A viewset for displaying and editing continent instances.
+
+    Provides capabilities to list, create, and edit continents along with export and import.
+
+    Attributes:
+        icon (Icon): An icon representing the viewset in the UI.
+        model (models.Continent): The model class this viewset works with.
+        list_columns (tuple): Columns to display in the list view.
+        list_filter_fields (tuple): Fields to provide filtering capabilities in the list view.
+        create_form_layout (Layout): Defines the layout of the form used for creating a continent.
+        form_layout (Layout): Defines the layout of the form used for editing a continent.
+
+    Methods:
+        surrounded_oceans: Returns a string listing the names of oceans surrounding a continent.
+    """
+
+    icon = "terrain"
+    model = models.Continent
+    countries_path = route(
+        "<material_pk:continent_pk>/countries/",
+        CountryViewset(
+            parent_field="continent", list_filter_fields=("independence_day",)
+        ),
+    )
+    cities_path = route(
+        "<material_pk:continent_pk>/cities/",
+        CityViewset(
+            parent_field="country__continent",
+            list_ordering_fields=("-population",),
+            list_filterset_class=None,
+            list_filter_fields=("is_capital",),
+            list_filter_counts=("is_capital",),
+            form_related_fields=(),
+        ),
+    )
+    resource_classes = [ContinentResource]
+    list_columns = (
+        "name",
+        "surrounded_oceans",
+        "countries_count",
+        "area",
+        "population",
+    )
+    list_filter_fields = ("oceans",)
+    update_form_class = forms.ContinentForm
+    create_form_layout = Layout(
+        "name",
+        FieldSet(
+            _("Details"),
+            "area",
+            Row("oceans", "hemisphere"),
+            Row("population", "population_density"),
+        ),
+    )
+    form_layout = Layout(
+        Row(Value("name"), Value(models.Continent.countries_count)),
+        FieldSet(
+            _("Details"),
+            "area",
+            Row("oceans", "hemisphere"),
+            Row("population", "population_density"),
+        ),
+        FieldSet(
+            _("Fun facts"),
+            Row("largest_country", "biggest_mountain"),
+            Row("biggest_city", "longest_river"),
+        ),
+    )
+
+    @display(description=_("Surrounded oceans"))
+    def surrounded_oceans(self, continent):
+        return ", ".join(ocean.name for ocean in continent.oceans.all())
 
 
 class OceanViewset(ExportViewsetMixin, UpdateViewMixin, ReadonlyModelViewset):

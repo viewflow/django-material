@@ -41,6 +41,14 @@ urlpatterns = [path("", urlconfig.urls)]
 
 @override_settings(ROOT_URLCONF=__name__)
 class Test(TestCase):  # noqa: D101
+    def test_repeated_mounts_keep_separate_grandchildren(self):
+        second = RootViewset()
+        second.urls
+        first_parent = urlconfig.nested_path.viewset
+        second_parent = second.nested_path.viewset
+        self.assertIs(first_parent.route_path.viewset.parent, first_parent)
+        self.assertIs(second_parent.route_path.viewset.parent, second_parent)
+
     def test_created_urls(self):
         self.assertEqual("/", reverse("root:index"))
 

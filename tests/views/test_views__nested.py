@@ -54,6 +54,21 @@ class NestedCityTests(TestCase):
         with self.assertRaisesMessage(ImproperlyConfigured, "parent_field"):
             CityViewset(parent_field="country").urls
 
+    def test_parent_path_only_accepts_forward_foreign_keys(self):
+        for field in (
+            "country_id",
+            "country__code",
+            "country__cities",
+            "country__missing",
+        ):
+            with (
+                self.subTest(field=field),
+                self.assertRaisesMessage(
+                    ImproperlyConfigured, "must follow foreign keys"
+                ),
+            ):
+                CityViewset(parent_field=field).urls
+
     def test_nested_only_and_explicit_reverse(self):
         response = self.client.get(self.parent)
         self.assertContains(response, f'trailing-text="2" href="{self.url}"')

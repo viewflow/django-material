@@ -9,6 +9,7 @@ from functools import partial
 from typing import Any
 
 from django import forms
+from django.core.exceptions import ImproperlyConfigured, PermissionDenied
 from django.db import router, transaction
 from django.http import Http404
 from django.utils.functional import cached_property
@@ -107,7 +108,11 @@ class _ModelFormViewMixin(
         kwargs = super().get_form_kwargs()
         if self.is_related:
             kwargs.setdefault("auto_id", "id_related_%s")
-        if self.parent_object is not None and kwargs.get("instance") is None:
+        if (
+            self.parent_object is not None
+            and "__" not in self.viewset.parent_field
+            and kwargs.get("instance") is None
+        ):
             kwargs["instance"] = self.model(
                 **{self.viewset.parent_field: self.parent_object}
             )
@@ -122,11 +127,16 @@ class _ModelFormViewMixin(
         form = form_class(**kwargs)
         _exclude_value_fields(form, getattr(form, "layout", None) or self.layout)
         if self.parent_object is not None:
+            name, _, path = self.viewset.parent_field.partition("__")
+            field = form.fields.get(name)
+            if path and field is not None:
+                if not isinstance(field, forms.ModelChoiceField):
+                    raise ImproperlyConfigured(f"{name} must be a ModelChoiceField")
+                field.queryset = field.queryset.filter(**{path: self.parent_object})
+                field.required = True
             # Keep the relationship in Django's uniqueness validation. A disabled
             # field uses the instance's initial value even on a forged POST.
-            name = self.viewset.parent_field
-            if name in form.fields:
-                field = form.fields[name]
+            elif field is not None:
                 field.disabled = True
                 field.widget = forms.HiddenInput()
                 form.initial[name] = self.model._meta.get_field(name).value_from_object(
@@ -185,6 +195,11 @@ class _ModelFormViewMixin(
         action = "add" if self.object is None else "change"
         with transaction.atomic(using=using):
             response = super().form_valid(form)
+            if self.parent_object is not None and "__" in self.viewset.parent_field:
+                # A custom form may omit or replace the intermediate relation.
+                saved = model._base_manager.using(using).filter(pk=self.object.pk)
+                if not self._parent_queryset(saved).exists():
+                    raise PermissionDenied
             if hasattr(self.viewset, "log_action"):
                 self.viewset.log_action(
                     self.request, [self.object], action=action, form=form, using=using
