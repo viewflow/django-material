@@ -4,7 +4,7 @@ from unittest import skipUnless
 import html5lib
 from django import forms
 from django.conf import settings
-from django.test import SimpleTestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import include, path
 from django.utils.html import format_html
 
@@ -30,6 +30,28 @@ class RequestForm(forms.Form):
     reference = forms.CharField(widget=ReferenceInput, help_text="Order number")
     document = forms.CharField(widget=DocumentInput, required=False)
     notes = forms.CharField(required=False)
+
+
+@skipUnless("taggit" in settings.INSTALLED_APPS, "Run with uv run --with django-taggit")
+class TagWidgetTests(TestCase):
+    def test_tag_queryset_round_trips_through_the_material_textfield(self):
+        from taggit.forms import TagField
+        from taggit.models import Tag
+
+        class ArticleForm(forms.Form):
+            tags = TagField()
+
+        names = ["New York", "notes, maps", "travel"]
+        for name in names:
+            Tag.objects.create(name=name)
+        form = ArticleForm(initial={"tags": Tag.objects.all()})
+        html = FormLayout().render_field(form["tags"])
+        root = html5lib.parseFragment(html, namespaceHTMLElements=False)
+        value = root.find(".//material-textfield[@name='tags']").get("value")
+        self.assertEqual(value, '"New York", "notes, maps", travel')
+        bound = ArticleForm({"tags": value})
+        self.assertTrue(bound.is_valid(), bound.errors)
+        self.assertCountEqual(bound.cleaned_data["tags"], names)
 
 
 class CustomWidgetTests(SimpleTestCase):

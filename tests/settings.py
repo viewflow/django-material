@@ -1,5 +1,6 @@
 """Settings for `python manage.py test --settings=tests.settings`."""
 
+from importlib.util import find_spec
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parents[1]
@@ -21,6 +22,9 @@ INSTALLED_APPS = [
     "demo.crud.atlas",
     "demo.forms",
 ]
+
+if find_spec("taggit"):
+    INSTALLED_APPS.append("taggit")
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

@@ -17,6 +17,11 @@ field, pass it with the widget::
 Widgets with their own template or render method keep their Django markup.
 Register the widget in `MATERIAL["WIDGET_RENDERERS"]` to use a Material
 renderer instead. Subclasses that just customize attrs inherit the usual tag.
+
+For a custom text input, override the widget's `format_value()` to convert
+the initial value to editable text. For example, django-taggit's `TagField`
+already supplies a widget that quotes tag names in a queryset. Pass it the
+queryset itself and use `{% render form.tags %}` in a Material template.
 """
 
 import html
