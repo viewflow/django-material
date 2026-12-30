@@ -447,8 +447,6 @@ a.mf-skip:focus {
 
 .mf-list > footer { flex-wrap: wrap; }
 
-.mf-list > footer material-pagination { justify-content: center; }
-
 /* Reserve the selection and disclosure cells before sizing the data columns. */
 .mf-list thead:has(.cell-select) { --mf-select-width: 2.75rem; }
 .mf-list thead:has(.cell-more) { --mf-more-width: 2.75rem; }

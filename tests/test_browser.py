@@ -3252,6 +3252,33 @@ class EmbeddedTableTests(BrowserTestCase):
             self.live_server_url + "/atlas/continent/Africa/change/"
         )
 
+    def test_city_count_and_page_links_share_one_line(self):
+        page = self.page
+        page.emulate_media(reduced_motion="reduce")
+        page.set_extra_http_headers({"Accept-Language": "ru"})
+        page.add_init_script("localStorage.setItem('mf-zoom', '90')")
+        page.set_viewport_size({"width": 1440, "height": 820})
+        page.goto(self.live_server_url + "/atlas/continent/Africa/detail/")
+        footer = page.locator(".mf-table-panel").last.locator("footer")
+        pages = footer.locator("material-pagination")
+        for number in range(2, 5):
+            pages.locator(".nav").last.click()
+            expect(pages).to_have_attribute("page", str(number))
+        expect(footer).to_contain_text("16–20 из 527")
+        for width, visible in ((1440, 8), (390, 5), (320, 3)):
+            page.set_viewport_size({"width": width, "height": 820})
+            expect(pages.locator(".item:visible")).to_have_count(visible)
+            count = footer.locator(":scope > span").bounding_box()
+            for link in pages.locator(".nav, [aria-current=page]").all():
+                box = link.bounding_box()
+                self.assertAlmostEqual(
+                    count["y"] + count["height"] / 2,
+                    box["y"] + box["height"] / 2,
+                    delta=1,
+                )
+        pages.locator(".nav").last.click()
+        expect(pages).to_have_attribute("page", "5")
+
     def test_sort_and_page_independently(self):
         page = self.page
         url = self.live_server_url + "/atlas/continent/Africa/detail/"

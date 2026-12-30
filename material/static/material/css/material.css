@@ -674,6 +674,7 @@ material-data-table tbody tr.v-spacer td {
 
 /* Pagination / status bar slot: a plain <footer> after the table. */
 material-data-table > footer {
+  container: md-table-footer / inline-size;
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -681,6 +682,17 @@ material-data-table > footer {
   padding: 0.5rem 1rem 0;
   font-size: 0.875rem;
   color: var(--md-sys-color-on-surface-variant);
+}
+
+/* Wide footers keep their controls together at the end. In a narrow panel,
+   let the paginator measure its share after the other controls have fit. */
+@container md-table-footer (width < 36rem) {
+  material-data-table > footer > material-pagination {
+    container: md-table-pages / inline-size;
+    flex: 1 1 5.25rem;
+    min-inline-size: 5.25rem;
+    justify-content: flex-end;
+  }
 }
 
 /* Windows High Contrast: the pane and the rows lose their fill, so lines show
