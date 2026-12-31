@@ -102,7 +102,7 @@
       if (!this.isConnected || this.observer) return;
       draw(this, canvas);
       this.querySelector('material-diagram').hidden = false;
-      this.querySelector('details').open = false;
+      this.dataset.ready = '';
       this.querySelectorAll('[data-export]').forEach(button => button.hidden = false);
       this.addEventListener('click', this.download);
       this.observer = new MutationObserver(() => draw(this, canvas));

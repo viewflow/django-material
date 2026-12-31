@@ -761,6 +761,12 @@ a.mf-skip:focus {
 
 /* The data of an object: Google's connected fields, in the layout of the form */
 
+/* The list of states waits for the diagram above it, but not for ever. */
+@keyframes mf-wait { from { visibility: hidden; } }
+@media (scripting: enabled) {
+  mf-state-chart:not([data-ready]) > details { animation: mf-wait 1s step-end; }
+}
+
 .mf-details,
 .mf-details :is(.mf-row, .mf-column, .mf-rest) { gap: 0.125rem; }
 

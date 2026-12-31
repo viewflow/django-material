@@ -2274,6 +2274,20 @@ class AgendaSelectionTests(BrowserTestCase):
                 main.get_by_role("link", name="Agendas").click()
                 main.get_by_role("link", name="Sound check").click()
         expect(page).to_have_url(re.compile(r"/agenda/\d+/chart/$"))
+        # The list of states neither shows up before the diagram nor folds up
+        page.add_init_script("""window.seen = new Set();
+            addEventListener('DOMContentLoaded', function look() {
+              const el = document.querySelector('mf-state-chart > details');
+              if (el && getComputedStyle(el).visibility === 'visible') seen.add(
+                [document.querySelector('material-diagram').hidden, el.offsetTop, el.offsetHeight].join());
+              requestAnimationFrame(look);
+            })""")
+        page.reload()
+        expect(preview).to_be_visible()
+        page.wait_for_timeout(600)
+        self.assertEqual(page.evaluate("seen.size"), 1)
+        main.locator("summary").press("Enter")
+        expect(main.locator("[data-state]").first).to_be_visible()
         canvas = main.locator("canvas")
         png = canvas.evaluate("el => el.toDataURL().split(',')[1]")
         preview.click()
