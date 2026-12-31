@@ -366,8 +366,11 @@ material-card > .mf-formset-row:has(> [data-order])::before { padding-inline-sta
 /* GeoDjango. Keep the serialized field usable if map media isn't available. */
 mf-geometry { display: grid; gap: 0.25rem; margin-block-start: 0.5rem; }
 mf-geometry > textarea { min-block-size: 6rem; resize: vertical; }
-mf-geometry > material-button { justify-self: end; }
-mf-geometry:not([data-ready]) > :is(div, material-button),
+mf-geometry > .mf-map-tools { display: flex; flex-wrap: wrap; justify-content: end; }
+mf-geometry > .mf-map-point { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; }
+mf-geometry > :is(.mf-map-point, material-textarea) { margin-block-end: 0.5rem; }
+mf-geometry:not([data-ready]) > :not(textarea),
+mf-geometry > [hidden],
 mf-geometry[data-ready] > textarea:not([data-raw]),
 mf-geometry > [data-full] .switch-type { display: none; }
 mf-geometry > [role=region] {

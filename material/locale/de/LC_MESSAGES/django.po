@@ -529,3 +529,19 @@ msgstr "Werte durch Kommas oder Zeilenumbrüche trennen."
 
 msgid "Could not load this table."
 msgstr "Diese Tabelle konnte nicht geladen werden."
+
+msgid "Edit as text"
+msgstr "Als Text bearbeiten"
+
+msgid "Latitude"
+msgstr "Breitengrad"
+
+msgid "Longitude"
+msgstr "Längengrad"
+
+msgid "In degrees, longitude first."
+msgstr "In Grad, Längengrad zuerst."
+
+#, python-format
+msgid "Enter valid GeoJSON of the type %(type)s."
+msgstr "Geben Sie gültiges GeoJSON vom Typ %(type)s ein."

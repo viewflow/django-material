@@ -531,3 +531,19 @@ msgstr "Разделяйте значения запятыми или вводи
 
 msgid "Could not load this table."
 msgstr "Не удалось загрузить таблицу."
+
+msgid "Edit as text"
+msgstr "Редактировать как текст"
+
+msgid "Latitude"
+msgstr "Широта"
+
+msgid "Longitude"
+msgstr "Долгота"
+
+msgid "In degrees, longitude first."
+msgstr "В градусах, сначала долгота."
+
+#, python-format
+msgid "Enter valid GeoJSON of the type %(type)s."
+msgstr "Введите правильный GeoJSON типа %(type)s."

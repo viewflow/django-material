@@ -519,3 +519,19 @@ msgstr "値はカンマまたは改行で区切ってください。"
 
 msgid "Could not load this table."
 msgstr "この表を読み込めませんでした。"
+
+msgid "Edit as text"
+msgstr "テキストとして編集"
+
+msgid "Latitude"
+msgstr "緯度"
+
+msgid "Longitude"
+msgstr "経度"
+
+msgid "In degrees, longitude first."
+msgstr "度単位で、経度を先に入力してください。"
+
+#, python-format
+msgid "Enter valid GeoJSON of the type %(type)s."
+msgstr "%(type)s 型の有効な GeoJSON を入力してください。"

@@ -523,3 +523,19 @@ msgstr "Мәндерді үтірмен бөліңіз немесе әр мән�
 
 msgid "Could not load this table."
 msgstr "Бұл кестені жүктеу мүмкін болмады."
+
+msgid "Edit as text"
+msgstr "Мәтін ретінде өңдеу"
+
+msgid "Latitude"
+msgstr "Ендік"
+
+msgid "Longitude"
+msgstr "Бойлық"
+
+msgid "In degrees, longitude first."
+msgstr "Градуспен, алдымен бойлық."
+
+#, python-format
+msgid "Enter valid GeoJSON of the type %(type)s."
+msgstr "%(type)s түріндегі дұрыс GeoJSON енгізіңіз."

@@ -529,3 +529,19 @@ msgstr "Раздвојте вредности зарезима или прело
 
 msgid "Could not load this table."
 msgstr "Није могуће учитати ову табелу."
+
+msgid "Edit as text"
+msgstr "Уреди као текст"
+
+msgid "Latitude"
+msgstr "Географска ширина"
+
+msgid "Longitude"
+msgstr "Географска дужина"
+
+msgid "In degrees, longitude first."
+msgstr "У степенима, прво географска дужина."
+
+#, python-format
+msgid "Enter valid GeoJSON of the type %(type)s."
+msgstr "Унесите исправан GeoJSON типа %(type)s."

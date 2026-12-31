@@ -532,3 +532,19 @@ msgstr "Separa i valori con virgole o a capo."
 
 msgid "Could not load this table."
 msgstr "Impossibile caricare questa tabella."
+
+msgid "Edit as text"
+msgstr "Modifica come testo"
+
+msgid "Latitude"
+msgstr "Latitudine"
+
+msgid "Longitude"
+msgstr "Longitudine"
+
+msgid "In degrees, longitude first."
+msgstr "In gradi, prima la longitudine."
+
+#, python-format
+msgid "Enter valid GeoJSON of the type %(type)s."
+msgstr "Inserisci un GeoJSON valido di tipo %(type)s."

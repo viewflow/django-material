@@ -530,3 +530,19 @@ msgstr "Séparez les valeurs par des virgules ou des sauts de ligne."
 
 msgid "Could not load this table."
 msgstr "Impossible de charger ce tableau."
+
+msgid "Edit as text"
+msgstr "Modifier en mode texte"
+
+msgid "Latitude"
+msgstr "Latitude"
+
+msgid "Longitude"
+msgstr "Longitude"
+
+msgid "In degrees, longitude first."
+msgstr "En degrés, la longitude en premier."
+
+#, python-format
+msgid "Enter valid GeoJSON of the type %(type)s."
+msgstr "Saisissez un GeoJSON valide de type %(type)s."

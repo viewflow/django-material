@@ -87,7 +87,8 @@ class MapForm(forms.Form):
             widget=LakesWidget(
                 attrs={"default_zoom": 7, "default_lon": -84, "default_lat": 45}
             ),
-            help_text="Drag a point to move it. Clear the map to draw a new feature.",
+            help_text="Drag a point to move it, or edit the coordinates. "
+            "Clear the map to draw a new feature.",
         )
 
     def feature(self):

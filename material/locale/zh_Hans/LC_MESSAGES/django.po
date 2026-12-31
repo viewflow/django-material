@@ -507,3 +507,19 @@ msgstr "请用逗号或换行符分隔各个值。"
 
 msgid "Could not load this table."
 msgstr "无法加载此表格。"
+
+msgid "Edit as text"
+msgstr "以文本形式编辑"
+
+msgid "Latitude"
+msgstr "纬度"
+
+msgid "Longitude"
+msgstr "经度"
+
+msgid "In degrees, longitude first."
+msgstr "以度为单位，经度在前。"
+
+#, python-format
+msgid "Enter valid GeoJSON of the type %(type)s."
+msgstr "请输入类型为 %(type)s 的有效 GeoJSON。"

@@ -64,6 +64,10 @@ class GeoDjangoTests(SimpleTestCase):
         location, track = root.findall(".//fieldset")
         self.assertIn("disabled", location.attrib)
         self.assertIsNone(location.find(".//material-button"))
+        self.assertTrue(
+            all("disabled" in f.attrib for f in location.iter("material-number-field"))
+        )
+        self.assertEqual(len(track.findall(".//material-textarea")), 1)
         self.assertIn("data-raw", location.find(".//textarea").attrib)
         options = json.loads(location.find("mf-geometry").get("data-options"))
         self.assertEqual((options["base_layer"], options["default_zoom"]), ("osm", 9))
@@ -158,6 +162,74 @@ class MapBrowserTests(BrowserTestCase):
         page.get_by_text("One more time").click()
         expect(page.get_by_role("region", name="Point")).to_be_visible()
         self.assertEqual(errors, [])
+
+    def test_editing_a_point_and_shapes_with_the_keyboard(self):
+        from playwright.sync_api import expect
+
+        page = self.page
+        value = page.locator("mf-geometry > textarea")
+        save = page.get_by_role("button", name="Save", exact=True)
+        result = page.locator("main pre")
+        page.goto(self.live_server_url + "/forms/map/?layer=city")
+        lat = page.get_by_role("textbox", name="Latitude")
+        lon = page.get_by_role("textbox", name="Longitude")
+        self.assertAlmostEqual(float(lat.input_value()), 41.8, delta=0.2)
+        self.assertAlmostEqual(float(lon.input_value()), -87.7, delta=0.2)
+        before = value.input_value()
+        lat.fill("95")
+        lat.press("Tab")
+        expect(lat).to_have_attribute("aria-invalid", "true")
+        expect(value).to_have_value(before)
+        lat.fill("44.5")
+        lat.press("Tab")
+        lon.fill("-88.25")
+        save.focus()
+        page.keyboard.press("Enter")
+        lng, lat_ = json.loads(result.text_content())["geometry"]["coordinates"]
+        self.assertAlmostEqual(lng, -88.25, places=5)
+        self.assertAlmostEqual(lat_, 44.5, places=5)
+
+        page.goto(self.live_server_url + "/forms/map/?layer=city")
+        page.get_by_role("button", name="Clear", exact=True).press("Enter")
+        expect(lat).to_have_value("")
+        lat.fill("44")
+        lat.press("Tab")
+        expect(value).to_have_value("")
+        page.get_by_role("region").click(position={"x": 130, "y": 150})
+        expect(lon).not_to_have_value("")
+        self.assertNotEqual(lat.input_value(), "44")
+
+        for layer in ("lakes", "shore", "basin", "ports", "feature"):
+            with self.subTest(layer=layer):
+                page.goto(self.live_server_url + "/forms/map/?layer=" + layer)
+                edit = page.get_by_role("button", name="Edit as text")
+                text = page.get_by_role("textbox", name="GeoJSON")
+                expect(text).to_have_count(0)
+                edit.press("Enter")
+                expect(edit).to_have_attribute("aria-expanded", "true")
+                shape = json.loads(text.input_value())
+                before = value.input_value()
+                text.fill('{"type": "Point"')
+                text.press("Tab")
+                expect(text).to_have_attribute("aria-invalid", "true")
+                expect(value).to_have_value(before)
+
+                def move(part):
+                    if isinstance(part[0], list):
+                        return [move(p) for p in part]
+                    return [part[0], part[1] - 1]
+
+                for geometry in shape.get("geometries", [shape]):
+                    geometry["coordinates"] = move(geometry["coordinates"])
+                text.fill(json.dumps(shape))
+                save.focus()
+                expect(text).to_have_attribute("aria-invalid", "false")
+                page.keyboard.press("Enter")
+                saved = json.loads(result.text_content())["geometry"]
+                self.assertEqual(saved["type"], shape["type"])
+                sent = geos.GEOSGeometry(json.dumps(shape))
+                got = geos.GEOSGeometry(json.dumps(saved))
+                self.assertTrue(got.equals_exact(sent, tolerance=1e-5))
 
     def test_adding_to_a_mixed_collection_preserves_each_geometry(self):
         from playwright.sync_api import expect

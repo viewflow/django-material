@@ -530,3 +530,19 @@ msgstr "Separa los valores con comas o saltos de línea."
 
 msgid "Could not load this table."
 msgstr "No se pudo cargar esta tabla."
+
+msgid "Edit as text"
+msgstr "Editar como texto"
+
+msgid "Latitude"
+msgstr "Latitud"
+
+msgid "Longitude"
+msgstr "Longitud"
+
+msgid "In degrees, longitude first."
+msgstr "En grados, primero la longitud."
+
+#, python-format
+msgid "Enter valid GeoJSON of the type %(type)s."
+msgstr "Introduzca un GeoJSON válido del tipo %(type)s."

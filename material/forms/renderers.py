@@ -331,15 +331,52 @@ class OpenLayersRenderer(WidgetRenderer):
             raw.text = context["serialized"]
             if attrs.get("display_raw"):
                 raw.set("data-raw", "")
+            as_text = attrs["geom_name"] != "Point" and "data-raw" not in raw.attrib
             if not attrs.get("disabled"):
+                actions = ElementTree.SubElement(host, "div", {"class": "mf-map-tools"})
+                button = {"type": "button", "variant": "text"}
+                if as_text:
+                    edit = {"icon": "edit_note", "aria-expanded": "false"}
+                    ElementTree.SubElement(
+                        actions, "material-button", {**button, **edit}
+                    ).text = gettext("Edit as text")
                 clear = ElementTree.SubElement(
-                    host,
-                    "material-button",
-                    {"type": "button", "variant": "text", "icon": "delete"},
+                    actions, "material-button", {**button, "icon": "delete"}
                 )
                 clear.text = gettext("Clear")
                 if not raw.text:
                     clear.set("disabled", "disabled")
+            # The same value for those who can't draw on a map
+            if attrs["geom_name"] == "Point":
+                fields = ElementTree.SubElement(host, "div", {"class": "mf-map-point"})
+                # The map is in Web Mercator, it ends at 85 degrees
+                for text, limit in (
+                    (gettext("Latitude"), "85"),
+                    (gettext("Longitude"), "180"),
+                ):
+                    number = {"min": "-" + limit, "max": limit, "step": "0.01"}
+                    field = ElementTree.SubElement(
+                        fields,
+                        "material-number-field",
+                        {"label": text, "decimals": "6", **number},
+                    )
+                    if attrs.get("disabled"):
+                        field.set("disabled", "disabled")
+            elif as_text and not attrs.get("disabled"):
+                ElementTree.SubElement(
+                    host,
+                    "material-textarea",
+                    {
+                        "label": "GeoJSON",
+                        "help-text": gettext("In degrees, longitude first."),
+                        "error-text": gettext(
+                            "Enter valid GeoJSON of the type %(type)s."
+                        )
+                        % {"type": attrs["geom_name"]},
+                        "rows": "8",
+                        "hidden": "hidden",
+                    },
+                )
         return group
 
 

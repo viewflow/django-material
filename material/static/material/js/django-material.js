@@ -536,13 +536,18 @@
       if (this.widget || typeof MapWidget === 'undefined' || !window.ol) return;
       const target = this.firstElementChild;
       const input = this.querySelector('textarea');
-      const clear = this.querySelector('material-button');
+      const clear = this.querySelector('[icon=delete]');
+      const edit = this.querySelector('[icon=edit_note]');
+      const text = this.querySelector('material-textarea');
+      const [lat, lon] = this.querySelectorAll('material-number-field');
+      let typing = false;
       // MapWidget looks these up by ID on every edit. Keep the IDs independent
       // of the row prefix, which can change when a sibling is removed.
       input.id = `mf-geometry-${++mapId}`;
       target.id = `${input.id}-map`;
       const changed = () => {
         if (clear) clear.disabled = !input.value;
+        if (!typing) write();
         input.dispatchEvent(new Event('change', {bubbles: true}));
       };
       class FieldMap extends MapWidget {
@@ -572,13 +577,73 @@
       }
       // OpenLayers reads a collection as one feature. Editing it as such would
       // nest the original collection under a second GeometryCollection.
-      if (options.geom_name === 'GeometryCollection'
-          && widget.featureCollection.item(0)?.getGeometry() instanceof ol.geom.GeometryCollection) {
-        const collection = widget.featureCollection.pop().getGeometry();
+      const show = (geometry) => {
+        const parts = options.geom_name === 'GeometryCollection' ? geometry.getGeometries() : [geometry];
         widget.ready = false;
-        collection.getGeometries().forEach(geometry => widget.featureCollection.push(new ol.Feature(geometry)));
+        widget.featureCollection.clear();
+        parts.forEach(part => widget.featureCollection.push(new ol.Feature(part)));
         widget.ready = true;
+      };
+      if (options.geom_name === 'GeometryCollection' && widget.featureCollection.getLength()) {
+        show(widget.featureCollection.item(0).getGeometry());
       }
+
+      // The same value in degrees, for the keyboard and for screen readers
+      const format = new ol.format.GeoJSON();
+      const view = widget.map.getView();
+      const degrees = {dataProjection: 'EPSG:4326', featureProjection: view.getProjection()};
+      const invalid = (error) => {
+        text.error = error;
+        text.setCustomValidity(error ? text.errorText : '');
+      };
+      const write = () => {
+        const geometry = input.value ? format.readGeometry(input.value) : null;
+        if (lat) {
+          const point = geometry && ol.proj.toLonLat(geometry.getCoordinates(), view.getProjection());
+          [lon, lat].forEach((field, i) => {
+            field.required = field.error = false;
+            field.value = point ? String(Number(point[i].toFixed(6))) : '';
+          });
+        } else if (text && !text.hidden) {
+          text.value = geometry ? format.writeGeometry(geometry, {...degrees, decimals: 6}) : '';
+          invalid(false);
+        }
+      };
+      const read = (geometry) => {
+        typing = true;
+        widget.clearFeatures();
+        if (geometry) {
+          show(geometry);
+          if (!widget.options.is_collection) widget.disableDrawing();
+          if (lat) view.setCenter(geometry.getCoordinates());
+          else view.fit(geometry.getExtent(), {padding: [24, 24, 24, 24], minResolution: 1});
+          widget.serializeFeatures();
+        } else changed();
+        typing = false;
+      };
+      write();
+      if (lat) this.addEventListener('valueChange', () => {
+        const full = lat.value !== '' && lon.value !== '';
+        lat.required = lon.required = !full && lat.value !== lon.value;
+        read(full ? new ol.geom.Point(ol.proj.fromLonLat([Number(lon.value), Number(lat.value)], view.getProjection())) : null);
+      });
+      if (text) text.addEventListener('valueChange', () => {
+        let geometry = null;
+        if (text.value.trim()) {
+          try {
+            geometry = format.readGeometry(text.value, degrees);
+          } catch { /* the check below tells about it */ }
+          const fits = ['Geometry', geometry?.getType()].includes(options.geom_name);
+          if (!geometry || !fits || !geometry.getExtent().every(Number.isFinite)) return invalid(true);
+        }
+        invalid(false);
+        read(geometry);
+      });
+      if (edit) edit.onclick = () => {
+        text.hidden = !text.hidden;
+        edit.setAttribute('aria-expanded', String(!text.hidden));
+        if (!text.hidden && !text.error) write();
+      };
       if (!clear) {
         widget.interactions.modify.setActive(false);
         widget.disableDrawing();
