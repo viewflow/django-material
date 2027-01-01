@@ -35,7 +35,8 @@
           {% block form-actions %}
             <div class="mf-actions">{% block form-actions-list %}
               {% include 'material/includes/form_actions.html' with form_id="" size="m" %}
-              {% if viewset %}{% reverse viewset 'list' as list_url %}{% if list_url %}<material-button size="m" variant="text" data-list-link href="{{ list_url }}">{% trans 'Cancel' %}</material-button>{% endif %}{% endif %}
+              {% if view.cancel_url %}<material-button size="m" variant="text" href="{{ view.cancel_url }}">{% trans 'Cancel' %}</material-button>
+              {% elif viewset %}{% reverse viewset 'list' as list_url %}{% if list_url %}<material-button size="m" variant="text" data-list-link href="{{ list_url }}">{% trans 'Cancel' %}</material-button>{% endif %}{% endif %}
             {% endblock %}</div>
           {% endblock %}
         </form>

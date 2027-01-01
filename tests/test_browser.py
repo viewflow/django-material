@@ -3111,7 +3111,7 @@ class NestedCityTests(BrowserTestCase):
         main.get_by_role("link", name="Change", exact=True).click()
         expect(page).to_have_url(country + "cities/3000/change/")
         expect(main.get_by_role("link", name="Cancel")).to_have_attribute(
-            "href", "/atlas/country/178/cities/"
+            "href", "/atlas/country/178/cities/3000/detail/"
         )
         main.get_by_role("textbox", name="Population").fill("2300000")
         main.get_by_role("button", name="Save", exact=True).click()

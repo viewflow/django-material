@@ -288,6 +288,29 @@ class ObjectURLTests(TestCase):
         )
         self.assertRedirects(response, "/product/ABC/detail/")
 
+    def test_cancel_returns_to_the_object_or_to_the_list(self):
+        Product.objects.create(code="ABC", name="First")
+
+        def cancel(response):
+            form = response.content.decode().partition("<form method")[2]
+            button = form.partition(">Cancel<")[0].rpartition("<material-button")[2]
+            return button.partition('href="')[2].partition('"')[0]
+
+        change = "/product/ABC/change/"
+        self.assertEqual(cancel(self.client.get("/product/add/")), "/product/")
+        self.assertEqual(cancel(self.client.get(change)), "/product/ABC/detail/")
+        response = self.client.post(change, {"code": "", "name": "First"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(cancel(response), "/product/ABC/detail/")
+        with patch.object(ProductViewset, "has_view_permission", return_value=False):
+            self.assertEqual(cancel(self.client.get(change)), "/product/")
+
+        class WithoutDetail:
+            urlpatterns = [path("plain/", ModelViewset(model=Product).urls)]
+
+        with self.settings(ROOT_URLCONF=WithoutDetail):
+            self.assertEqual(cancel(self.client.get("/plain/ABC/change/")), "/plain/")
+
     def test_save_on_top_uses_one_form_and_only_on_add_and_change(self):
         Product.objects.create(code="ABC", name="Lens")
         with patch.object(ProductViewset, "save_on_top", True):

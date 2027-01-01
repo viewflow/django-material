@@ -26,6 +26,7 @@ class UpdateModelView(_ModelFormViewMixin, generic.UpdateView):
     layout = None
     form_widgets = None
     page_actions = None
+    cancel_url = None
 
     title = _("Change")
 
@@ -97,6 +98,11 @@ class UpdateModelView(_ModelFormViewMixin, generic.UpdateView):
         elif not self.has_change_permission(self.request, obj):
             raise PermissionDenied
 
+        # Set here because an invalid form can change the key of the object.
+        # Without a detail page, the object URL is this form.
+        url = self.get_object_url(obj)
+        if url != self.request.path:
+            self.cancel_url = url
         return obj
 
     def can_save_as_new(self, obj=None):
