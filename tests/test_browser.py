@@ -3416,6 +3416,54 @@ class ListSelectionTests(BrowserTestCase):
         country.click()
         expect(self.page).to_have_url(self.live_server_url + url)
 
+    def test_add_button_makes_room_for_the_pages_and_the_selection(self):
+        add = self.page.locator('.mf-float > material-fab[icon="add"]')
+        footer = self.page.locator(".mf-list > footer")
+        cities = self.live_server_url + "/atlas/country/23/cities/"
+        for url in (cities, cities + "?_all=1", self.cities):
+            for width, height in ((1280, 850), (1280, 900), (1280, 1000), (390, 844)):
+                with self.subTest(url=url, width=width, height=height):
+                    self.page.set_viewport_size({"width": width, "height": height})
+                    self.page.goto(url)
+                    expect(add).to_be_visible()
+                    self.page.mouse.move(width / 2, height / 2)
+                    # One turn of the wheel: the list has no scroll of its own.
+                    self.page.mouse.wheel(0, 5000)
+                    self.page.wait_for_function(
+                        "scrollY + innerHeight >= document.documentElement.scrollHeight - 1"
+                    )
+                    below = footer.bounding_box()
+                    self.assertLessEqual(
+                        below["y"] + below["height"], add.bounding_box()["y"]
+                    )
+        for width in (1280, 390):
+            with self.subTest(width=width):
+                self.page.set_viewport_size({"width": width, "height": 900})
+                self.page.goto(self.cities)
+                self.rows.first.click()
+                expect(self.page.locator(".mf-bulk")).to_be_visible()
+                expect(add).to_be_hidden()
+                self.page.locator('[data-select="none"]').click()
+                expect(add).to_be_visible()
+
+    def test_page_links_are_not_under_the_add_button_on_focus(self):
+        self.page.set_viewport_size({"width": 1280, "height": 900})
+        self.page.goto(self.live_server_url + "/atlas/country/23/cities/")
+        add = self.page.locator('.mf-float > material-fab[icon="add"]')
+        self.page.get_by_role("link", name="Show all").focus()
+        for _ in range(3):
+            self.page.keyboard.press("Tab")
+            covered = self.page.evaluate("""() => {
+                  let el = document.activeElement;
+                  while (el.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+                  const fab = document.querySelector('.mf-float > material-fab');
+                  if (el.getRootNode().host === fab) return false;
+                  const a = el.getBoundingClientRect(), b = fab.getBoundingClientRect();
+                  return a.bottom > b.top && a.top < b.bottom && a.right > b.left;
+                }""")
+            self.assertFalse(covered)
+        expect(add).to_be_visible()
+
     def test_choose_several_parent_seas(self):
         self.page.goto(self.live_server_url + "/atlas/sea/?area_min=1")
         sheet = self.page.locator("#filter")

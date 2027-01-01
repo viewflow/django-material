@@ -569,47 +569,28 @@ a.mf-skip:focus {
   white-space: normal;
 }
 
-/* What stays at the bottom of the window: the toolbar of the selected rows in
-   the middle, the main action at the end. */
+/* What stays at the bottom of the window: the main action at the end, or a
+   toolbar in the middle instead of it. */
 .mf-float {
   container-type: inline-size;
   position: sticky;
   z-index: 2;
   inset-block-end: var(--mf-bottom);
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
   margin-block-start: auto;
   pointer-events: none;
 }
 
 .mf-float > * { pointer-events: auto; }
 
-.mf-float > form { grid-area: 1 / 2; }
+.mf-float > :is(form, [data-list-save]) { justify-self: center; }
 
-.mf-float > [data-list-save] {
-  grid-column: 1 / -1;
-  justify-self: center;
-}
+.mf-float > material-fab { justify-self: end; }
 
-.mf-float > [data-list-save]:not([hidden]) ~ :is(form, material-fab) { display: none; }
-
-.mf-float > material-fab {
-  grid-column: 3;
-  justify-self: end;
-}
+.mf-float > [data-list-save]:not([hidden]) ~ :is(form, material-fab),
+.mf-float > form:not([hidden]) ~ material-fab { display: none; }
 
 .mf-bulk span { white-space: nowrap; }
-
-/* There is no room for both */
-@container (width < 50rem) {
-  .mf-float > form:not([hidden]) {
-    grid-column: 1 / -1;
-    justify-self: center;
-  }
-
-  .mf-float > form:not([hidden]) ~ material-fab { display: none; }
-}
 
 /* Only the icons are left of the buttons */
 @container (width < 36rem) {
