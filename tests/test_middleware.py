@@ -43,11 +43,11 @@ class Test(TestCase):
         self.assertEqual(match.site, site)
 
         self.assertTrue(hasattr(match, "app"))
-        self.assertEqual(match.app, site._children[0])
+        self.assertEqual(match.app, site.children[0])
 
         # App -> Site -> CityViewset
         self.assertTrue(hasattr(match, "viewset"))
-        self.assertEqual(match.viewset, site._children[0]._children[0])
+        self.assertEqual(match.viewset, site.children[0].children[0])
 
     def test_nested_viewset_injected(self):
         response = self.client.get("/test/city/nested/page/")
@@ -56,5 +56,5 @@ class Test(TestCase):
         # App -> Site -> CityViewset -> Nested
         self.assertTrue(hasattr(match, "viewset"))
         self.assertEqual(
-            match.viewset, site._children[0]._children[0].nested_path.viewset
+            match.viewset, site.children[0].children[0].nested_path.viewset
         )

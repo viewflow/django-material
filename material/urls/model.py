@@ -75,7 +75,7 @@ class BaseModelViewset(Viewset):
         """
         matches = [
             child
-            for child in getattr(self.parent, "_children", ())
+            for child in getattr(self.parent, "children", ())
             if getattr(child, "model", None) is field.field.queryset.model
             and not child.extra_kwargs
         ]
@@ -119,16 +119,13 @@ class BaseModelViewset(Viewset):
                 )
         return super()._get_urls()
 
-    def filter_kwargs(self, view_class, **kwargs):
-        return super().filter_kwargs(
-            view_class,
-            **{
-                "model": self.model,
-                "viewset": self,
-                "queryset": DEFAULT if hasattr(self, "get_queryset") else self.queryset,
-                **kwargs,
-            },
-        )
+    def filter_kwargs(self, view_class, /, *defaults, **kwargs):
+        common = {
+            "model": self.model,
+            "viewset": self,
+            "queryset": DEFAULT if hasattr(self, "get_queryset") else self.queryset,
+        }
+        return super().filter_kwargs(view_class, common, *defaults, **kwargs)
 
     @property
     def index_path(self):
@@ -177,7 +174,7 @@ class BaseModelViewset(Viewset):
         return url
 
     def get_list_view_kwargs(self, **kwargs):
-        view_kwargs = {
+        defaults = {
             "columns": self.list_columns,
             "editable": self.list_editable,
             "paginate_by": self.list_paginate_by,
@@ -189,10 +186,9 @@ class BaseModelViewset(Viewset):
             "search_fields": self.list_search_fields,
             "ordering": self.list_ordering_fields,
             "sortable_by": self.list_sortable_by,
-            **self.list_view_kwargs,
-            **kwargs,
         }
-        return self.filter_kwargs(self.list_view_class, **view_kwargs)
+        options = {**self.list_view_kwargs, **kwargs}
+        return self.filter_kwargs(self.list_view_class, defaults, **options)
 
     @viewprop
     def list_view_kwargs(self):
@@ -226,7 +222,7 @@ class CreateViewMixin(metaclass=ViewsetMeta):
         return has_object_perm(user, "add", self.model)
 
     def get_create_view_kwargs(self, **kwargs):
-        view_kwargs = {
+        defaults = {
             "form_class": first_not_default(
                 self.create_form_class, getattr(self, "form_class", DEFAULT)
             ),
@@ -236,10 +232,9 @@ class CreateViewMixin(metaclass=ViewsetMeta):
             "layout": first_not_default(
                 self.create_form_layout, getattr(self, "form_layout", DEFAULT)
             ),
-            **self.create_view_kwargs,
-            **kwargs,
         }
-        return self.filter_kwargs(self.create_view_class, **view_kwargs)
+        options = {**self.create_view_kwargs, **kwargs}
+        return self.filter_kwargs(self.create_view_class, defaults, **options)
 
     def get_list_page_actions(self, request, *actions):
         if self.has_add_permission(request.user):
@@ -283,16 +278,15 @@ class UpdateViewMixin(metaclass=ViewsetMeta):
         return has_object_perm(user, "change", self.model, obj=obj)
 
     def get_update_view_kwargs(self, **kwargs):
-        view_kwargs = {
+        defaults = {
             "form_class": first_not_default(self.update_form_class, self.form_class),
             "form_widgets": first_not_default(
                 self.update_form_widgets, self.form_widgets
             ),
             "layout": first_not_default(self.update_form_layout, self.form_layout),
-            **self.update_view_kwargs,
-            **kwargs,
         }
-        return self.filter_kwargs(self.update_view_class, **view_kwargs)
+        options = {**self.update_view_kwargs, **kwargs}
+        return self.filter_kwargs(self.update_view_class, defaults, **options)
 
     @viewprop
     def update_view_kwargs(self):
@@ -347,15 +341,14 @@ class DeleteViewMixin(metaclass=ViewsetMeta):
     bulk_delete_view_class = DeleteBulkActionView
 
     def get_bulk_delete_view_kwargs(self, **kwargs):
-        view_kwargs = {
+        defaults = {
             "filterset_class": self.list_filterset_class,
             "filterset_initial": self.list_filterset_initial,
             "filter_fields": self.list_filter_fields,
             "search_fields": self.list_search_fields,
-            **self.bulk_delete_view_kwargs,
-            **kwargs,
         }
-        return self.filter_kwargs(self.bulk_delete_view_class, **view_kwargs)
+        options = {**self.bulk_delete_view_kwargs, **kwargs}
+        return self.filter_kwargs(self.bulk_delete_view_class, defaults, **options)
 
     @viewprop
     def bulk_delete_view_kwargs(self):
@@ -386,8 +379,8 @@ class DeleteViewMixin(metaclass=ViewsetMeta):
     """
 
     def get_delete_view_kwargs(self, **kwargs):
-        view_kwargs = {**self.delete_view_kwargs, **kwargs}
-        return self.filter_kwargs(self.delete_view_class, **view_kwargs)
+        options = {**self.delete_view_kwargs, **kwargs}
+        return self.filter_kwargs(self.delete_view_class, **options)
 
     @viewprop
     def delete_view_kwargs(self):
@@ -445,13 +438,12 @@ class DetailViewMixin(metaclass=ViewsetMeta):
     detail_page_object_actions = DEFAULT
 
     def get_detail_view_kwargs(self, **kwargs):
-        view_kwargs = {
+        defaults = {
             "fields": self.detail_fields,
             "layout": self.detail_layout,
-            **self.detail_view_kwargs,
-            **kwargs,
         }
-        return self.filter_kwargs(self.detail_view_class, **view_kwargs)
+        options = {**self.detail_view_kwargs, **kwargs}
+        return self.filter_kwargs(self.detail_view_class, defaults, **options)
 
     @viewprop
     def detail_view_kwargs(self):

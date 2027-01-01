@@ -144,7 +144,7 @@ class Application(IndexViewMixin, Viewset):
             if hasattr(pattern, "menu_item")
         ]
         yield from (page for page in pages if page.url_name == "index")
-        for viewset in self._children:
+        for viewset in self.children:
             if isinstance(viewset, AppMenuMixin):
                 yield viewset
         yield from (page for page in pages if page.url_name != "index")
@@ -241,7 +241,7 @@ class Site(IndexViewMixin, Viewset):
         return self
 
     def menu_items(self):
-        for viewset in self._children:
+        for viewset in self.children:
             if isinstance(viewset, (Site, Application)):
                 yield viewset
 
@@ -251,16 +251,14 @@ class Site(IndexViewMixin, Viewset):
         return True
 
     def register(self, app_class):
-        app = app_class()
-        app._parent = self
-        self.viewsets.append(app)
+        self.add_viewset(app_class())
         return app_class
 
     @cached_property
     def _viewset_models(self):
         result = {}
 
-        queue = list(self._children)
+        queue = list(self.children)
         while queue:
             viewset = queue.pop(0)
             if (
@@ -269,7 +267,7 @@ class Site(IndexViewMixin, Viewset):
                 and viewset.model not in result
             ):
                 result[viewset.model] = viewset
-            for child_viewset in viewset._children:
+            for child_viewset in viewset.children:
                 if isinstance(child_viewset, Viewset):
                     queue.append(child_viewset)
         return result

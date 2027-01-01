@@ -480,14 +480,15 @@ wheels = [
 
 [[package]]
 name = "django-class-based-urls"
-version = "26.53.0"
+version = "27.1.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "django" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/5d/3f/dd37ebe494523388a171f0754495eb26ad3d25ff14c45ea161b67bbd0d6d/django_class_based_urls-26.53.0.tar.gz", hash = "sha256:8fba443cabe851d621170257cbd32b163b3aba79b3020de95c19fc59c31d6aac", size = 33097, upload-time = "2026-12-30T06:18:15.388Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/4f/a1/d9ccc768d541593d46996ecb653cc6f20afd34410b531a8ea2210580015b/django_class_based_urls-27.1.0.tar.gz", hash = "sha256:db9427b662922b21e0bbebe3b45e7643f3fa20eb113cbfbabf28ed5c5acc213b", size = 47080, upload-time = "2027-01-01T07:06:14.476Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/50/c9/fd4f7daa39605bbfc5f0f54c67e466b053b3bc68febcf4cfd4b7c0d48295/django_class_based_urls-26.53.0-py3-none-any.whl", hash = "sha256:b1a40a0fc91fb2cba675ee85ae82a9dfd870551cbece85a86076ab5646bf34a6", size = 28731, upload-time = "2026-12-30T06:18:14.264Z" },
+    { url = "https://files.pythonhosted.org/packages/45/91/b6ae50496c83eb81f45342bac25a59ea514de9ae90afd474bb82924e02df/django_class_based_urls-27.1.0-py3-none-any.whl", hash = "sha256:a05405cc2b40a69e984918ce012db820dbcaf19120d34a0a73a8d05606c41c4d", size = 34104, upload-time = "2027-01-01T07:06:13.401Z" },
 ]
 
 [[package]]
@@ -599,7 +600,7 @@ prod = [
 [package.metadata]
 requires-dist = [
     { name = "django", specifier = ">=6.1" },
-    { name = "django-class-based-urls", specifier = ">=26.53.0" },
+    { name = "django-class-based-urls", specifier = ">=27.1.0" },
     { name = "django-filter", specifier = ">=26.2" },
     { name = "django-formtools", marker = "extra == 'wizard'", specifier = ">=2.7" },
     { name = "django-fsm", marker = "extra == 'fsm'", specifier = ">=5.1.2" },
@@ -1359,6 +1360,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/92/3c/58f808a359700f39a967dffede33efeac809262c03303fa3eec6afff8f49/twine-7.0.0.tar.gz", hash = "sha256:85cdb29c518efef867360ae4acd4b0dfd61c8654a22fca08e6f8539f05022177", size = 215032, upload-time = "2026-07-27T15:59:00.825Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/96/08/ddcdc06225eaad6de0e48e1002b06d919dbde20582d0662c7af51308e5d6/twine-7.0.0-py3-none-any.whl", hash = "sha256:b854164df26db268af05f49aa5c0344b10e27a494343ff05b1e0bad3b135f5a7", size = 43204, upload-time = "2026-07-27T15:58:59.26Z" },
+]
+
+[[package]]
+name = "typing-extensions"
+version = "4.16.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/f6/cc/6253133b5bb138fc3306cebfbda2c520f545d36b5be2c7255cc528bb45d6/typing_extensions-4.16.0.tar.gz", hash = "sha256:dc983d19a509c94dba722ee6abd33940f7c05a89e243c47e907eb4db6f1a43e5", size = 113555, upload-time = "2026-07-02T08:40:05.92Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl", hash = "sha256:481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8", size = 45571, upload-time = "2026-07-02T08:40:04.659Z" },
 ]
 
 [[package]]

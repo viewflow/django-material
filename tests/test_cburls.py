@@ -14,7 +14,11 @@ class Issues(cburls.Viewset):
     index_path = path(
         "", TemplateView.as_view(template_name="tests/issue_list.html"), name="index"
     )
-    detail_path = path("<int:pk>/", TemplateView.as_view(), name="detail")
+    detail_path = path(
+        "<int:pk>/",
+        TemplateView.as_view(template_name="tests/issue_list.html"),
+        name="detail",
+    )
 
 
 class Projects(urls.Application):
@@ -22,7 +26,16 @@ class Projects(urls.Application):
     issues_path = urls.route("<slug:project>/issues/", Issues())
 
 
-site = urls.Site(viewsets=[Projects()])
+class Archive(Projects):
+    """The same plain views, closed to everyone."""
+
+    app_name = "archive"
+
+    def has_view_permission(self, user, obj=None):
+        return False
+
+
+site = urls.Site(viewsets=[Projects(), Archive()])
 urlpatterns = [path("", site.urls)]
 
 
@@ -40,6 +53,21 @@ class RoutingTests(SimpleTestCase):
         self.assertIs(DEFAULT, cburls.DEFAULT)
         self.assertEqual(
             Issues().filter_kwargs(TemplateView, template_name=DEFAULT), {}
+        )
+
+    def test_application_permission_applies_to_plain_views(self):
+        for name, status in (("projects", 200), ("archive", 403)):
+            for page in ("", "42/"):
+                url = f"/{name}/atlas/issues/{page}"
+                with self.subTest(url=url):
+                    self.assertEqual(self.client.get(url).status_code, status)
+        projects, archive = (app.issues_path.viewset for app in site.viewsets)
+        kwargs = {"project": "atlas", "pk": 42}
+        self.assertEqual(
+            projects.reverse("detail", kwargs=kwargs), "/projects/atlas/issues/42/"
+        )
+        self.assertEqual(
+            archive.reverse("detail", kwargs=kwargs), "/archive/atlas/issues/42/"
         )
 
     def test_plain_viewset_in_a_material_page(self):

@@ -37,7 +37,7 @@ classifiers = [
 dependencies = [
     "django>=6.1",
     "django-filter>=26.2",
-    "django-class-based-urls>=26.53.0",
+    "django-class-based-urls>=27.1.0",
 ]
 
 [project.optional-dependencies]
