@@ -517,6 +517,8 @@ a.mf-skip:focus {
   padding: 0.5rem;
   scroll-margin-block: 6rem;
   border-radius: 0.5rem 0.5rem 0 0;
+  outline: 1px solid transparent; /* the edge in forced colors */
+  outline-offset: -1px;
   background: color-mix(in srgb, var(--md-sys-color-primary) 5%, transparent);
   box-shadow: inset 0 -1px var(--md-sys-color-outline-variant);
   caret-color: var(--md-sys-color-primary);
@@ -535,12 +537,14 @@ a.mf-skip:focus {
 }
 
 .mf-list td .cell-edit:focus {
-  outline: 2px solid transparent;
+  outline-width: 2px;
   background: var(--md-sys-color-surface-container-highest);
   box-shadow: inset 0 -2px var(--md-sys-color-primary);
 }
 
 .mf-list td .cell-edit[data-changed]:where(:not(:focus)) {
+  outline-width: 4px;
+  outline-offset: -4px;
   background: color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent);
   color: var(--md-sys-color-primary);
   box-shadow: inset 0 -2px var(--md-sys-color-primary);
@@ -551,6 +555,7 @@ a.mf-skip:focus {
   min-width: 0;
   margin: 0;
   padding: 0;
+  outline: none;
   accent-color: var(--md-sys-color-primary);
   box-shadow: none;
 }
@@ -564,6 +569,11 @@ a.mf-skip:focus {
   background: var(--md-sys-color-error-container);
   color: var(--md-sys-color-on-error-container);
   box-shadow: inset 0 -2px var(--md-sys-color-error);
+}
+
+/* A changed cell has a thick edge, the focused one has the system's own color. */
+@media (forced-colors: active) {
+  .mf-list td .cell-edit:focus { outline-color: Highlight; }
 }
 
 .mf-list .errorlist {

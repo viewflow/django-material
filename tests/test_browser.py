@@ -3029,6 +3029,20 @@ class NestedCityTests(BrowserTestCase):
         detail.get_by_role("link", name="All cities").press("Enter")
         expect(page).to_have_url(self.live_server_url + "/atlas/country/178/cities/")
 
+    def test_cells_show_their_edges_and_state_in_high_contrast(self):
+        self.page.emulate_media(forced_colors="active")
+        self.page.goto(self.live_server_url + "/atlas/country/178/cities/")
+        fields = self.page.locator('.cell-edit[type="number"]')
+        fields.nth(0).fill("123")
+        fields.nth(1).focus()
+        edges = fields.evaluate_all("""els => els.slice(0, 3).map(el => {
+                const {outlineStyle, outlineWidth, outlineColor} = getComputedStyle(el);
+                return [outlineStyle, outlineWidth, outlineColor];
+            })""")
+        self.assertEqual([edge[0] for edge in edges], ["solid"] * 3)
+        self.assertEqual([edge[1] for edge in edges], ["4px", "2px", "1px"])
+        self.assertNotEqual(edges[1][2], edges[2][2])
+
     def test_edit_population_on_the_country_list(self):
         self.page.set_viewport_size({"width": 390, "height": 844})
         url = self.live_server_url + "/atlas/country/178/cities/?_orderby=name"
