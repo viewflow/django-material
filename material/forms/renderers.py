@@ -1074,12 +1074,10 @@ class FormSetWidgetRenderer(WidgetRenderer):
 
         self.can_add = getattr(formset, "can_add", True) and formset.max_num != 0
         forms_root = self.create_body(root, formset)
+        ElementTree.SubElement(root, "span", {"class": "mf-spoken", "role": "status"})
         rows = formset
         if formset.can_order:
             forms_root.attrib["class"] += " mf-ordered"
-            ElementTree.SubElement(
-                root, "span", {"class": "mf-spoken", "role": "status"}
-            )
             if formset.is_bound:
                 # ordered_forms is unavailable after a validation error and
                 # omits both blank and pending-deletion rows.

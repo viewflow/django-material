@@ -622,3 +622,11 @@ msgstr "Таңдалған мән үшін қолжетімді әрекетте
 
 msgid "The saved record is not available for this field."
 msgstr "Сақталған жазбаны бұл өрісте таңдау мүмкін емес."
+
+#, python-format
+msgid "Removed: %s"
+msgstr "Жойылды: %s"
+
+#, python-format
+msgid "Restored: %s"
+msgstr "Қалпына келтірілді: %s"

@@ -622,3 +622,11 @@ msgstr "Aucune action disponible pour cette sélection."
 
 msgid "The saved record is not available for this field."
 msgstr "L’enregistrement sauvegardé n’est pas disponible pour ce champ."
+
+#, python-format
+msgid "Removed: %s"
+msgstr "Supprimé : %s"
+
+#, python-format
+msgid "Restored: %s"
+msgstr "Restauré : %s"

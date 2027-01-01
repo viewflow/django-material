@@ -624,3 +624,11 @@ msgstr "Для выбранного значения нет доступных �
 
 msgid "The saved record is not available for this field."
 msgstr "Сохранённую запись нельзя выбрать в этом поле."
+
+#, python-format
+msgid "Removed: %s"
+msgstr "Удалено: %s"
+
+#, python-format
+msgid "Restored: %s"
+msgstr "Восстановлено: %s"

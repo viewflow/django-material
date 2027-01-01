@@ -622,3 +622,11 @@ msgstr "この選択項目に対して実行できる操作はありません。
 
 msgid "The saved record is not available for this field."
 msgstr "保存したレコードはこのフィールドでは選択できません。"
+
+#, python-format
+msgid "Removed: %s"
+msgstr "削除しました: %s"
+
+#, python-format
+msgid "Restored: %s"
+msgstr "元に戻しました: %s"

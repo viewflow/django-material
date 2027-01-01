@@ -622,3 +622,11 @@ msgstr "선택한 항목에 사용할 수 있는 작업이 없습니다."
 
 msgid "The saved record is not available for this field."
 msgstr "이 필드에서는 저장한 레코드를 선택할 수 없습니다."
+
+#, python-format
+msgid "Removed: %s"
+msgstr "삭제됨: %s"
+
+#, python-format
+msgid "Restored: %s"
+msgstr "복원됨: %s"

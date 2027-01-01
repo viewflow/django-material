@@ -623,3 +623,11 @@ msgstr "Нема доступних радњи за овај избор."
 
 msgid "The saved record is not available for this field."
 msgstr "Сачувани запис није доступан за ово поље."
+
+#, python-format
+msgid "Removed: %s"
+msgstr "Уклоњено: %s"
+
+#, python-format
+msgid "Restored: %s"
+msgstr "Враћено: %s"

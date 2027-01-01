@@ -278,8 +278,19 @@
   const isEmptyForm = (row) => [...rowValues(row).values()].flat().every(
     (value) => value instanceof File ? !value.name : !value);
 
+  // The focus can stay on the button, so a screen reader wouldn't say what it
+  // has done. Emptied first: the next row can get the same number. Later than
+  // the focus: VoiceOver drops a message that comes together with it.
+  const announceRow = (formset, text, label) => {
+    const status = formset.querySelector(':scope > [role=status]');
+    if (!status) return;
+    status.textContent = '';
+    setTimeout(() => { status.textContent = text.replace('%s', label); }, 500);
+  };
+
   const toggleRemoval = (formset, button) => {
     const row = button.closest('.mf-formset-row');
+    const label = row.ariaLabel;
     const rows = formRows(formset);
     const index = rows.indexOf(row);
     const checkbox = button.previousElementSibling;
@@ -298,10 +309,15 @@
       updateFormset(formset);
       const next = rows[index] ?? rows[index - 1];
       const focus = next && rowControl(next, '[data-remove]:enabled');
-      (focus ?? formset.querySelector(':scope > material-button'))?.focus();
+      // The component has to draw the new number first: it is read with the focus.
+      nextFrame(() => {
+        if (document.activeElement === document.body) (focus ?? formset.querySelector(':scope > material-button'))?.focus();
+      });
+      announceRow(formset, gettext('Removed: %s'), label);
     } else {
       checkbox.checked = !checkbox.checked;
       updateFormset(formset);
+      announceRow(formset, checkbox.checked ? gettext('Removed: %s') : gettext('Restored: %s'), label);
       checkbox.dispatchEvent(new Event('input', {bubbles: true}));
       checkbox.dispatchEvent(new Event('change', {bubbles: true}));
     }

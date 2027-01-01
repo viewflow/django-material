@@ -1012,12 +1012,14 @@ class QuestionnaireTests(BrowserTestCase):
         self.page.on(
             "request", lambda req: posts.append(req) if req.method == "POST" else None
         )
+        status = self.page.locator("[data-formset=formset-contacts] > [role=status]")
         for number in (2, 1):
             remove = self.page.get_by_role(
                 "button", name=f"Remove Emergency contacts {number}"
             )
             remove.press("Enter")
             expect(remove).to_be_focused()
+            expect(status).to_have_text(f"Removed: Emergency contacts {number}")
         expect(
             self.page.locator('[name="formset-contacts-TOTAL_FORMS"]')
         ).to_have_value("1")
@@ -1110,7 +1112,11 @@ class OrderFormTests(BrowserTestCase):
         expect(product).to_be_focused()
         product.fill("Stage riser")
         expect(total).to_have_value("373.00")
-        table.get_by_role("button", name="Remove Items 2").click()
+        status = main.locator(".mf-fieldset[data-formset] > [role=status]")
+        expect(status).to_have_text("")
+        table.get_by_role("button", name="Remove Items 2").press("Enter")
+        expect(status).to_have_text("Removed: Items 2")
+        expect(table.get_by_role("button", name="Undo Items 2")).to_be_focused()
         expect(total).to_have_value("325.00")
         quantity = table.get_by_role("textbox", name="Quantity 5")
         quantity.fill("0")
@@ -1120,6 +1126,7 @@ class OrderFormTests(BrowserTestCase):
         )
         expect(total).to_have_value("315.00")
         table.get_by_role("button", name="Undo Items 2").click()
+        expect(status).to_have_text("Restored: Items 2")
         expect(total).to_have_value("363.00")
         table.get_by_role("button", name="Remove Items 2").click()
         quantity.fill("2")
