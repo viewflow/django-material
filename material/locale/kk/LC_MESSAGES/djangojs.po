@@ -630,3 +630,171 @@ msgstr "Жойылды: %s"
 #, python-format
 msgid "Restored: %s"
 msgstr "Қалпына келтірілді: %s"
+
+msgid "Added"
+msgstr "Қосылды"
+
+msgid "Already there"
+msgstr "Бұрыннан бар"
+
+msgid "Always shown"
+msgstr "Әрқашан көрсетіледі"
+
+msgid "Apply"
+msgstr "Қолдану"
+
+msgid "Approve"
+msgstr "Мақұлдау"
+
+msgid "Assistant"
+msgstr "Көмекші"
+
+msgid "Cancel upload"
+msgstr "Жүктеп салуды тоқтату"
+
+msgid "Cancelled"
+msgstr "Тоқтатылды"
+
+msgid "Clear"
+msgstr "Тазарту"
+
+msgid "Columns"
+msgstr "Бағандар"
+
+msgid "Decline"
+msgstr "Қабылдамау"
+
+msgid "Declined"
+msgstr "Қабылданбады"
+
+msgid "Details"
+msgstr "Толығырақ"
+
+msgid "Done"
+msgstr "Дайын"
+
+msgid "Due"
+msgstr "Мерзімі"
+
+#, python-format
+msgid "Enter adds “%s”"
+msgstr "Enter «%s» қосады"
+
+#, python-format
+msgid "Enter all %s characters"
+msgstr "Барлық %s таңбаны енгізіңіз"
+
+msgid "Enter the code"
+msgstr "Кодты енгізіңіз"
+
+msgid "Enter the time without seconds"
+msgstr "Уақытты секундсыз енгізіңіз"
+
+msgid "Go to the latest message"
+msgstr "Соңғы хабарға өту"
+
+msgid "In progress"
+msgstr "Орындалуда"
+
+msgid "In progress…"
+msgstr "Орындалуда…"
+
+msgid "Key already exists"
+msgstr "Мұндай кілт бар"
+
+msgid "Maximum decimal places"
+msgstr "Үтірден кейінгі таңбалар, ең көбі"
+
+msgid "Message"
+msgstr "Хабар"
+
+msgid "Messages"
+msgstr "Хабарлар"
+
+msgid "Nearest allowed values"
+msgstr "Ең жақын рұқсат етілген мәндер"
+
+msgid "No longer available"
+msgstr "Енді қолжетімді емес"
+
+#, python-format
+msgid "No more than %s can be selected"
+msgstr "%s данадан артық таңдауға болмайды"
+
+msgid "Not available"
+msgstr "Қолжетімсіз"
+
+msgid "Older entries have been added"
+msgstr "Бұрынғы жазбалар қосылды"
+
+msgid "Periods"
+msgstr "Кезеңдер"
+
+msgid "Planned"
+msgstr "Жоспарланған"
+
+msgid "Rejected"
+msgstr "Қабылданбады"
+
+msgid "Reset"
+msgstr "Бастапқы күйге қайтару"
+
+msgid "Retry upload"
+msgstr "Қайта жүктеп салу"
+
+msgid "Send"
+msgstr "Жіберу"
+
+msgid "Show less"
+msgstr "Азырақ көрсету"
+
+msgid "Show older entries"
+msgstr "Бұрынғы жазбаларды көрсету"
+
+msgid "Skipped"
+msgstr "Өткізіп жіберілді"
+
+msgid "Source"
+msgstr "Дереккөз"
+
+msgid "Sources"
+msgstr "Дереккөздер"
+
+msgid "Stop"
+msgstr "Тоқтату"
+
+msgid "Stopped"
+msgstr "Тоқтатылды"
+
+msgid "The action has failed"
+msgstr "Әрекет орындалмады"
+
+msgid "The answer could not be loaded"
+msgstr "Жауапты жүктеу мүмкін болмады"
+
+msgid "The assistant is answering"
+msgstr "Көмекші жауап беруде"
+
+msgid "The items could not be loaded"
+msgstr "Элементтерді жүктеу мүмкін болмады"
+
+msgid "The results could not be loaded"
+msgstr "Нәтижелерді жүктеу мүмкін болмады"
+
+msgid "Try again"
+msgstr "Қайталап көру"
+
+msgid "Uploading"
+msgstr "Жүктеп салынуда"
+
+msgid "Wait until the files are uploaded"
+msgstr "Файлдар жүктеп салынғанша күтіңіз"
+
+msgid "Waiting"
+msgstr "Күтуде"
+
+msgid "You"
+msgstr "Сіз"
+
+msgid "show all"
+msgstr "барлығын көрсету"

@@ -630,3 +630,171 @@ msgstr "已移除：%s"
 #, python-format
 msgid "Restored: %s"
 msgstr "已恢复：%s"
+
+msgid "Added"
+msgstr "已添加"
+
+msgid "Already there"
+msgstr "已存在"
+
+msgid "Always shown"
+msgstr "始终显示"
+
+msgid "Apply"
+msgstr "应用"
+
+msgid "Approve"
+msgstr "批准"
+
+msgid "Assistant"
+msgstr "助手"
+
+msgid "Cancel upload"
+msgstr "取消上传"
+
+msgid "Cancelled"
+msgstr "已取消"
+
+msgid "Clear"
+msgstr "清除"
+
+msgid "Columns"
+msgstr "列"
+
+msgid "Decline"
+msgstr "拒绝"
+
+msgid "Declined"
+msgstr "已拒绝"
+
+msgid "Details"
+msgstr "详情"
+
+msgid "Done"
+msgstr "完成"
+
+msgid "Due"
+msgstr "截止时间"
+
+#, python-format
+msgid "Enter adds “%s”"
+msgstr "按 Enter 添加“%s”"
+
+#, python-format
+msgid "Enter all %s characters"
+msgstr "请输入全部 %s 个字符"
+
+msgid "Enter the code"
+msgstr "请输入验证码"
+
+msgid "Enter the time without seconds"
+msgstr "请输入不含秒的时间"
+
+msgid "Go to the latest message"
+msgstr "转到最新消息"
+
+msgid "In progress"
+msgstr "进行中"
+
+msgid "In progress…"
+msgstr "正在执行…"
+
+msgid "Key already exists"
+msgstr "键已存在"
+
+msgid "Maximum decimal places"
+msgstr "最多小数位数"
+
+msgid "Message"
+msgstr "消息"
+
+msgid "Messages"
+msgstr "消息"
+
+msgid "Nearest allowed values"
+msgstr "最接近的允许值"
+
+msgid "No longer available"
+msgstr "不再可用"
+
+#, python-format
+msgid "No more than %s can be selected"
+msgstr "最多可选择 %s 项"
+
+msgid "Not available"
+msgstr "不可用"
+
+msgid "Older entries have been added"
+msgstr "已添加较早的条目"
+
+msgid "Periods"
+msgstr "时间段"
+
+msgid "Planned"
+msgstr "已计划"
+
+msgid "Rejected"
+msgstr "已驳回"
+
+msgid "Reset"
+msgstr "重置"
+
+msgid "Retry upload"
+msgstr "重试上传"
+
+msgid "Send"
+msgstr "发送"
+
+msgid "Show less"
+msgstr "收起"
+
+msgid "Show older entries"
+msgstr "显示较早的条目"
+
+msgid "Skipped"
+msgstr "已跳过"
+
+msgid "Source"
+msgstr "来源"
+
+msgid "Sources"
+msgstr "来源"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Stopped"
+msgstr "已停止"
+
+msgid "The action has failed"
+msgstr "操作失败"
+
+msgid "The answer could not be loaded"
+msgstr "无法加载回答"
+
+msgid "The assistant is answering"
+msgstr "助手正在回答"
+
+msgid "The items could not be loaded"
+msgstr "无法加载项目"
+
+msgid "The results could not be loaded"
+msgstr "无法加载结果"
+
+msgid "Try again"
+msgstr "重试"
+
+msgid "Uploading"
+msgstr "正在上传"
+
+msgid "Wait until the files are uploaded"
+msgstr "请等待文件上传完成"
+
+msgid "Waiting"
+msgstr "等待中"
+
+msgid "You"
+msgstr "您"
+
+msgid "show all"
+msgstr "全部显示"

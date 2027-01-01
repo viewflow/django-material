@@ -630,3 +630,171 @@ msgstr "削除しました: %s"
 #, python-format
 msgid "Restored: %s"
 msgstr "元に戻しました: %s"
+
+msgid "Added"
+msgstr "追加しました"
+
+msgid "Already there"
+msgstr "すでにあります"
+
+msgid "Always shown"
+msgstr "常に表示"
+
+msgid "Apply"
+msgstr "適用"
+
+msgid "Approve"
+msgstr "承認"
+
+msgid "Assistant"
+msgstr "アシスタント"
+
+msgid "Cancel upload"
+msgstr "アップロードをキャンセル"
+
+msgid "Cancelled"
+msgstr "キャンセルしました"
+
+msgid "Clear"
+msgstr "クリア"
+
+msgid "Columns"
+msgstr "列"
+
+msgid "Decline"
+msgstr "却下"
+
+msgid "Declined"
+msgstr "却下しました"
+
+msgid "Details"
+msgstr "詳細"
+
+msgid "Done"
+msgstr "完了"
+
+msgid "Due"
+msgstr "期限"
+
+#, python-format
+msgid "Enter adds “%s”"
+msgstr "Enter キーで「%s」を追加"
+
+#, python-format
+msgid "Enter all %s characters"
+msgstr "%s 文字すべてを入力してください"
+
+msgid "Enter the code"
+msgstr "コードを入力してください"
+
+msgid "Enter the time without seconds"
+msgstr "秒を付けずに時刻を入力してください"
+
+msgid "Go to the latest message"
+msgstr "最新のメッセージへ移動"
+
+msgid "In progress"
+msgstr "進行中"
+
+msgid "In progress…"
+msgstr "実行中…"
+
+msgid "Key already exists"
+msgstr "キーはすでに存在します"
+
+msgid "Maximum decimal places"
+msgstr "小数点以下の最大桁数"
+
+msgid "Message"
+msgstr "メッセージ"
+
+msgid "Messages"
+msgstr "メッセージ"
+
+msgid "Nearest allowed values"
+msgstr "最も近い有効な値"
+
+msgid "No longer available"
+msgstr "利用できなくなりました"
+
+#, python-format
+msgid "No more than %s can be selected"
+msgstr "選択できるのは %s 件までです"
+
+msgid "Not available"
+msgstr "利用できません"
+
+msgid "Older entries have been added"
+msgstr "以前の項目を追加しました"
+
+msgid "Periods"
+msgstr "期間"
+
+msgid "Planned"
+msgstr "予定"
+
+msgid "Rejected"
+msgstr "却下"
+
+msgid "Reset"
+msgstr "リセット"
+
+msgid "Retry upload"
+msgstr "アップロードを再試行"
+
+msgid "Send"
+msgstr "送信"
+
+msgid "Show less"
+msgstr "一部だけ表示"
+
+msgid "Show older entries"
+msgstr "以前の項目を表示"
+
+msgid "Skipped"
+msgstr "スキップ済み"
+
+msgid "Source"
+msgstr "出典"
+
+msgid "Sources"
+msgstr "出典"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Stopped"
+msgstr "停止しました"
+
+msgid "The action has failed"
+msgstr "操作に失敗しました"
+
+msgid "The answer could not be loaded"
+msgstr "回答を読み込めませんでした"
+
+msgid "The assistant is answering"
+msgstr "アシスタントが回答中です"
+
+msgid "The items could not be loaded"
+msgstr "項目を読み込めませんでした"
+
+msgid "The results could not be loaded"
+msgstr "結果を読み込めませんでした"
+
+msgid "Try again"
+msgstr "再試行"
+
+msgid "Uploading"
+msgstr "アップロード中"
+
+msgid "Wait until the files are uploaded"
+msgstr "ファイルのアップロードが終わるまでお待ちください"
+
+msgid "Waiting"
+msgstr "待機中"
+
+msgid "You"
+msgstr "あなた"
+
+msgid "show all"
+msgstr "すべて表示"

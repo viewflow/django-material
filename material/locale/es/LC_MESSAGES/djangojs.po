@@ -630,3 +630,171 @@ msgstr "Eliminado: %s"
 #, python-format
 msgid "Restored: %s"
 msgstr "Restaurado: %s"
+
+msgid "Added"
+msgstr "Añadido"
+
+msgid "Already there"
+msgstr "Ya está"
+
+msgid "Always shown"
+msgstr "Siempre visible"
+
+msgid "Apply"
+msgstr "Aplicar"
+
+msgid "Approve"
+msgstr "Aprobar"
+
+msgid "Assistant"
+msgstr "Asistente"
+
+msgid "Cancel upload"
+msgstr "Cancelar la subida"
+
+msgid "Cancelled"
+msgstr "Cancelado"
+
+msgid "Clear"
+msgstr "Borrar"
+
+msgid "Columns"
+msgstr "Columnas"
+
+msgid "Decline"
+msgstr "Rechazar"
+
+msgid "Declined"
+msgstr "Rechazado"
+
+msgid "Details"
+msgstr "Detalles"
+
+msgid "Done"
+msgstr "Hecho"
+
+msgid "Due"
+msgstr "Vence"
+
+#, python-format
+msgid "Enter adds “%s”"
+msgstr "Intro añade «%s»"
+
+#, python-format
+msgid "Enter all %s characters"
+msgstr "Introduzca los %s caracteres"
+
+msgid "Enter the code"
+msgstr "Introduzca el código"
+
+msgid "Enter the time without seconds"
+msgstr "Introduzca la hora sin segundos"
+
+msgid "Go to the latest message"
+msgstr "Ir al último mensaje"
+
+msgid "In progress"
+msgstr "En curso"
+
+msgid "In progress…"
+msgstr "En curso…"
+
+msgid "Key already exists"
+msgstr "La clave ya existe"
+
+msgid "Maximum decimal places"
+msgstr "Máximo de decimales"
+
+msgid "Message"
+msgstr "Mensaje"
+
+msgid "Messages"
+msgstr "Mensajes"
+
+msgid "Nearest allowed values"
+msgstr "Valores permitidos más cercanos"
+
+msgid "No longer available"
+msgstr "Ya no está disponible"
+
+#, python-format
+msgid "No more than %s can be selected"
+msgstr "No se pueden seleccionar más de %s"
+
+msgid "Not available"
+msgstr "No disponible"
+
+msgid "Older entries have been added"
+msgstr "Se han añadido entradas anteriores"
+
+msgid "Periods"
+msgstr "Períodos"
+
+msgid "Planned"
+msgstr "Planificado"
+
+msgid "Rejected"
+msgstr "Rechazado"
+
+msgid "Reset"
+msgstr "Restablecer"
+
+msgid "Retry upload"
+msgstr "Reintentar la subida"
+
+msgid "Send"
+msgstr "Enviar"
+
+msgid "Show less"
+msgstr "Mostrar menos"
+
+msgid "Show older entries"
+msgstr "Mostrar entradas anteriores"
+
+msgid "Skipped"
+msgstr "Omitido"
+
+msgid "Source"
+msgstr "Fuente"
+
+msgid "Sources"
+msgstr "Fuentes"
+
+msgid "Stop"
+msgstr "Detener"
+
+msgid "Stopped"
+msgstr "Detenido"
+
+msgid "The action has failed"
+msgstr "La acción ha fallado"
+
+msgid "The answer could not be loaded"
+msgstr "No se pudo cargar la respuesta"
+
+msgid "The assistant is answering"
+msgstr "El asistente está respondiendo"
+
+msgid "The items could not be loaded"
+msgstr "No se pudieron cargar los elementos"
+
+msgid "The results could not be loaded"
+msgstr "No se pudieron cargar los resultados"
+
+msgid "Try again"
+msgstr "Reintentar"
+
+msgid "Uploading"
+msgstr "Subiendo"
+
+msgid "Wait until the files are uploaded"
+msgstr "Espere a que se suban los archivos"
+
+msgid "Waiting"
+msgstr "En espera"
+
+msgid "You"
+msgstr "Usted"
+
+msgid "show all"
+msgstr "mostrar todo"

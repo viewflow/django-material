@@ -630,3 +630,171 @@ msgstr "삭제됨: %s"
 #, python-format
 msgid "Restored: %s"
 msgstr "복원됨: %s"
+
+msgid "Added"
+msgstr "추가됨"
+
+msgid "Already there"
+msgstr "이미 있음"
+
+msgid "Always shown"
+msgstr "항상 표시"
+
+msgid "Apply"
+msgstr "적용"
+
+msgid "Approve"
+msgstr "승인"
+
+msgid "Assistant"
+msgstr "어시스턴트"
+
+msgid "Cancel upload"
+msgstr "업로드 취소"
+
+msgid "Cancelled"
+msgstr "취소됨"
+
+msgid "Clear"
+msgstr "지우기"
+
+msgid "Columns"
+msgstr "열"
+
+msgid "Decline"
+msgstr "거절"
+
+msgid "Declined"
+msgstr "거절됨"
+
+msgid "Details"
+msgstr "세부정보"
+
+msgid "Done"
+msgstr "완료"
+
+msgid "Due"
+msgstr "기한"
+
+#, python-format
+msgid "Enter adds “%s”"
+msgstr "Enter 키로 “%s” 추가"
+
+#, python-format
+msgid "Enter all %s characters"
+msgstr "%s자를 모두 입력하세요"
+
+msgid "Enter the code"
+msgstr "코드를 입력하세요"
+
+msgid "Enter the time without seconds"
+msgstr "초 없이 시간을 입력하세요"
+
+msgid "Go to the latest message"
+msgstr "최신 메시지로 이동"
+
+msgid "In progress"
+msgstr "진행 중"
+
+msgid "In progress…"
+msgstr "진행 중…"
+
+msgid "Key already exists"
+msgstr "이미 있는 키입니다"
+
+msgid "Maximum decimal places"
+msgstr "최대 소수 자릿수"
+
+msgid "Message"
+msgstr "메시지"
+
+msgid "Messages"
+msgstr "메시지"
+
+msgid "Nearest allowed values"
+msgstr "가장 가까운 허용 값"
+
+msgid "No longer available"
+msgstr "더 이상 사용할 수 없음"
+
+#, python-format
+msgid "No more than %s can be selected"
+msgstr "최대 %s개까지 선택할 수 있습니다"
+
+msgid "Not available"
+msgstr "사용할 수 없음"
+
+msgid "Older entries have been added"
+msgstr "이전 항목이 추가되었습니다"
+
+msgid "Periods"
+msgstr "기간"
+
+msgid "Planned"
+msgstr "예정"
+
+msgid "Rejected"
+msgstr "반려됨"
+
+msgid "Reset"
+msgstr "초기화"
+
+msgid "Retry upload"
+msgstr "업로드 다시 시도"
+
+msgid "Send"
+msgstr "보내기"
+
+msgid "Show less"
+msgstr "간단히 보기"
+
+msgid "Show older entries"
+msgstr "이전 항목 보기"
+
+msgid "Skipped"
+msgstr "건너뜀"
+
+msgid "Source"
+msgstr "출처"
+
+msgid "Sources"
+msgstr "출처"
+
+msgid "Stop"
+msgstr "중지"
+
+msgid "Stopped"
+msgstr "중지됨"
+
+msgid "The action has failed"
+msgstr "작업에 실패했습니다"
+
+msgid "The answer could not be loaded"
+msgstr "답변을 불러오지 못했습니다"
+
+msgid "The assistant is answering"
+msgstr "어시스턴트가 답변 중입니다"
+
+msgid "The items could not be loaded"
+msgstr "항목을 불러오지 못했습니다"
+
+msgid "The results could not be loaded"
+msgstr "결과를 불러오지 못했습니다"
+
+msgid "Try again"
+msgstr "다시 시도"
+
+msgid "Uploading"
+msgstr "업로드 중"
+
+msgid "Wait until the files are uploaded"
+msgstr "파일 업로드가 끝날 때까지 기다리세요"
+
+msgid "Waiting"
+msgstr "대기 중"
+
+msgid "You"
+msgstr "나"
+
+msgid "show all"
+msgstr "모두 보기"

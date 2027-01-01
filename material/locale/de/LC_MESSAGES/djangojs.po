@@ -630,3 +630,171 @@ msgstr "Entfernt: %s"
 #, python-format
 msgid "Restored: %s"
 msgstr "Wiederhergestellt: %s"
+
+msgid "Added"
+msgstr "Hinzugefügt"
+
+msgid "Already there"
+msgstr "Bereits vorhanden"
+
+msgid "Always shown"
+msgstr "Immer sichtbar"
+
+msgid "Apply"
+msgstr "Anwenden"
+
+msgid "Approve"
+msgstr "Genehmigen"
+
+msgid "Assistant"
+msgstr "Assistent"
+
+msgid "Cancel upload"
+msgstr "Hochladen abbrechen"
+
+msgid "Cancelled"
+msgstr "Abgebrochen"
+
+msgid "Clear"
+msgstr "Leeren"
+
+msgid "Columns"
+msgstr "Spalten"
+
+msgid "Decline"
+msgstr "Ablehnen"
+
+msgid "Declined"
+msgstr "Abgelehnt"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "Done"
+msgstr "Erledigt"
+
+msgid "Due"
+msgstr "Fällig"
+
+#, python-format
+msgid "Enter adds “%s”"
+msgstr "Eingabetaste fügt „%s“ hinzu"
+
+#, python-format
+msgid "Enter all %s characters"
+msgstr "Geben Sie alle %s Zeichen ein"
+
+msgid "Enter the code"
+msgstr "Geben Sie den Code ein"
+
+msgid "Enter the time without seconds"
+msgstr "Geben Sie die Uhrzeit ohne Sekunden ein"
+
+msgid "Go to the latest message"
+msgstr "Zur neuesten Nachricht"
+
+msgid "In progress"
+msgstr "In Bearbeitung"
+
+msgid "In progress…"
+msgstr "Wird ausgeführt…"
+
+msgid "Key already exists"
+msgstr "Der Schlüssel ist bereits vorhanden"
+
+msgid "Maximum decimal places"
+msgstr "Maximale Anzahl an Nachkommastellen"
+
+msgid "Message"
+msgstr "Nachricht"
+
+msgid "Messages"
+msgstr "Nachrichten"
+
+msgid "Nearest allowed values"
+msgstr "Nächstliegende zulässige Werte"
+
+msgid "No longer available"
+msgstr "Nicht mehr verfügbar"
+
+#, python-format
+msgid "No more than %s can be selected"
+msgstr "Höchstens %s können ausgewählt werden"
+
+msgid "Not available"
+msgstr "Nicht verfügbar"
+
+msgid "Older entries have been added"
+msgstr "Ältere Einträge wurden hinzugefügt"
+
+msgid "Periods"
+msgstr "Zeiträume"
+
+msgid "Planned"
+msgstr "Geplant"
+
+msgid "Rejected"
+msgstr "Abgelehnt"
+
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+msgid "Retry upload"
+msgstr "Erneut hochladen"
+
+msgid "Send"
+msgstr "Senden"
+
+msgid "Show less"
+msgstr "Weniger anzeigen"
+
+msgid "Show older entries"
+msgstr "Ältere Einträge anzeigen"
+
+msgid "Skipped"
+msgstr "Übersprungen"
+
+msgid "Source"
+msgstr "Quelle"
+
+msgid "Sources"
+msgstr "Quellen"
+
+msgid "Stop"
+msgstr "Stopp"
+
+msgid "Stopped"
+msgstr "Gestoppt"
+
+msgid "The action has failed"
+msgstr "Die Aktion ist fehlgeschlagen"
+
+msgid "The answer could not be loaded"
+msgstr "Die Antwort konnte nicht geladen werden"
+
+msgid "The assistant is answering"
+msgstr "Der Assistent antwortet"
+
+msgid "The items could not be loaded"
+msgstr "Die Elemente konnten nicht geladen werden"
+
+msgid "The results could not be loaded"
+msgstr "Die Ergebnisse konnten nicht geladen werden"
+
+msgid "Try again"
+msgstr "Erneut versuchen"
+
+msgid "Uploading"
+msgstr "Wird hochgeladen"
+
+msgid "Wait until the files are uploaded"
+msgstr "Warten Sie, bis die Dateien hochgeladen sind"
+
+msgid "Waiting"
+msgstr "Wartet"
+
+msgid "You"
+msgstr "Sie"
+
+msgid "show all"
+msgstr "alle anzeigen"

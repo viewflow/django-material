@@ -632,3 +632,171 @@ msgstr "Удалено: %s"
 #, python-format
 msgid "Restored: %s"
 msgstr "Восстановлено: %s"
+
+msgid "Added"
+msgstr "Добавлено"
+
+msgid "Already there"
+msgstr "Уже есть"
+
+msgid "Always shown"
+msgstr "Показан всегда"
+
+msgid "Apply"
+msgstr "Применить"
+
+msgid "Approve"
+msgstr "Одобрить"
+
+msgid "Assistant"
+msgstr "Ассистент"
+
+msgid "Cancel upload"
+msgstr "Отменить загрузку"
+
+msgid "Cancelled"
+msgstr "Отменено"
+
+msgid "Clear"
+msgstr "Очистить"
+
+msgid "Columns"
+msgstr "Столбцы"
+
+msgid "Decline"
+msgstr "Отклонить"
+
+msgid "Declined"
+msgstr "Отклонено"
+
+msgid "Details"
+msgstr "Подробности"
+
+msgid "Done"
+msgstr "Готово"
+
+msgid "Due"
+msgstr "Срок"
+
+#, python-format
+msgid "Enter adds “%s”"
+msgstr "Enter добавит «%s»"
+
+#, python-format
+msgid "Enter all %s characters"
+msgstr "Введите код полностью, символов: %s"
+
+msgid "Enter the code"
+msgstr "Введите код"
+
+msgid "Enter the time without seconds"
+msgstr "Введите время без секунд"
+
+msgid "Go to the latest message"
+msgstr "К последнему сообщению"
+
+msgid "In progress"
+msgstr "В работе"
+
+msgid "In progress…"
+msgstr "Выполняется…"
+
+msgid "Key already exists"
+msgstr "Такой ключ уже есть"
+
+msgid "Maximum decimal places"
+msgstr "Знаков после запятой, не более"
+
+msgid "Message"
+msgstr "Сообщение"
+
+msgid "Messages"
+msgstr "Сообщения"
+
+msgid "Nearest allowed values"
+msgstr "Ближайшие допустимые значения"
+
+msgid "No longer available"
+msgstr "Больше не доступно"
+
+#, python-format
+msgid "No more than %s can be selected"
+msgstr "Можно выбрать не больше %s"
+
+msgid "Not available"
+msgstr "Недоступно"
+
+msgid "Older entries have been added"
+msgstr "Добавлены более ранние записи"
+
+msgid "Periods"
+msgstr "Периоды"
+
+msgid "Planned"
+msgstr "Запланировано"
+
+msgid "Rejected"
+msgstr "Отклонено"
+
+msgid "Reset"
+msgstr "Сбросить"
+
+msgid "Retry upload"
+msgstr "Повторить загрузку"
+
+msgid "Send"
+msgstr "Отправить"
+
+msgid "Show less"
+msgstr "Свернуть"
+
+msgid "Show older entries"
+msgstr "Показать более ранние записи"
+
+msgid "Skipped"
+msgstr "Пропущено"
+
+msgid "Source"
+msgstr "Источник"
+
+msgid "Sources"
+msgstr "Источники"
+
+msgid "Stop"
+msgstr "Остановить"
+
+msgid "Stopped"
+msgstr "Остановлено"
+
+msgid "The action has failed"
+msgstr "Не удалось выполнить действие"
+
+msgid "The answer could not be loaded"
+msgstr "Не удалось загрузить ответ"
+
+msgid "The assistant is answering"
+msgstr "Ассистент отвечает"
+
+msgid "The items could not be loaded"
+msgstr "Не удалось загрузить элементы"
+
+msgid "The results could not be loaded"
+msgstr "Не удалось загрузить результаты"
+
+msgid "Try again"
+msgstr "Повторить"
+
+msgid "Uploading"
+msgstr "Загружается"
+
+msgid "Wait until the files are uploaded"
+msgstr "Дождитесь загрузки файлов"
+
+msgid "Waiting"
+msgstr "Ожидает"
+
+msgid "You"
+msgstr "Вы"
+
+msgid "show all"
+msgstr "показать все"

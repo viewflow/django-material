@@ -107,7 +107,7 @@ material-data-table th[aria-sort] {
 /* Sort controls: server-driven <a href="?o=…"> or client-side <button>
    inside th[data-sort]. Same anatomy either way. */
 material-data-table thead a,
-material-data-table th[data-sort] button {
+material-data-table th[data-sort] button:not(.col-filter) {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -172,6 +172,91 @@ material-data-table th[aria-sort='descending'] button::after {
   content: 'arrow_downward';
   content: 'arrow_downward' / '';
   opacity: 1;
+}
+
+/* A filter of the column, a target of at least 24px. */
+material-data-table .col-filter {
+  display: inline-grid;
+  place-items: center;
+  width: max(1.75rem, 24px);
+  height: max(1.75rem, 24px);
+  padding: 0;
+  margin: 0;
+  margin-inline: 0.25rem;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  background: none;
+  color: inherit;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+/* On one line with the headers that have none. */
+material-data-table thead th:has(> .col-filter) > :is(a, button) {
+  vertical-align: middle;
+}
+
+material-data-table thead th > .col-filter::after,
+material-data-table .col-filter::after {
+  content: 'filter_list';
+  content: 'filter_list' / '';
+  font: 400 1.125rem/1 'Material Symbols Outlined';
+  direction: ltr;
+  opacity: 1;
+}
+
+material-data-table .col-filter:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+material-data-table .col-filter:focus-visible {
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
+}
+
+/* Something is filtered. The transparent border shows in forced colors. */
+material-data-table .col-filter.active {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+material-data-table .col-filter:not(.active) { border: 0; }
+
+/* The colors, corners and shadow of a menu. */
+.md-column-filter:popover-open {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  display: grid;
+  gap: 1rem;
+  width: 20rem;
+  max-width: calc(100vw - 1rem);
+  margin: 0;
+  padding: 1rem 1rem 0.5rem;
+  overflow: auto;
+  border: 0;
+  outline: 1px solid transparent;
+  border-radius: 1rem;
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+  box-shadow: var(--md-sys-elevation-2);
+}
+
+.md-column-filter:not(:popover-open) { display: none; }
+
+.md-column-chooser:popover-open {
+  width: 16rem;
+}
+
+.md-column-chooser > :first-child {
+  display: grid;
+}
+
+.md-column-filter-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }
 
 /* --- body ----------------------------------------------------------------- */
@@ -562,6 +647,20 @@ material-data-table td .cell-edit {
   border-radius: 0.375rem;
   font: inherit;
   color: inherit;
+}
+
+/* What can be edited has a line under it. */
+material-data-table td .cell-edit:where(:read-write, select:enabled) {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  box-shadow: inset 0 -1px var(--md-sys-color-outline);
+}
+
+@media (forced-colors: active) {
+  material-data-table td .cell-edit:where(:read-write, select:enabled):where(:not(:focus)) {
+    outline: 1px solid;
+    outline-offset: -1px;
+  }
 }
 
 material-data-table td .cell-edit:hover {

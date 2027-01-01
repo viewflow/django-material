@@ -631,3 +631,171 @@ msgstr "Уклоњено: %s"
 #, python-format
 msgid "Restored: %s"
 msgstr "Враћено: %s"
+
+msgid "Added"
+msgstr "Додато"
+
+msgid "Already there"
+msgstr "Већ постоји"
+
+msgid "Always shown"
+msgstr "Увек видљиво"
+
+msgid "Apply"
+msgstr "Примени"
+
+msgid "Approve"
+msgstr "Одобри"
+
+msgid "Assistant"
+msgstr "Асистент"
+
+msgid "Cancel upload"
+msgstr "Откажи отпремање"
+
+msgid "Cancelled"
+msgstr "Отказано"
+
+msgid "Clear"
+msgstr "Обриши"
+
+msgid "Columns"
+msgstr "Колоне"
+
+msgid "Decline"
+msgstr "Одбиј"
+
+msgid "Declined"
+msgstr "Одбијено"
+
+msgid "Details"
+msgstr "Детаљи"
+
+msgid "Done"
+msgstr "Готово"
+
+msgid "Due"
+msgstr "Рок"
+
+#, python-format
+msgid "Enter adds “%s”"
+msgstr "Enter додаје „%s“"
+
+#, python-format
+msgid "Enter all %s characters"
+msgstr "Унесите цео код, број знакова: %s"
+
+msgid "Enter the code"
+msgstr "Унесите код"
+
+msgid "Enter the time without seconds"
+msgstr "Унесите време без секунди"
+
+msgid "Go to the latest message"
+msgstr "Иди на најновију поруку"
+
+msgid "In progress"
+msgstr "У току"
+
+msgid "In progress…"
+msgstr "У току…"
+
+msgid "Key already exists"
+msgstr "Кључ већ постоји"
+
+msgid "Maximum decimal places"
+msgstr "Највише децимала"
+
+msgid "Message"
+msgstr "Порука"
+
+msgid "Messages"
+msgstr "Поруке"
+
+msgid "Nearest allowed values"
+msgstr "Најближе дозвољене вредности"
+
+msgid "No longer available"
+msgstr "Више није доступно"
+
+#, python-format
+msgid "No more than %s can be selected"
+msgstr "Може се изабрати највише %s"
+
+msgid "Not available"
+msgstr "Није доступно"
+
+msgid "Older entries have been added"
+msgstr "Додати су старији уноси"
+
+msgid "Periods"
+msgstr "Периоди"
+
+msgid "Planned"
+msgstr "Планирано"
+
+msgid "Rejected"
+msgstr "Одбијено"
+
+msgid "Reset"
+msgstr "Врати на почетно"
+
+msgid "Retry upload"
+msgstr "Понови отпремање"
+
+msgid "Send"
+msgstr "Пошаљи"
+
+msgid "Show less"
+msgstr "Прикажи мање"
+
+msgid "Show older entries"
+msgstr "Прикажи старије уносе"
+
+msgid "Skipped"
+msgstr "Прескочено"
+
+msgid "Source"
+msgstr "Извор"
+
+msgid "Sources"
+msgstr "Извори"
+
+msgid "Stop"
+msgstr "Заустави"
+
+msgid "Stopped"
+msgstr "Заустављено"
+
+msgid "The action has failed"
+msgstr "Радња није успела"
+
+msgid "The answer could not be loaded"
+msgstr "Одговор није могао да се учита"
+
+msgid "The assistant is answering"
+msgstr "Асистент одговара"
+
+msgid "The items could not be loaded"
+msgstr "Ставке нису могле да се учитају"
+
+msgid "The results could not be loaded"
+msgstr "Резултати нису могли да се учитају"
+
+msgid "Try again"
+msgstr "Покушај поново"
+
+msgid "Uploading"
+msgstr "Отпрема се"
+
+msgid "Wait until the files are uploaded"
+msgstr "Сачекајте да се датотеке отпреме"
+
+msgid "Waiting"
+msgstr "На чекању"
+
+msgid "You"
+msgstr "Ви"
+
+msgid "show all"
+msgstr "прикажи све"

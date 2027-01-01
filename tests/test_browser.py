@@ -2940,7 +2940,7 @@ class RelatedCreateTests(BrowserTestCase):
         self.assertEqual(roles, ["listitem"])
         item = related.get_by_role("listitem")
         expect(item.get_by_role("link").get_by_role("button")).to_have_count(0)
-        item.focus()
+        item.get_by_role("link").focus()
         page.keyboard.press("Tab")
         expect(add).to_be_focused()
         expect(item.get_by_role("button", name="Add city")).to_be_visible()
