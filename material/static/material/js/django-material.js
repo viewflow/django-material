@@ -1494,7 +1494,7 @@
   const savedRelated = async (page, result) => {
     const field = page.relatedOrigin;
     if (field.hasAttribute('data-add-related')) {
-      if (result.count != null) field.previousElementSibling.setAttribute('trailing-text', result.count);
+      if (result.count != null) field.parentElement.setAttribute('trailing-text', result.count);
       page.close();
       notify({message: result.message});
       return;

@@ -533,7 +533,7 @@ class Test(TestCase):
         page = self.client.get(root + "detail/")
         self.assertContains(page, f'hx-get="{root}countries/"')
         self.assertContains(page, f'hx-get="{cities}"')
-        self.assertNotContains(page, "mf-related-row")
+        self.assertNotContains(page, "<aside>")
         table = self.client.get(
             cities,
             {"continent": "Europe"},

@@ -20,13 +20,12 @@
         <h2 class="md-typescale-title-medium">{% trans 'Related' %}</h2>
         <material-list segmented>
           {% for list_viewset, field, url, count, add_url in lists %}
-            <div class="mf-related-row">
-              <material-list-item leading-icon="{{ list_viewset.icon.icon_name }}" label="{{ list_viewset.title }}"{% if field %} supporting-text="{{ field|capfirst }}"{% endif %} trailing-text="{{ count }}" href="{{ url }}"></material-list-item>
+            <material-list-item leading-icon="{{ list_viewset.icon.icon_name }}" label="{{ list_viewset.title }}"{% if field %} supporting-text="{{ field|capfirst }}"{% endif %} trailing-text="{{ count }}" href="{{ url }}">
               {% if add_url %}
-                <material-icon-button type="button" variant="tonal" icon="add" data-add-related="{{ add_url }}" title="{% trans 'Add' %} {{ list_viewset.model|verbose_name }}"
+                <material-icon-button slot="action" type="button" variant="tonal" icon="add" data-add-related="{{ add_url }}" title="{% trans 'Add' %} {{ list_viewset.model|verbose_name }}"
                   aria-label="{% trans 'Add' %} {{ list_viewset.model|verbose_name }}{% if field %} · {{ field|capfirst }}{% endif %}"></material-icon-button>
               {% endif %}
-            </div>
+            </material-list-item>
           {% endfor %}
         </material-list>
       </aside>{% endif %}{% endwith %}{% endblock %}
