@@ -1,10 +1,10 @@
 {% load i18n %}
 {% if save_continue or save_another or save_copy %}
-  <material-split-button label="{% trans 'Save' %}"{% if form_id %} form="{{ form_id }}"{% endif %}>
+  <material-split-button{% if size %} size="{{ size }}"{% endif %} label="{% trans 'Save' %}"{% if form_id %} form="{{ form_id }}"{% endif %}>
     {% if save_continue %}<material-menu-item data-submit-name="_continue" value="1" leading-icon="edit">{% trans 'Save and continue editing' %}</material-menu-item>{% endif %}
     {% if save_another %}<material-menu-item data-submit-name="_addanother" value="1" leading-icon="add">{% trans 'Save and add another' %}</material-menu-item>{% endif %}
     {% if save_copy %}<material-menu-item data-submit-name="_saveasnew" value="1" leading-icon="content_copy">{% trans 'Save as new' %}</material-menu-item>{% endif %}
   </material-split-button>
 {% else %}
-  <material-button{% if form_id %} form="{{ form_id }}"{% endif %}>{% trans 'Save' %}</material-button>
+  <material-button{% if size %} size="{{ size }}"{% endif %}{% if form_id %} form="{{ form_id }}"{% endif %}>{% trans 'Save' %}</material-button>
 {% endif %}

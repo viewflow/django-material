@@ -2075,7 +2075,8 @@ class AgendaFormTests(BrowserTestCase):
         self.choose_save_action("Save and continue editing")
         expect(main.get_by_role("heading", level=1)).to_have_text("Supplier review")
         expect(subject).to_have_value("Delivery dates")
-        expect(main.locator("[data-list-link]")).to_have_attribute("href", listing)
+        # Both the breadcrumb and "Cancel" keep the filter.
+        expect(main.locator(f'[data-list-link][href="{listing}"]')).to_have_count(2)
 
         meeting.fill("Contract review")
         self.choose_save_action("Save and add another")
@@ -3072,6 +3073,32 @@ class NestedCityTests(BrowserTestCase):
         expect(inputs.last).to_have_value("710000")
         self.page.get_by_role("link", name="Show pages").click()
         expect(inputs).to_have_count(10)
+
+    def test_form_buttons_are_at_the_end_and_fill_a_phone(self):
+        page = self.page
+        buttons = "main form > .mf-actions > *"
+        boxes = f"""() => [...document.querySelectorAll('{buttons}')].map(
+            b => b.getBoundingClientRect()).map(b => [b.x, b.y, b.width, b.height])"""
+        for url in ("/atlas/country/178/change/", "/forms/agenda/add/"):
+            with self.subTest(url=url):
+                page.set_viewport_size({"width": 1280, "height": 800})
+                page.goto(self.live_server_url + url)
+                expect(page.locator(buttons)).to_have_count(2)
+                expect(page.locator(buttons).last).to_have_text("Cancel")
+                save, cancel = page.evaluate(boxes)
+                self.assertGreater(save[0], cancel[0])
+                self.assertEqual((save[3], cancel[3]), (56, 56))
+                page.set_viewport_size({"width": 390, "height": 800})
+                page.reload()
+                expect(page.locator(buttons)).to_have_count(2)
+                save, cancel = page.evaluate(boxes)
+                self.assertGreater(cancel[1], save[1])
+                self.assertEqual(save[2], cancel[2])
+                self.assertGreater(save[2], 300)
+        # Plain forms have no list to go back to.
+        page.goto(self.live_server_url + "/forms/questionnaire/")
+        expect(page.locator(buttons)).to_have_text("Save")
+        self.assertGreater(page.evaluate(boxes)[0][2], 300)
 
     def test_edit_a_city_and_follow_the_breadcrumbs_back_to_its_country(self):
         page = self.page

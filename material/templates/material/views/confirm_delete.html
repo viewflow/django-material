@@ -15,7 +15,7 @@
 {% endpartialdef %}{% endblock %}
 
 {% block form-actions-list %}
-  {% if not deletion_blocked %}<material-button icon="delete">{% trans 'Delete' %}</material-button>{% endif %}
+  {% if not deletion_blocked %}<material-button size="m" icon="delete">{% trans 'Delete' %}</material-button>{% endif %}
   {% reverse viewset 'detail' pk=view.object.pk as detail_url %}
-  <material-button variant="text" href="{% if detail_url %}{{ detail_url }}{% else %}{% reverse viewset 'change' pk=view.object.pk %}{% endif %}">{% trans 'Cancel' %}</material-button>
+  <material-button size="m" variant="text" href="{% if detail_url %}{{ detail_url }}{% else %}{% reverse viewset 'change' pk=view.object.pk %}{% endif %}">{% trans 'Cancel' %}</material-button>
 {% endblock %}

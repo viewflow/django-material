@@ -7,6 +7,6 @@
 {% block form-attrs %} hx-boost="false"{% endblock %}
 
 {% block form-actions-list %}
-  <material-button icon="upload">{% trans 'Import' %}</material-button>
-  <material-button variant="text" data-list-link href="{% reverse viewset 'list' %}">{% trans 'Cancel' %}</material-button>
+  <material-button size="m" icon="upload">{% trans 'Import' %}</material-button>
+  <material-button size="m" variant="text" data-list-link href="{% reverse viewset 'list' %}">{% trans 'Cancel' %}</material-button>
 {% endblock %}

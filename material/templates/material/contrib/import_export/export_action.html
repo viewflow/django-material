@@ -15,6 +15,6 @@
 {% endblock %}
 
 {% block form-actions-list %}
-  <material-button icon="download" name="_confirm" value="1">{% trans 'Export' %}</material-button>
-  <material-button variant="text" data-list-link href="{% reverse viewset 'list' %}">{% trans 'Cancel' %}</material-button>
+  <material-button size="m" icon="download" name="_confirm" value="1">{% trans 'Export' %}</material-button>
+  <material-button size="m" variant="text" data-list-link href="{% reverse viewset 'list' %}">{% trans 'Cancel' %}</material-button>
 {% endblock %}

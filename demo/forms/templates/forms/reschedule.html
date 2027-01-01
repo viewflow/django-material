@@ -19,6 +19,6 @@
 {% endblock %}
 
 {% block form-actions-list %}
-  {% if not view.problem %}<material-button name="_confirm" value="1">Reschedule</material-button>{% endif %}
-  <material-button variant="text" data-list-link href="{% reverse viewset 'list' %}">{% trans 'Cancel' %}</material-button>
+  {% if not view.problem %}<material-button size="m" name="_confirm" value="1">Reschedule</material-button>{% endif %}
+  <material-button size="m" variant="text" data-list-link href="{% reverse viewset 'list' %}">{% trans 'Cancel' %}</material-button>
 {% endblock %}

@@ -1093,7 +1093,7 @@ class FormSetWidgetRenderer(WidgetRenderer):
             return root
         self.render_form(ElementTree.SubElement(root, "template"), formset.empty_form)
 
-        attrs = {"type": "button", "variant": "tonal", "icon": "add"}
+        attrs = {"type": "button", "variant": "text", "icon": "add"}
         button = ElementTree.SubElement(root, "material-button", attrs)
         button.text = gettext("Add")
         button.set(

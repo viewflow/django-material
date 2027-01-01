@@ -282,7 +282,7 @@ class ObjectURLTests(TestCase):
         form = self.client.get(add)
         self.assertNotContains(form, 'form="mf-form"')
         self.assertNotContains(form, "<material-split-button")
-        self.assertContains(form, "<material-button>Save</material-button>")
+        self.assertContains(form, '<material-button size="m">Save</material-button>')
         response = self.client.post(
             add, {"name": "First", "code": "ABC", "_continue": "1"}
         )
@@ -300,7 +300,7 @@ class ObjectURLTests(TestCase):
                         '<material-button form="mf-form">Save</material-button>',
                     )
                     self.assertContains(
-                        response, "<material-button>Save</material-button>"
+                        response, '<material-button size="m">Save</material-button>'
                     )
             self.assertNotContains(
                 self.client.get("/product/ABC/delete/"), 'form="mf-form"'

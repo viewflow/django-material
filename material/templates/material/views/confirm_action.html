@@ -12,6 +12,6 @@
 {% endblock %}
 
 {% block form-actions-list %}
-  <material-button>{{ view.title }}</material-button>
-  <material-button variant="text" href="{{ view.get_cancel_url }}">{% trans 'Cancel' %}</material-button>
+  <material-button size="m">{{ view.title }}</material-button>
+  <material-button size="m" variant="text" href="{{ view.get_cancel_url }}">{% trans 'Cancel' %}</material-button>
 {% endblock %}

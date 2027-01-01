@@ -34,8 +34,8 @@
           {% block form-fields %}{% partialdef fields inline %}{% if form.layout %}{% render form form.layout %}{% else %}{% render form view.layout %}{% endif %}{% endpartialdef %}{% endblock %}
           {% block form-actions %}
             <div class="mf-actions">{% block form-actions-list %}
-              {% include 'material/includes/form_actions.html' with form_id="" %}
-              {% if view.parent_object %}<material-button variant="text" data-list-link href="{% reverse viewset 'list' %}">{% trans 'Cancel' %}</material-button>{% endif %}
+              {% include 'material/includes/form_actions.html' with form_id="" size="m" %}
+              {% if viewset %}{% reverse viewset 'list' as list_url %}{% if list_url %}<material-button size="m" variant="text" data-list-link href="{{ list_url }}">{% trans 'Cancel' %}</material-button>{% endif %}{% endif %}
             {% endblock %}</div>
           {% endblock %}
         </form>

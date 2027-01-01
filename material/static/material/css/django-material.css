@@ -673,10 +673,17 @@ a.mf-skip:focus {
 
 .mf-actions:not(:has(*)) { display: none; }
 
-.mf-pane form > .mf-actions { container: mf-actions / inline-size; }
+/* The main button of a form is at the end of the line. It is the first one in the
+   code: Enter sends the form with it. */
+.mf-pane form > .mf-actions {
+  flex-direction: row-reverse;
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--md-sys-color-outline-variant);
+  container: mf-actions / inline-size;
+}
 
 @container mf-actions (width < 30rem) {
-  .mf-actions > material-button:not(:only-child) { flex-basis: 100%; }
+  .mf-actions > :is(material-button, material-split-button) { flex-basis: 100%; }
   .mf-actions > material-button::part(button) { inline-size: 100%; }
 }
 
@@ -1074,6 +1081,7 @@ a.mf-skip:focus {
   .mf-menu,
   .mf-float,
   .mf-panes > material-side-sheet,
+  .mf-content form > .mf-actions,
   .mf-content :is(material-button, material-split-button, material-icon-button, material-pagination) { display: none !important; }
 
   /* A flexbox or a grid goes to the next sheet as a whole, a scroll box cuts off
