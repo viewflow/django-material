@@ -511,6 +511,9 @@ a.mf-skip:focus {
   .mf-list :is(th, td).cell-more { width: 2.25rem; padding-inline: 0; }
 }
 
+/* Without checkboxes the text starts in line with the panels above the table. */
+.mf-list.mf-list :is(th, td):first-child:not(.cell-select, .cell-more) { padding-inline-start: 1rem; }
+
 .mf-list td .cell-edit {
   box-sizing: border-box;
   width: calc(100% + 1rem);

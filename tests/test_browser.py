@@ -3183,6 +3183,21 @@ class NestedCityTests(BrowserTestCase):
 class ObjectCardTests(BrowserTestCase):
     fixtures = ["atlas.json", "users.json"]
 
+    def test_two_tables_name_their_pages_and_line_up_with_the_panels(self):
+        page = self.page
+        page.goto(self.live_server_url + "/atlas/continent/Europe/detail/")
+        for name in ("Countries", "Cities"):
+            pages = page.get_by_role("navigation", name=f"Pagination, {name}")
+            expect(pages).to_have_count(1)
+        padding = "el => getComputedStyle(el).paddingInlineStart"
+        panel = page.locator(".mf-value").first.evaluate(padding)
+        for width in (1280, 390):
+            page.set_viewport_size({"width": width, "height": 800})
+            cells = page.locator(".mf-list tbody tr:first-child > :first-child")
+            expect(cells).to_have_count(2)
+            for cell in cells.all():
+                expect(cell).to_have_css("padding-inline-start", panel)
+
     @override_settings(SECURE_CSP=demo_settings.SECURE_CSP)
     def test_ocean_maps_fit_the_table_and_the_mobile_details(self):
         page = self.page
