@@ -293,7 +293,8 @@ a.mf-skip:focus {
   padding-inline-start: 0.5rem;
 }
 
-:is(.mf-header, .mf-value) a:not(:hover) { text-decoration: none; }
+/* The parent of a list is in one line with text, and the color alone isn't enough */
+:is(.mf-header, .mf-value) a:not(:hover, .mf-parent) { text-decoration: none; }
 
 /* What kind of object it is, next to its name */
 .mf-icon {

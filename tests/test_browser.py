@@ -3093,7 +3093,10 @@ class NestedCityTests(BrowserTestCase):
         crumbs = main.get_by_role("navigation", name="Countries")
         crumbs.get_by_role("link", name="Cities").click()
         expect(page).to_have_url(country + "cities/")
-        main.get_by_role("link", name="Kazakhstan", exact=True).click()
+        parent = main.get_by_role("link", name="Kazakhstan", exact=True)
+        # It is in one line with the count, in almost the same color.
+        expect(parent).to_have_css("text-decoration-line", "underline")
+        parent.click()
         expect(page).to_have_url(country + "detail/")
         expect(main.locator("h1")).to_have_text("Kazakhstan")
 
