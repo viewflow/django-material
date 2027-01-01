@@ -28,6 +28,14 @@ html:root mf-swagger .swagger-ui .model-toggle::after,
 html:root mf-swagger .swagger-ui .checkbox input[type=checkbox]:checked + label > .item {
   background-image: none;
   mask-image: none;
+  forced-color-adjust: auto;
+}
+
+/* There the color of the icon is the background, cut out by the mask. */
+@media (forced-colors: active) {
+  html:root mf-swagger .swagger-ui .copy-to-clipboard button,
+  html:root mf-swagger .swagger-ui .model-toggle::after,
+  html:root mf-swagger .swagger-ui .checkbox input[type=checkbox]:checked + label > .item { background: none; }
 }
 
 mf-swagger .swagger-ui .copy-to-clipboard button::after,

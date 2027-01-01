@@ -348,6 +348,25 @@ class SwaggerTests(BrowserTestCase):
         viewer.get_by_role("button", name="Execute", exact=True).click()
 
     @override_settings(SECURE_CSP=demo_settings.SECURE_CSP)
+    def test_copy_icon_is_visible_in_high_contrast(self):
+        self.page.goto(self.live_server_url + self.root)
+        expect(self.page.locator(".copy-to-clipboard button").first).to_be_visible()
+        for scheme in ("dark", "light"):
+            self.page.emulate_media(forced_colors="active", color_scheme=scheme)
+            button, icon = self.page.evaluate("""() => {
+                    const button = document.querySelector('.copy-to-clipboard button');
+                    return [getComputedStyle(button).backgroundColor,
+                            getComputedStyle(button, '::after').color];
+                }""")
+            self.assertNotEqual(button, icon, scheme)
+
+    def test_page_icon_is_in_the_same_place_as_on_other_pages(self):
+        places = []
+        for url in ("/atlas/api/", "/atlas/country/23/change/"):
+            self.page.goto(self.live_server_url + url)
+            places.append(self.page.locator(".mf-header > .mf-icon").bounding_box())
+        self.assertEqual(*places)
+
     def test_session_post_and_return_to_docs_under_csp(self):
         page = self.page
         requests = []

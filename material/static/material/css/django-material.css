@@ -264,6 +264,9 @@ a.mf-skip:focus {
   align-items: center;
 }
 
+/* As high as with a line under the title, so the icon is in one place on all pages */
+.mf-header:has(> .mf-icon) { min-block-size: 4.75rem; }
+
 .mf-header > div {
   flex: 1;
   min-inline-size: 0;
