@@ -240,6 +240,8 @@ class ProfileForm(Form, PersonForm):
         help_text="Use the arrow keys to highlight a team and Enter to move it between lists.",
         required=False,
     )
+    emergency_name = forms.CharField(label="Name", required=False)
+    emergency_phone = forms.CharField(label="Phone", required=False)
     layout = Layout(
         "username",
         Row("first_name", "last_name"),
@@ -248,6 +250,11 @@ class ProfileForm(Form, PersonForm):
             Row("email", "phone"),
             "preferred_contact",
             "address",
+            collapsed=True,
+        ),
+        FieldSet(
+            "Emergency contact",
+            Row("emergency_name", "emergency_phone"),
             collapsed=True,
         ),
         "teams",

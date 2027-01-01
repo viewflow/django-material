@@ -25,7 +25,7 @@
         <material-icon-button slot="actions" data-export variant="standard" icon="download" aria-label="{{ download }}"></material-icon-button>
       </material-diagram>
       <details class="mf-fieldset">
-        <summary>{% trans "States and transitions" %}</summary>
+        <summary class="md-typescale-title-medium">{% trans "States and transitions" %}</summary>
         <div class="mf-column">
           {% for state in states %}
             <div data-state="{{ state.id|unlocalize }}"{% if state.current %} aria-current="step"{% endif %}>

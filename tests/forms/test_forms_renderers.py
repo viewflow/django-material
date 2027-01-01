@@ -813,6 +813,11 @@ class FieldSetTests(SimpleTestCase):
             ],
             ["Contact", "Address"],
         )
+        # A closed section tells what is in it: fields and titled groups.
+        self.assertEqual(
+            [hint.text for hint in root.findall(".//summary/span")],
+            ["Address", "City", "Notes"],
+        )
         root = layout.render_form(ContactForm())
         self.assertEqual(len(root.findall(".//details")), 3)
         self.assertIsNone(root.find(".//details[@open]"))

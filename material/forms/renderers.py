@@ -53,13 +53,15 @@ from django.urls import NoReverseMatch
 from django.utils import timezone
 from django.utils.formats import get_format, sanitize_separators
 from django.utils.html import format_html, format_html_join, strip_tags
-from django.utils.http import urlencode, url_has_allowed_host_and_scheme
+from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.utils.safestring import mark_safe
+from django.utils.text import capfirst
 from django.utils.translation import gettext, gettext_lazy
 from django_filters import widgets as filter_widgets
 from django_filters.fields import BaseRangeField
 
 from material.utils import MARKER, _field_data
+
 from . import widgets
 
 AUTO = MARKER("AUTO")
@@ -1970,11 +1972,36 @@ def _first_error(group):
     return None
 
 
+def _field_labels(group, layout, form):
+    """Name what a closed section contains: its fields and titled groups."""
+    for node in getattr(group, "children", ()):
+        if not _is_visible(node, form):
+            continue
+        if isinstance(node, FieldSet) and node.title:
+            label = node.title
+        elif not isinstance(node, (Span, Value)):
+            yield from _field_labels(node, layout, form)
+            continue
+        elif isinstance(layout, ValueLayout):
+            name = getattr(node, "field_name", None) or node.source
+            name = node.label if callable(name) else name
+            label = layout.data[name][1] if name in layout.data else None
+        elif isinstance(node, Span):
+            label = form[node.field_name].label or pretty_name(node.field_name)
+        else:
+            label = (
+                node.label or form.instance._meta.get_field(node.source).verbose_name
+            )
+        if label:
+            yield capfirst(_plain_text(label))
+
+
 class FieldSet(Column):
     """A titled group of fields.
 
     Use `FieldSet("Contact details", "email", "phone", collapsed=True)` to
-    start closed unless a field in this section has a validation error.
+    start closed unless a field in this section has a validation error. A
+    closed section lists the names of its fields.
     """
 
     def __init__(self, title, *elements, collapsed=False, **kwargs):
@@ -1988,6 +2015,10 @@ class FieldSet(Column):
         )
         wrapper = ElementTree.SubElement(root, tag, {"class": "mf-fieldset"})
         _append_title(wrapper, self.title, heading)
+        if self.collapsed and (labels := list(_field_labels(self, layout, form))):
+            attrs = {"class": "mf-contents md-typescale-body-medium"}
+            hint = ElementTree.SubElement(wrapper[-1], "span", attrs)
+            hint.text = ", ".join(labels)
         super().append(layout, form, wrapper)
         if self.collapsed and _first_error(wrapper) is not None:
             wrapper.set("open", "")

@@ -848,6 +848,22 @@ class WidgetsFormTests(BrowserTestCase):
 
 
 class ProfileFormTests(BrowserTestCase):
+    def test_closed_sections_are_one_group_and_name_their_fields(self):
+        self.page.goto(self.live_server_url + "/forms/profile/")
+        first, second = self.page.locator("details.mf-fieldset").all()
+        names = second.get_by_text("Name, Phone", exact=True)
+        expect(names).to_be_visible()
+        gap = """([a, b]) => b.getBoundingClientRect().top
+            - a.getBoundingClientRect().bottom"""
+        handles = [first.element_handle(), second.element_handle()]
+        self.assertEqual(self.page.evaluate(gap, handles), 2)
+        expect(first).to_have_css("border-radius", "16px 16px 4px 4px")
+        expect(second).to_have_css("border-radius", "4px 4px 16px 16px")
+        second.locator("summary").click()
+        expect(names).to_be_hidden()
+        expect(second).to_have_css("border-radius", "16px")
+        expect(second.get_by_label("Phone")).to_be_visible()
+
     def test_menu_navigation_picks_up_a_new_component_bundle(self):
         self.page.goto(self.live_server_url + "/forms/")
         # The open tab still has the previous, unversioned scripts.
@@ -859,8 +875,11 @@ class ProfileFormTests(BrowserTestCase):
             title = self.page.get_by_text("Festival teams", exact=True)
             expect(title).to_be_visible()
             heading = self.page.locator("summary", has_text="Contact details")
-            background = heading.evaluate("el => getComputedStyle(el).backgroundColor")
-            expect(title).to_have_css("background-color", background)
+            for name in ("font-size", "font-weight"):
+                value = heading.evaluate(
+                    "(el, name) => getComputedStyle(el).getPropertyValue(name)", name
+                )
+                expect(title).to_have_css(name, value)
 
     def test_team_choices_survive_validation_and_can_be_moved_from_the_keyboard(self):
         teams = ProfileForm.base_fields["teams"]

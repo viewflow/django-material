@@ -794,9 +794,13 @@ a.mf-skip:focus {
 }
 
 .mf-details :is(legend, h4) { margin-block: 0 0.75rem; }
+.mf-details .mf-fieldset > legend { padding: 0; }
 
 .mf-details :is(.mf-fieldset, .mf-row:has(.mf-fieldset), h4):not(:first-child),
 .mf-details :is(.mf-fieldset, .mf-row:has(.mf-fieldset)) + * { margin-block-start: 1.5rem; }
+.mf-details details.mf-fieldset + details.mf-fieldset:not(:first-child) { margin-block-start: 0; }
+.mf-details summary + .mf-column::before { margin: 0; }
+.mf-details summary + .mf-column::after { block-size: 0.875rem; }
 
 /* A value needs less room than its field, and takes the place of one that isn't
    there */

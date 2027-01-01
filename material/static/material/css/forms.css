@@ -102,14 +102,15 @@
   border: 0;
 }
 
-.mf-fieldset > :is(legend, summary),
+.mf-fieldset > legend,
 material-transfer::part(label) {
   box-sizing: border-box;
   inline-size: 100%;
-  margin-block-end: 1rem;
-  padding: 0.5rem 0.75rem;
-  background: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent);
+  margin-block-end: 0.5rem;
+  padding: 0;
 }
+
+:not(legend, summary) + .mf-fieldset > legend { padding-block-start: 0.5rem; }
 
 material-transfer::part(label) {
   color: inherit;
@@ -132,44 +133,63 @@ material-transfer::part(label) {
   }
 }
 
-details.mf-fieldset { display: block; }
+/* Closed sections in a row are one group, as in a segmented list */
+details.mf-fieldset {
+  display: block;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent);
+}
+details.mf-fieldset + details.mf-fieldset { margin-block-start: -0.875rem; }
+details.mf-fieldset + details.mf-fieldset:not([open]) {
+  border-start-start-radius: 0.25rem;
+  border-start-end-radius: 0.25rem;
+}
+details.mf-fieldset:not([open]):has(+ details.mf-fieldset) {
+  border-end-start-radius: 0.25rem;
+  border-end-end-radius: 0.25rem;
+}
+
 .mf-fieldset > summary {
-  position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-block-size: 3rem;
+  column-gap: 1rem;
+  box-sizing: border-box;
+  min-block-size: 3.5rem;
+  padding: 0.625rem 1rem;
+  border-radius: inherit;
   cursor: pointer;
 }
 .mf-fieldset > summary::-webkit-details-marker { display: none; }
-.mf-fieldset > summary:hover { background: color-mix(in srgb, var(--md-sys-color-primary) 16%, transparent); }
-.mf-fieldset > summary::before {
-  content: "more_horiz" / "";
-  position: absolute;
-  inset-block-start: 100%;
-  inset-inline: 0;
-  margin-inline: auto;
-  inline-size: 3rem;
-  block-size: 1rem;
-  border-radius: 0 0 1rem 1rem;
-  background: inherit;
-  color: var(--md-sys-color-outline);
-  font: 400 1.5rem/0.75rem "Material Symbols Outlined";
-  text-align: center;
-  transform-origin: top;
-}
-.mf-fieldset[open] > summary::before { scale: 0; opacity: 0; }
+.mf-fieldset > summary:hover { background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent); }
 .mf-fieldset > summary::after {
   content: "expand_more" / "";
+  grid-area: 1 / 2 / span 2;
   font: 400 1.5rem/1 "Material Symbols Outlined";
   transition: rotate var(--md-motion-spatial);
 }
 .mf-fieldset[open] > summary::after { rotate: 180deg; }
-.mf-fieldset > summary + .mf-column { min-block-size: 0; }
+
+.mf-contents {
+  overflow: hidden;
+  color: var(--md-sys-color-on-surface-variant);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mf-fieldset[open] > summary > .mf-contents { display: none; }
+
+.mf-fieldset > summary + .mf-column {
+  min-block-size: 0;
+  padding-inline: 1rem;
+}
+/* The space around the fields. Padding would not shrink with the section. */
+.mf-fieldset > summary + .mf-column::before { content: ""; margin-block-end: -0.5rem; }
+.mf-fieldset > summary + .mf-column::after { content: ""; }
+
+@media (forced-colors: active) { details.mf-fieldset { border: 1px solid; } }
 
 @media screen and (prefers-reduced-motion: no-preference) {
-  .mf-fieldset > summary::before { transition: scale var(--md-motion-effects), opacity var(--md-motion-effects); }
   details.mf-fieldset::details-content {
     display: grid;
     grid-template-rows: 0fr;
@@ -179,7 +199,6 @@ details.mf-fieldset { display: block; }
   }
   details.mf-fieldset[open]::details-content { grid-template-rows: 1fr; }
   details.mf-fieldset[data-reveal]::details-content,
-  .mf-fieldset[data-reveal] > summary::before,
   .mf-fieldset[data-reveal] > summary::after { transition: none; }
 }
 
@@ -476,8 +495,10 @@ mf-geometry .type-Polygon::before { content: "pentagon"; }
   .mf-tabs ~ [role=tabpanel][hidden] { display: block !important; }
 
   details.mf-fieldset::details-content { content-visibility: visible; }
-  .mf-fieldset > :is(legend, summary),
-  material-transfer::part(label) { background: none; padding: 0; min-block-size: 0; }
-  .mf-fieldset > summary::before,
-  .mf-fieldset > summary::after { display: none; }
+  details.mf-fieldset { margin: 0 !important; border: 0; background: none; }
+  .mf-fieldset > summary { padding: 0 0 0.5rem; min-block-size: 0; }
+  .mf-fieldset > summary + .mf-column { padding: 0; }
+  .mf-fieldset > summary + .mf-column::before { display: none; }
+  .mf-fieldset > summary::after,
+  .mf-fieldset > summary > .mf-contents { display: none; }
 }

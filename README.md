@@ -131,6 +131,19 @@ class CityViewset(DeleteViewMixin, ModelViewset):
 inherit from `material.forms.Form` or `ModelForm`, and print the form with
 `{% load material %}{% render form form.layout %}`.
 
+`FieldSet("Details", "population", collapsed=True)` makes a section that opens.
+While it is closed, it lists the names of its fields. In your own template the
+same section is plain HTML, with any content inside:
+
+```html
+<details class="mf-fieldset">
+  <summary class="md-typescale-title-medium">Delivery
+    <span class="mf-contents md-typescale-body-medium">Courier, pickup point</span>
+  </summary>
+  <div class="mf-column">…</div>
+</details>
+```
+
 | Widget or field | What it does |
 | --- | --- |
 | `AjaxModelSelect`, `AjaxMultipleModelSelect` | Suggests objects while the user types |

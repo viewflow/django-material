@@ -25,7 +25,7 @@
         </div>
         {% if filters %}
           <details class="mf-fieldset"{% if filters.has_changed or filters.errors %} open{% endif %}>
-            <summary>{% trans 'Filter' %}</summary>
+            <summary class="md-typescale-title-medium">{% trans 'Filter' %}</summary>
             <div class="mf-column">{% render filters %}<material-button variant="tonal">{% trans 'Filter' %}</material-button></div>
           </details>
         {% endif %}
