@@ -5,12 +5,13 @@ from copy import copy
 
 from django import forms
 from django.contrib import messages
+from django.core import signing
 from django.core.exceptions import (
     FieldDoesNotExist,
     ImproperlyConfigured,
     PermissionDenied,
 )
-from django.db import router, transaction
+from django.db import OperationalError, connections, router, transaction
 from django.http import HttpResponseRedirect
 from django.utils.functional import cached_property
 from django.utils.translation import gettext as _
@@ -63,6 +64,15 @@ def _initial_value(bound):
 class _PageFormSet(forms.BaseModelFormSet):
     """Use the already paginated rows, including for a count-free paginator."""
 
+    def __init__(self, *args, edit_view=None, **kwargs):
+        self.edit_view = edit_view
+        self.conflicts = []
+        self.original_rows = {}
+        super().__init__(*args, **kwargs)
+        if self.is_bound and edit_view:
+            # Refresh stale cells and snapshots without changing request.POST.
+            self.data = self.data.copy()
+
     def get_queryset(self):
         return self.queryset
 
@@ -87,6 +97,84 @@ class _PageFormSet(forms.BaseModelFormSet):
             widget=forms.HiddenInput, initial=str(form.instance.pk), strip=False
         )
         form.empty_permitted = True
+        if self.edit_view:
+            self.add_snapshot(form)
+            if form.is_bound and form.has_changed():
+                # ModelForm validation mutates its instance. Remember all loaded
+                # columns that a subsequent save() could write.
+                obj = form.instance
+                self.original_rows[obj.pk] = {
+                    field.attname: field.value_from_object(obj)
+                    for field in obj._meta.concrete_fields
+                    if field.attname in obj.__dict__
+                }
+
+    def add_snapshot(self, form):
+        view = self.edit_view
+        obj = form.instance
+        salt = json.dumps(
+            [
+                "material.list_edit",
+                obj._meta.label_lower,
+                str(obj.pk),
+                str(view.request.user.pk),
+                view.request.path,
+                list(view.editable_columns),
+            ]
+        )
+        # Only include values already displayed by the widgets. A custom
+        # version may contain private information, so keep just its signature.
+        version = signing.Signer(salt="material.list_edit.version").signature(
+            repr(view.get_row_version(obj))
+        )
+        current = {name: _initial_value(form[name]) for name in view.editable_columns}
+        signer = signing.Signer(salt=salt)
+        token = signer.sign_object([version, current], compress=True)
+        form.fields["_snapshot"] = forms.CharField(
+            widget=forms.HiddenInput, initial=token
+        )
+        if not form.is_bound:
+            return
+        key = form.add_prefix("_snapshot")
+        try:
+            (submitted,) = self.data.getlist(key)
+            previous_version, original = signer.unsign_object(submitted)
+        except (ValueError, signing.BadSignature) as exc:
+            raise PermissionDenied from exc
+        self.data[key] = token
+        if version == previous_version and current == original:
+            return
+
+        # An untouched cell must redisplay the current value, including on
+        # retry after another row failed validation.
+        changed = {
+            name: value for name, value in current.items() if original[name] != value
+        }
+        for name, value in changed.items():
+            bound = form[name]
+            if bound.data == original[name]:
+                if isinstance(bound.field.widget, forms.CheckboxInput):
+                    if not value:
+                        self.data.pop(bound.html_name, None)
+                        continue
+                    value = "on"
+                self.data.setlist(
+                    bound.html_name, value if isinstance(value, list) else [value]
+                )
+        if form.has_changed():
+            self.conflicts.append((form, changed))
+
+    def clean(self):
+        for form, changed in self.conflicts:
+            form.add_error(
+                None,
+                _("This row has changed. Check the current values and save again."),
+            )
+            for name, value in changed.items():
+                if isinstance(value, bool):
+                    value = _("Yes") if value else _("No")
+                form.add_error(name, _("Current value: %(value)s") % {"value": value})
+        super().clean()
 
 
 class EditableListViewMixin:
@@ -99,7 +187,15 @@ class EditableListViewMixin:
     """
 
     editable = ()
+    optimistic_locking = True
     edit_forms = None
+
+    def get_row_version(self, obj):
+        """Override to use a revision field, e.g. obj.updated_at."""
+        return tuple(
+            obj._meta.get_field(name).value_from_object(obj)
+            for name in self.editable_columns
+        )
 
     @cached_property
     def editable_columns(self):
@@ -132,15 +228,16 @@ class EditableListViewMixin:
             **kwargs,
         )
 
+    def _can_edit_row(self, obj):
+        user = self.request.user
+        return self.has_view_permission(user, obj) and self.has_change_permission(
+            user, obj
+        )
+
     def get_formset(self, page):
         """Bind copies so an invalid ModelForm cannot change the displayed objects."""
         request = self.request
-        rows = [
-            copy(obj)
-            for obj in page
-            if self.has_view_permission(request.user, obj)
-            and self.has_change_permission(request.user, obj)
-        ]
+        rows = [copy(obj) for obj in page if self._can_edit_row(obj)]
         if not rows:
             return None
         if len({obj.pk for obj in rows}) != len(rows):
@@ -149,6 +246,7 @@ class EditableListViewMixin:
         bound = request.method == "POST"
         formset = formset_class(
             queryset=rows,
+            edit_view=self if self.optimistic_locking else None,
             data=request.POST if bound else None,
             files=request.FILES if bound else None,
         )
@@ -185,6 +283,54 @@ class EditableListViewMixin:
         context["list_formset"] = formset
         return context
 
+    def _lock_rows(self, formset, using):
+        """Check that the instances used for validation are still current."""
+        original = formset.original_rows
+        connection = connections[using]
+        if connection.vendor == "sqlite":
+            # SQLite ignores SELECT FOR UPDATE. A zero-row write reserves the
+            # writer before the read, including in a deferred transaction.
+            opts = self.model._meta
+            quote = connection.ops.quote_name
+            table = quote(opts.db_table)
+            column = quote(opts.pk_fields[0].column)
+            with connection.cursor() as cursor:
+                cursor.execute(f"UPDATE {table} SET {column} = {column} WHERE 0")
+        else:
+            # Lock in a consistent order, independently of list joins and sorting.
+            locked = (
+                self.model._base_manager.using(using)
+                .select_for_update()
+                .filter(pk__in=original)
+                .order_by("pk")
+                .values_list("pk", flat=True)
+            )
+            if set(locked) != original.keys():
+                raise PermissionDenied
+        rows = self.object_list.using(using).filter(pk__in=original)
+        if {obj.pk for obj in rows} != original.keys():
+            raise PermissionDenied
+        for obj in rows:
+            if not self._can_edit_row(obj):
+                raise PermissionDenied
+            if any(
+                getattr(obj, key) != value for key, value in original[obj.pk].items()
+            ):
+                return False
+        return True
+
+    def _retry(self, using):
+        self.object_list = self.object_list.using(using)
+        context = self.get_context_data()
+        formset = context.get("list_formset")
+        if formset is None:
+            raise PermissionDenied
+        if formset.is_valid():
+            formset.non_form_errors().append(
+                _("Could not save these changes. Check the rows and save again.")
+            )
+        return self.render_to_response(context)
+
     def post(self, request, *args, **kwargs):
         if not self.editable_columns:
             return self.http_method_not_allowed(request, *args, **kwargs)
@@ -197,18 +343,29 @@ class EditableListViewMixin:
             return self.render_to_response(context)
         if formset.has_changed():
             using = router.db_for_write(self.model, instance=formset.forms[0].instance)
-            with transaction.atomic(using=using):
-                formset.save()
-                if hasattr(self.viewset, "log_action"):
-                    for form in formset.initial_forms:
-                        if form.has_changed():
-                            self.viewset.log_action(
-                                request, [form.instance], form=form, using=using
-                            )
-                transaction.on_commit(
-                    lambda: messages.success(
-                        request, _("Changes saved."), fail_silently=True
-                    ),
-                    using=using,
-                )
+            try:
+                with transaction.atomic(using=using):
+                    if self.optimistic_locking and not self._lock_rows(formset, using):
+                        return self._retry(using)
+                    formset.save()
+                    if hasattr(self.viewset, "log_action"):
+                        for form in formset.initial_forms:
+                            if form.has_changed():
+                                self.viewset.log_action(
+                                    request, [form.instance], form=form, using=using
+                                )
+                    transaction.on_commit(
+                        lambda: messages.success(
+                            request, _("Changes saved."), fail_silently=True
+                        ),
+                        using=using,
+                    )
+            except OperationalError as exc:
+                # A busy SQLite writer can outlast the connection timeout.
+                error = getattr(exc.__cause__, "sqlite_errorname", "")
+                if not self.optimistic_locking or not error.startswith(
+                    ("SQLITE_BUSY", "SQLITE_LOCKED")
+                ):
+                    raise
+                return self._retry(using)
         return HttpResponseRedirect(request.get_full_path())

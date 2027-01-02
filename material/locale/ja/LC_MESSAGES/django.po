@@ -389,6 +389,16 @@ msgstr "結果を表示"
 msgid "The object changed. Reload the page and try again."
 msgstr "オブジェクトが変更されました。ページを再読み込みして、もう一度お試しください。"
 
+msgid "This row has changed. Check the current values and save again."
+msgstr "この行は変更されました。現在の値を確認して、もう一度保存してください。"
+
+#, python-format
+msgid "Current value: %(value)s"
+msgstr "現在の値：%(value)s"
+
+msgid "Could not save these changes. Check the rows and save again."
+msgstr "変更を保存できませんでした。各行を確認して、もう一度保存してください。"
+
 msgid "Changes saved."
 msgstr "変更を保存しました。"
 

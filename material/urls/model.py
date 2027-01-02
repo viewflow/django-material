@@ -139,6 +139,7 @@ class BaseModelViewset(Viewset):
     # A tuple of columns to edit together on one page. Use ordinary model
     # fields outside list_object_link_columns, e.g. ("quantity", "available").
     list_editable = DEFAULT
+    list_optimistic_locking = DEFAULT
     list_paginate_by = DEFAULT
     list_object_link_columns = DEFAULT
     list_page_actions = DEFAULT
@@ -177,6 +178,7 @@ class BaseModelViewset(Viewset):
         defaults = {
             "columns": self.list_columns,
             "editable": self.list_editable,
+            "optimistic_locking": self.list_optimistic_locking,
             "paginate_by": self.list_paginate_by,
             "object_link_columns": self.list_object_link_columns,
             "filterset_class": self.list_filterset_class,

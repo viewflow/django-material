@@ -86,6 +86,8 @@ permission to open the list and `change_city` to edit a row. Icons are names fro
 | Option | What it does |
 | --- | --- |
 | `list_columns` | Fields, or methods of the viewset or of the model |
+| `list_editable` | Fields to edit directly in the list, e.g. `("population",)` |
+| `list_optimistic_locking` | Check for concurrent edits when saving the list, on by default |
 | `list_object_link_columns` | Columns that link to the object, the first one by default |
 | `list_filter_fields`, `list_filterset_class` | The filter panel, by [django-filter](https://django-filter.readthedocs.io/) |
 | `list_search_fields` | The search box in the top bar |
@@ -96,6 +98,24 @@ permission to open the list and `change_city` to edit a row. Icons are names fro
 Add a mixin to get more pages: `DetailViewMixin` for a read-only page of the
 object, `DeleteViewMixin` for deleting one object or the selected ones.
 `ReadonlyModelViewset` has only the list and the detail page.
+
+### Editing rows together
+
+Set `list_editable` on a viewset or use `Column("population", editable=True)`.
+Choose fields outside the columns that link to the object. The list saves only
+the rows you edit. If somebody else changes an editable field in the same row,
+the page shows the current value and keeps your edits. Review them and save
+again. Until then, no row in the batch is saved.
+
+The list signs a snapshot of each editable row. No model changes are needed.
+If you have a revision field, you can also detect changes outside the editable
+columns by overriding `get_row_version(self, obj)` on your `ListModelView`
+to return `obj.updated_at`, for example. Custom templates must render the
+hidden fields of each row.
+
+Set `list_optimistic_locking = False` on the viewset or
+`optimistic_locking = False` on the list view to disable the check. In that
+case, submitting an old page can overwrite changes even in untouched rows.
 
 ## The page of an object
 
