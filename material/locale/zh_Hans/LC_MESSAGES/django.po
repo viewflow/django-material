@@ -385,6 +385,16 @@ msgstr "查看结果"
 msgid "The object changed. Reload the page and try again."
 msgstr "对象已更改。请刷新页面后重试。"
 
+msgid "This row has changed. Check the current values and save again."
+msgstr "此行已更改。请检查当前值并重新保存。"
+
+#, python-format
+msgid "Current value: %(value)s"
+msgstr "当前值：%(value)s"
+
+msgid "Could not save these changes. Check the rows and save again."
+msgstr "无法保存更改。请检查各行并重新保存。"
+
 msgid "Changes saved."
 msgstr "更改已保存。"
 

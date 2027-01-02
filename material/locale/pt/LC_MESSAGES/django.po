@@ -397,6 +397,16 @@ msgstr "Ver resultado"
 msgid "The object changed. Reload the page and try again."
 msgstr "O objeto foi alterado. Recarregue a página e tente novamente."
 
+msgid "This row has changed. Check the current values and save again."
+msgstr "Esta linha foi alterada. Confira os valores atuais e grave novamente."
+
+#, python-format
+msgid "Current value: %(value)s"
+msgstr "Valor atual: %(value)s"
+
+msgid "Could not save these changes. Check the rows and save again."
+msgstr "Não foi possível gravar as alterações. Confira as linhas e grave novamente."
+
 msgid "Changes saved."
 msgstr "Alterações salvas."
 
