@@ -494,6 +494,16 @@ def list_page_data(page, list_view):
     return list_view.get_page_data(page)
 
 
+@register.simple_tag
+def list_table_rows(view, page, objects):
+    """Keep list_page_data's object/cells pairs available to custom templates."""
+    if getattr(view, "group_by", None):
+        yield from view.get_grouped_rows(page, view.get_page_data(objects))
+    else:
+        for obj, cells in view.get_page_data(page or objects):
+            yield None, obj, cells
+
+
 @register.filter
 def list_order(request_kwargs, list_view):
     if list_view.ordering_kwarg in request_kwargs:

@@ -6,10 +6,10 @@
 {% block page-title %}{% block list-header-title %}{% firstof view.title view.model|verbose_name_plural|capfirst %}{% endblock %}{% endblock %}
 
 {% block page-subtitle %}{% block list-header-subtitle %}
-{% if view.parent_object %}<a class="mf-parent" href="{% reverse viewset.parent 'detail' pk=view.parent_object.pk %}">{{ view.parent_object }}</a>{% if paginator and paginator.count is not None %} · {% endif %}{% endif %}
-{% if paginator and paginator.count is not None %}
-  {% if view.full_result_count is not None %}{% blocktranslate with matched=paginator.count total=view.full_result_count %}{{ matched }} of {{ total }}{% endblocktranslate %}
-  {% else %}{% blocktranslate count total=paginator.count %}{{ total }} item{% plural %}{{ total }} items{% endblocktranslate %}{% endif %}
+{% if view.parent_object %}<a class="mf-parent" href="{% reverse viewset.parent 'detail' pk=view.parent_object.pk %}">{{ view.parent_object }}</a>{% if paginator and list_result_count is not None %} · {% endif %}{% endif %}
+{% if paginator and list_result_count is not None %}
+  {% if view.full_result_count is not None %}{% blocktranslate with matched=list_result_count total=view.full_result_count %}{{ matched }} of {{ total }}{% endblocktranslate %}
+  {% else %}{% blocktranslate count total=list_result_count %}{{ total }} item{% plural %}{{ total }} items{% endblocktranslate %}{% endif %}
 {% endif %}{% endblock %}
   {% if view.period %}{% include 'material/includes/date_hierarchy.html' with period=view.period %}{% endif %}
 {% endblock %}
@@ -40,7 +40,7 @@
           {% if list_formset.non_form_errors %}<div class="mf-errors" role="alert" tabindex="-1">{{ list_formset.non_form_errors }}</div>{% endif %}
       {% endif %}
       {% partialdef table inline %}
-      <material-data-table class="mf-list" data-order="{{ view.ordering_kwarg }}" data-page="{{ view.page_kwarg }}"{% if paginator.count is not None %} data-total="{{ paginator.count|unlocalize }}"{% endif %}>
+      <material-data-table class="mf-list" data-order="{{ view.ordering_kwarg }}" data-page="{{ view.page_kwarg }}"{% if view.group_by %} data-group-by="{{ view.group_by }}"{% if view.group_accordion and not list_formset.is_bound %} group-accordion{% endif %}{% endif %}{% if list_result_count is not None %} data-total="{{ list_result_count|unlocalize }}"{% endif %}>
         <table {% if view.table_only %}aria-label="{{ view.model|verbose_name_plural|capfirst }}"{% else %}aria-labelledby="title"{% endif %}>
           <thead><tr>
             {% if bulk_actions %}<th class="cell-select"><material-checkbox data-select-all aria-label="{% trans 'Select all' %}"></material-checkbox></th>{% endif %}
@@ -53,7 +53,22 @@
             {% endwith %}{% endfor %}
           </tr></thead>
           <tbody>
-            {% for obj, row in page_obj|default:object_list|list_page_data:view %}
+            {% list_table_rows view page_obj object_list as rows %}
+            {% for group, obj, row in rows %}
+              {% if group %}
+                <tr class="row-group{% if view.groups_collapsed and not list_formset.is_bound %} collapsed{% endif %}" data-group="{% if group.key is None %}null{% else %}key:{{ group.key|unlocalize }}{% endif %}">
+                  <td colspan="{% if bulk_actions %}{{ row|length|add:1 }}{% else %}{{ row|length }}{% endif %}">
+                    {% block list-group %}
+                      <span class="mf-group-summary">
+                        <strong>{{ group.label|default_if_none:"—" }}{% if group.continued %} {% trans "(continued)" %}{% endif %}</strong>
+                        {% for label, value in group.totals %}
+                          <span>{{ label }} <bdi>{{ value|default_if_none:"—" }}</bdi></span>
+                        {% endfor %}
+                      </span>
+                    {% endblock %}
+                  </td>
+                </tr>
+              {% endif %}
               <tr data-row-link>
                 {% if bulk_actions %}<td class="cell-select"><material-checkbox value="{{ obj.pk|unlocalize }}" aria-label="{{ obj }}"></material-checkbox></td>{% endif %}
                 {% for column, value in row %}

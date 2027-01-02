@@ -399,6 +399,12 @@ msgstr "現在の値：%(value)s"
 msgid "Could not save these changes. Check the rows and save again."
 msgstr "変更を保存できませんでした。各行を確認して、もう一度保存してください。"
 
+msgid "Groups"
+msgstr "グループ"
+
+msgid "(continued)"
+msgstr "（続き）"
+
 msgid "Changes saved."
 msgstr "変更を保存しました。"
 

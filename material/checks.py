@@ -37,6 +37,7 @@ from .views import (
 from .views.columns import column_declarations, column_flags
 from .views.list import _column_source, _model_column
 from .views.list_edit import editable_column
+from .views.list_group import group_field
 
 _HINTS = {
     "material.E001": "Use a model field or an attribute of the model, view or viewset.",
@@ -145,6 +146,13 @@ class _ViewChecks:
                 columns = ("__str__",)
             if isinstance(columns, (list, tuple)):
                 self.columns(columns)
+
+        group_by = self.option("group_by")
+        if isinstance(group_by, str) and group_by:
+            try:
+                group_field(self.model, group_by)
+            except ImproperlyConfigured as exc:
+                self.error("material.E003", "list_group_by", group_by, str(exc))
 
         hierarchy = getattr_static(self.viewset, "list_date_hierarchy", None)
         if (

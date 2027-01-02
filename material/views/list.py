@@ -36,6 +36,7 @@ from .base import _ViewsetQuerysetMixin
 from .columns import Column, column_declarations, column_flags
 from .filters import FilterableViewMixin
 from .list_edit import EditableListViewMixin
+from .list_group import GroupedListViewMixin
 from .search import SearchableViewMixin
 
 
@@ -722,6 +723,7 @@ class BaseListModelView(_ViewsetQuerysetMixin, generic.ListView):
 class ListModelView(
     EditableListViewMixin,
     BulkActionsMixin,
+    GroupedListViewMixin,
     OrderableListViewMixin,
     SearchableViewMixin,
     FilterableViewMixin,
@@ -784,6 +786,7 @@ class ListModelView(
         paginator, _, _, paginated = result
         self.can_show_all = (
             paginated
+            and not (self.group_by and self.paginate_by_group)
             and self.max_show_all > 0
             and paginator.count is not None
             and paginator.count <= self.max_show_all

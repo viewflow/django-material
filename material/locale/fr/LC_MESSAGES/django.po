@@ -406,6 +406,12 @@ msgstr "Valeur actuelle : %(value)s"
 msgid "Could not save these changes. Check the rows and save again."
 msgstr "Impossible d’enregistrer les modifications. Vérifiez les lignes et enregistrez à nouveau."
 
+msgid "Groups"
+msgstr "Groupes"
+
+msgid "(continued)"
+msgstr "(suite)"
+
 msgid "Changes saved."
 msgstr "Modifications enregistrées."
 

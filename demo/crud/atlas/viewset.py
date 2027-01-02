@@ -1,7 +1,8 @@
 from django.apps import apps
 from django.db import connections
-from django.db.models import Case, Prefetch, When, prefetch_related_objects
-from django.urls import NoReverseMatch
+from django.db.models import Case, Count, Prefetch, Sum, When, prefetch_related_objects
+from django.urls import NoReverseMatch, path
+from django.utils import formats
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from import_export.resources import ModelResource
@@ -43,6 +44,7 @@ class AtlasListView(ListModelView):
 
 
 class CityListView(AtlasListView):
+    title = None
     table_columns = (
         "name",
         Column(view="country"),
@@ -120,6 +122,45 @@ class CityViewset(
                     )
 
         return CityCreateForm
+
+
+class CityDirectory(CityViewset):
+    """Offer a second view of the same cities, filters and actions."""
+
+    def get_list_page_actions(self, request, *actions):
+        actions = super().get_list_page_actions(request, *actions)
+        if request.resolver_match.url_name == "by_country":
+            # Keep the totals visible under the rightmost column.
+            for action in actions:
+                action.fab = False
+        return actions
+
+    @property
+    def by_country_path(self):
+        options = self.get_list_view_kwargs(
+            columns=(
+                "name",
+                "is_capital",
+                Column(
+                    "population",
+                    priority=1,
+                    formatter=lambda value: formats.number_format(
+                        value, force_grouping=True
+                    ),
+                ),
+            ),
+            title=_("Cities by country"),
+            group_by="country",
+            groups_collapsed=True,
+            group_accordion=True,
+            paginate_by_group=True,
+            paginate_by=15,
+            group_aggregates={"cities": Count("pk"), "population": Sum("population")},
+            ordering=("-population",),
+        )
+        return path(
+            "by-country/", self.list_view_class.as_view(**options), name="by_country"
+        )
 
 
 class CountryListView(AtlasListView):
@@ -439,7 +480,7 @@ class AtlasApp(Application):
     def viewsets(self):
         # Each demo site needs its own nested country and city routes.
         return [
-            CityViewset(),
+            CityDirectory(),
             ContinentViewset(),
             CountryViewset(),
             ocean_viewset(),

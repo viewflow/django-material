@@ -1,5 +1,6 @@
 {% load i18n l10n material %}{% if page_obj or view.showing_all %}
 <footer>
+  {% if view.group_by and view.paginate_by_group %}<span>{% trans "Groups" %}</span>{% endif %}
   {% if view.showing_all %}
     <material-button variant="text" href="{% querystring _all=None %}">{% trans 'Show pages' %}</material-button>
   {% elif paginator.count is None %}

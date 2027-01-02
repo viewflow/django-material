@@ -408,6 +408,12 @@ msgstr "Текущее значение: %(value)s"
 msgid "Could not save these changes. Check the rows and save again."
 msgstr "Не удалось сохранить изменения. Проверьте строки и сохраните ещё раз."
 
+msgid "Groups"
+msgstr "Группы"
+
+msgid "(continued)"
+msgstr "(продолжение)"
+
 msgid "Changes saved."
 msgstr "Изменения сохранены."
 
