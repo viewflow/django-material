@@ -99,6 +99,11 @@ Add a mixin to get more pages: `DetailViewMixin` for a read-only page of the
 object, `DeleteViewMixin` for deleting one object or the selected ones.
 `ReadonlyModelViewset` has only the list and the detail page.
 
+If `django-filter` reports a validation error, the list shows the filter errors
+and no rows. Set `strict_filter = False` on a `ListModelView` to apply the valid
+fields even when another field has an error. Bulk actions and exports always
+reject invalid filters with HTTP 400, including on the confirmation page.
+
 ### Editing rows together
 
 Set `list_editable` on a viewset or use `Column("population", editable=True)`.

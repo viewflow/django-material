@@ -10,7 +10,7 @@ from copy import copy
 from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import BadRequest, PermissionDenied
 from django.db import router, transaction
 from django.http import HttpResponseRedirect
 from django.utils.decorators import method_decorator
@@ -139,6 +139,10 @@ class BaseBulkActionView(
 
     form_class = BulkActionForm
     template_name_suffix = "_action"
+
+    def filterset_invalid(self, filterset):
+        # Reject both preview and confirmation before calling any action.
+        raise BadRequest("Invalid list filters.")
 
     def get_template_names(self):
         opts = self.model._meta

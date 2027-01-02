@@ -54,7 +54,7 @@ class FilterableViewMixin(object):
     filterset_data = None
     filter_fields = None
     filter_counts = ()
-    strict_filter = False
+    strict_filter = True
     period = None
 
     @viewprop
@@ -121,6 +121,12 @@ class FilterableViewMixin(object):
 
     def is_strict_filter(self):
         return self.strict_filter
+
+    def filterset_invalid(self, filterset):
+        """Keep the bound form and its errors without dropping a constraint."""
+        if self.is_strict_filter():
+            return filterset.queryset.none()
+        return filterset.qs
 
     @cached_property
     def has_active_filters(self):
@@ -190,10 +196,10 @@ class FilterableViewMixin(object):
         self.filterset, filterset_class = None, self.get_filterset_class()
         if filterset_class is not None:
             self.filterset = self.get_filterset(filterset_class, queryset=queryset)
-            if self.filterset.is_valid() or not self.is_strict_filter():
-                queryset = self.filterset.qs
+            if self.filterset.is_bound and not self.filterset.is_valid():
+                queryset = self.filterset_invalid(self.filterset)
             else:
-                queryset = self.filterset.queryset.none()
+                queryset = self.filterset.qs
         if self.date_hierarchy:
             data = (
                 self.request.GET if self.filterset_data is None else self.filterset_data

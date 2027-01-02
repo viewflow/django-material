@@ -6,13 +6,77 @@ from django.contrib.admin.models import ADDITION, CHANGE, DELETION, LogEntry
 from django.contrib.auth.models import Group, User
 from django.db.models import Count
 from django.http import QueryDict
-from django.test import RequestFactory, TestCase
+from django.test import RequestFactory, TestCase, override_settings
+from django.urls import path
 from django_filters import ChoiceFilter, FilterSet, ModelChoiceFilter
 from django_filters.filterset import filterset_factory
 from django_filters.widgets import LinkWidget, QueryArrayWidget
 
+from material.contrib.import_export import ExportViewsetMixin
 from material.forms.renderers import FormLayout
+from material.urls import DeleteViewMixin, ModelViewset
 from material.views import ListModelView
+
+
+class FilteredUsers(ExportViewsetMixin, DeleteViewMixin, ModelViewset):
+    model = User
+    list_columns = ("username", "email")
+    list_filter_fields = ("id", "is_staff")
+
+    def get_queryset(self, request):
+        return User.objects.exclude(pk=request.user.pk)
+
+
+urlpatterns = [path("users/", FilteredUsers().urls)]
+
+
+@override_settings(ROOT_URLCONF=__name__)
+class StrictFilterTests(TestCase):
+    def setUp(self):
+        self.client.force_login(User.objects.create_superuser("admin"))
+        self.alice = User.objects.create_user("alice")
+        self.bob = User.objects.create_user("bob", is_staff=True)
+
+    def test_invalid_filter_keeps_the_error_and_returns_no_partial_matches(self):
+        response = self.client.get("/users/?id=bad&is_staff=false")
+        self.assertContains(response, "Enter a number.")
+        self.assertContains(response, 'value="bad"')
+        self.assertEqual(list(response.context["object_list"]), [])
+
+    def test_unbound_empty_and_corrected_filters_preserve_the_scope(self):
+        for query, expected in (
+            ("", [self.alice, self.bob]),
+            ("?id=", [self.alice, self.bob]),
+            (f"?id={self.alice.pk}", [self.alice]),
+        ):
+            with self.subTest(query=query):
+                response = self.client.get("/users/" + query)
+                self.assertCountEqual(response.context["object_list"], expected)
+
+    def test_invalid_filter_stops_preview_delete_and_export(self):
+        for action in ("action/delete", "export"):
+            for selection in ({"select_all": "1"}, {"pk": self.alice.pk}):
+                for confirm in ({}, {"_confirm": "1"}):
+                    with self.subTest(
+                        action=action, selection=selection, confirm=confirm
+                    ):
+                        response = self.client.post(
+                            f"/users/{action}/?id=bad",
+                            {**selection, **confirm, "file_format": "0"},
+                        )
+                        self.assertEqual(response.status_code, 400)
+                        self.assertNotIn("Content-Disposition", response)
+        self.assertEqual(User.objects.count(), 3)
+
+    def test_actions_without_filter_data_preserve_the_scope(self):
+        data = {"select_all": "1", "_confirm": "1"}
+        response = self.client.post("/users/export/", {**data, "file_format": "0"})
+        self.assertContains(response, "alice", status_code=201)
+        self.assertNotContains(response, "admin", status_code=201)
+        self.assertEqual(
+            self.client.post("/users/action/delete/", data).status_code, 302
+        )
+        self.assertEqual(User.objects.get().username, "admin")
 
 
 class FilterWidgetTests(TestCase):
@@ -258,6 +322,13 @@ class FilterCountTests(TestCase):
         view.setup(request)
         view.object_list = view.get_queryset()
         return view
+
+    def test_list_can_explicitly_allow_partial_filters(self):
+        view = self.view(
+            {"author": "private", "action_flag": CHANGE}, strict_filter=False
+        )
+        self.assertIn("author", view.filter_form.errors)
+        self.assertEqual(view.object_list.get().action_flag, CHANGE)
 
     def test_each_choice_matches_the_list_with_only_that_filter_replaced(self):
         params = {"_search": "Order", "author": "alice", "action_flag": str(ADDITION)}
