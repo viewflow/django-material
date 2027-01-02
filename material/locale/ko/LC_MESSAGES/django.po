@@ -395,6 +395,12 @@ msgstr "현재 값: %(value)s"
 msgid "Could not save these changes. Check the rows and save again."
 msgstr "변경 사항을 저장할 수 없습니다. 각 행을 확인하고 다시 저장하세요."
 
+msgid "Groups"
+msgstr "그룹"
+
+msgid "(continued)"
+msgstr "(계속)"
+
 msgid "Changes saved."
 msgstr "변경 사항이 저장되었습니다."
 

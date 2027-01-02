@@ -3502,6 +3502,74 @@ class EmbeddedTableTests(BrowserTestCase):
         expect(page.locator("body")).not_to_contain_text("Private error page")
 
 
+class GroupedCityTests(BrowserTestCase):
+    fixtures = ["atlas.json", "users.json"]
+
+    def setUp(self):
+        self.size = City.objects.filter(country__name="Afghanistan").count()
+        self.total = City.objects.count()
+        super().setUp()
+
+    def test_group_state_survives_sorting_paging_and_reload(self):
+        page = self.page
+        page.goto(self.live_server_url + "/atlas/city/")
+        switch = page.locator(".mf-header > material-button")
+        button = page.locator('[data-toggle="filter"]')
+        expect(switch).to_be_visible()
+        expect(button).to_be_visible()
+        centers = [
+            box["y"] + box["height"] / 2
+            for box in (switch.bounding_box(), button.bounding_box())
+        ]
+        self.assertAlmostEqual(*centers, delta=1)
+        switch.click()
+        expect(page).to_have_url(self.live_server_url + "/atlas/city/by-country/")
+        table = page.locator(".mf-list")
+        groups = table.locator(".group-toggle")
+        visible = table.locator("tr[data-row-link]:visible")
+        expect(groups).to_have_count(15)
+        expect(visible).to_have_count(0)
+        expect(page.locator(".mf-float material-fab")).to_have_count(0)
+        expect(page.locator("#view-actions")).to_contain_text("Add new")
+
+        def edges():
+            return table.locator("thead th").evaluate_all(
+                "headers => headers.map(th => th.getBoundingClientRect().x)"
+            )
+
+        folded = edges()
+        groups.nth(1).click()
+        expect(groups.nth(1)).to_have_attribute("aria-expanded", "true")
+        groups.first.press("Enter")
+        expect(groups.nth(1)).to_have_attribute("aria-expanded", "false")
+        self.assertEqual(folded, edges())
+        expect(groups.first).to_have_attribute("aria-expanded", "true")
+        expect(visible.first).to_contain_text("Kabul")
+        size = self.size
+        expect(visible).to_have_count(size)
+        table.get_by_role("link", name="Population", exact=True).click()
+        expect(table.locator('th[aria-sort="ascending"]')).to_have_text("Population")
+        expect(visible).to_have_count(size)
+        expect(visible.last).to_contain_text("Kabul")
+        table.get_by_role("link", name="Next page").click()
+        expect(table.locator("footer")).to_contain_text("16–30")
+        expect(visible).to_have_count(0)
+        groups.first.click()
+        table.get_by_role("link", name="Previous page").click()
+        expect(table.locator("footer")).to_contain_text("1–15")
+        expect(visible).to_have_count(size)
+        page.reload()
+        expect(visible).to_have_count(size)
+        visible.first.locator("material-checkbox").click()
+        expect(page.locator(".mf-bulk [data-count]")).to_have_text(f"1 / {self.total}")
+        page.set_viewport_size({"width": 390, "height": 844})
+        visible.first.locator(".row-more").click()
+        expect(table.locator(".detail-row")).to_be_visible()
+        groups.first.click()
+        expect(visible).to_have_count(0)
+        expect(table.locator(".detail-row")).not_to_be_visible()
+
+
 class ListSelectionTests(BrowserTestCase):
     fixtures = ["atlas.json", "users.json"]
 

@@ -92,7 +92,10 @@ permission to open the list and `change_city` to edit a row. Icons are names fro
 | `list_filter_fields`, `list_filterset_class` | The filter panel, by [django-filter](https://django-filter.readthedocs.io/) |
 | `list_search_fields` | The search box in the top bar |
 | `list_ordering_fields` | The order of the rows |
+| `list_group_by`, `list_group_aggregates` | A model field and named aggregates for each group |
+| `list_groups_collapsed`, `list_group_accordion` | Start folded or allow only one group open at a time |
 | `list_paginate_by` | Rows on a page, 25 by default |
+| `list_paginate_by_group` | Count whole groups instead of rows when paginating |
 | `list_page_actions`, `list_bulk_actions` | Your own actions for the page and for the selected rows |
 
 Add a mixin to get more pages: `DetailViewMixin` for a read-only page of the
@@ -103,6 +106,39 @@ If `django-filter` reports a validation error, the list shows the filter errors
 and no rows. Set `strict_filter = False` on a `ListModelView` to apply the valid
 fields even when another field has an error. Bulk actions and exports always
 reject invalid filters with HTTP 400, including on the confirmation page.
+
+### Grouping rows
+
+Group by one field, including a foreign key. Sorting a column orders the rows
+within each group. The group header shows totals for every matching object the
+user can see, including rows on other pages.
+
+```python
+from django.db.models import Count, Sum
+from material.urls import ModelViewset
+
+
+class Orders(ModelViewset):
+    model = Order
+    list_columns = ("number", "amount")
+    list_group_by = "supplier"
+    list_group_aggregates = {"orders": Count("pk"), "total": Sum("amount")}
+```
+
+Use model fields in aggregate expressions. The totals query uses the filtered
+object IDs so that several matches in a related filter count each order once.
+Override `get_group_totals(keys)` on the list view for custom calculations.
+
+By default groups start open and can continue on the next page. Set
+`list_groups_collapsed = True` to start folded and `list_group_accordion = True`
+to keep at most one group open. Sorting and paging preserve the choices in the
+current browser tab.
+
+For small groups, set `list_paginate_by_group = True` and `list_paginate_by = 15`
+to show up to 15 complete groups per page. This loads all their rows, even
+when folded. Selection and export still operate on individual objects.
+For a `ListModelView`, use the same settings without the `list_` prefix.
+Try **CRUD sample → Cities → Group by country** in the Atlas demo.
 
 ### Editing rows together
 

@@ -64,6 +64,11 @@ class ViewsetChecksTests(SimpleTestCase):
         errors = self.errors(ModelViewset(model=Ocean, list_columns=["missing"]))
         self.assertIn("material.E001", errors)
 
+    def test_group_key_must_be_single_valued(self):
+        errors = self.errors(ModelViewset(model=Country, list_group_by="cities"))
+        self.assertIn("material.E003", errors)
+        self.assertIn("list_group_by", errors)
+
     def test_nested_list_names_the_setting_and_value_once(self):
         class Cities(ModelViewset):
             model = City

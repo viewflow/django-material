@@ -1,0 +1,14 @@
+{% extends "material/views/list.html" %}
+{% load i18n material %}
+
+{% block list-header-menu %}
+  {% reverse viewset 'by_country' as grouped %}
+  {% if grouped %}
+    {% if view.group_by %}
+      <material-button variant="text" icon="list" href="{% reverse viewset 'index' %}{% querystring page=None _orderby=None %}">{% trans "All cities" %}</material-button>
+    {% else %}
+      <material-button variant="text" icon="view_agenda" href="{{ grouped }}{% querystring page=None _orderby=None %}">{% trans "Group by country" %}</material-button>
+    {% endif %}
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

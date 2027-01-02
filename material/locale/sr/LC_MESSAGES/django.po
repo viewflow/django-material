@@ -408,6 +408,12 @@ msgstr "Тренутна вредност: %(value)s"
 msgid "Could not save these changes. Check the rows and save again."
 msgstr "Није могуће сачувати измене. Проверите редове и поново сачувајте."
 
+msgid "Groups"
+msgstr "Групе"
+
+msgid "(continued)"
+msgstr "(наставак)"
+
 msgid "Changes saved."
 msgstr "Измене су сачуване."
 

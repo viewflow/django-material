@@ -4,7 +4,7 @@ The files are in `material/static/material/`.
 
 | What | Where | License |
 | --- | --- | --- |
-| [Material web components](https://github.com/viewflow/material) by the same author | `js/material.min.js`, `css/material.css`, `css/theme.css` | AGPL-3.0-or-later with the same additional permission |
+| [Material web components](https://github.com/viewflow/material/tree/bd5cbeac58f1fbc36fdb8577796b4d73fcc41669) 27.1.0 with group accordion support | `js/material.min.js`, `css/material.css`, `css/theme.css` | AGPL-3.0-or-later with the same additional permission |
 | The runtime of [Stencil](https://stenciljs.com) | in `js/material.min.js` | MIT, see below |
 | Parts of [material-web](https://github.com/material-components/material-web), Copyright Google LLC | in `js/material.min.js` | Apache-2.0 |
 | [htmx](https://four.htmx.org) 4.0.2 | `js/htmx.min.js` | 0BSD |

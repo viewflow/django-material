@@ -140,6 +140,11 @@ class BaseModelViewset(Viewset):
     # fields outside list_object_link_columns, e.g. ("quantity", "available").
     list_editable = DEFAULT
     list_optimistic_locking = DEFAULT
+    list_group_by = DEFAULT
+    list_group_aggregates = DEFAULT
+    list_paginate_by_group = DEFAULT
+    list_groups_collapsed = DEFAULT
+    list_group_accordion = DEFAULT
     list_paginate_by = DEFAULT
     list_object_link_columns = DEFAULT
     list_page_actions = DEFAULT
@@ -179,6 +184,11 @@ class BaseModelViewset(Viewset):
             "columns": self.list_columns,
             "editable": self.list_editable,
             "optimistic_locking": self.list_optimistic_locking,
+            "group_by": self.list_group_by,
+            "group_aggregates": self.list_group_aggregates,
+            "paginate_by_group": self.list_paginate_by_group,
+            "groups_collapsed": self.list_groups_collapsed,
+            "group_accordion": self.list_group_accordion,
             "paginate_by": self.list_paginate_by,
             "object_link_columns": self.list_object_link_columns,
             "filterset_class": self.list_filterset_class,

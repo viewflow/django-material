@@ -395,6 +395,12 @@ msgstr "当前值：%(value)s"
 msgid "Could not save these changes. Check the rows and save again."
 msgstr "无法保存更改。请检查各行并重新保存。"
 
+msgid "Groups"
+msgstr "分组"
+
+msgid "(continued)"
+msgstr "（续）"
+
 msgid "Changes saved."
 msgstr "更改已保存。"
 

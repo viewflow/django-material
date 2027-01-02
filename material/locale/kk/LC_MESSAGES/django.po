@@ -403,6 +403,12 @@ msgstr "Ағымдағы мән: %(value)s"
 msgid "Could not save these changes. Check the rows and save again."
 msgstr "Өзгерістерді сақтау мүмкін болмады. Жолдарды тексеріп, қайта сақтаңыз."
 
+msgid "Groups"
+msgstr "Топтар"
+
+msgid "(continued)"
+msgstr "(жалғасы)"
+
 msgid "Changes saved."
 msgstr "Өзгерістер сақталды."
 

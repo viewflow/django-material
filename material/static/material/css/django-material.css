@@ -384,9 +384,20 @@ a.mf-skip:focus {
 
 .mf-header > div:has(.mf-dates) h1 { flex-basis: 100%; }
 
-.mf-header:has([data-toggle="filter"], .mf-dates) > :is([data-toggle], .mf-menu) {
+.mf-header:has([data-toggle="filter"], .mf-dates) > :is([data-toggle], .mf-menu, material-button) {
   align-self: flex-start;
   margin-block-start: 0.25rem;
+}
+
+/* Centre the text action in the same touch target as the filter icon. */
+.mf-header > material-button {
+  min-block-size: 3rem;
+  align-items: center;
+}
+
+@media (width < 600px) {
+  .mf-header:has(> material-button) { flex-wrap: wrap; }
+  .mf-header:has(> material-button) > div { flex-basis: 100%; }
 }
 
 .mf-dates {
@@ -450,6 +461,46 @@ a.mf-skip:focus {
 }
 
 .mf-list > footer { flex-wrap: wrap; }
+
+/* Keep column edges in place when all the data rows are folded. */
+.mf-list[data-group-by] > table { table-layout: fixed; }
+.mf-list[data-group-by] :is(th, td) { overflow-wrap: anywhere; }
+.mf-list[data-group-by] .row-group td {
+  position: relative;
+  height: 3rem;
+}
+.mf-list .row-group .group-toggle {
+  position: absolute;
+  inset-inline-start: 0.75rem;
+  inset-block-start: calc(50% - 0.75rem);
+}
+.mf-list .mf-group-summary {
+  display: flex;
+  padding-inline-start: 2.75rem;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  font-weight: 400;
+}
+.mf-group-summary strong {
+  margin-inline-end: auto;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+}
+.mf-group-summary bdi {
+  display: inline-block;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  min-inline-size: 4ch;
+  font-weight: 500;
+}
+.mf-group-summary span:last-child bdi { min-inline-size: 10ch; }
+@container mf-list (width < 36rem) {
+  .mf-group-summary strong { flex-basis: 100%; }
+  .mf-list .mf-group-summary { gap: 0 1rem; }
+  .mf-list:has(th.cell-select) .mf-group-summary { padding-inline-start: 2.25rem; }
+  .mf-list .mf-group-summary span bdi { min-inline-size: auto; }
+}
 
 /* Reserve the selection and disclosure cells before sizing the data columns. */
 .mf-list thead:has(.cell-select) { --mf-select-width: 2.75rem; }

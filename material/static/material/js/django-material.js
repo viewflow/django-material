@@ -813,6 +813,7 @@
     prepareListEdits(body);
     if (!list || session.get('selection')?.key !== listKey(list, url)) session.set('selection', null);
     if (list) restoreSelection(list, body);
+    if (list?.dataset.groupBy && !body.querySelector('#list-edit [role=alert]')) restoreGroups(list, url);
   };
 
   const start = () => {
@@ -1170,6 +1171,28 @@
     url.searchParams.delete('_all');
     return url.pathname + url.search;
   };
+
+  // Group identity survives ordering and paging. Keep choices local to this tab.
+  const groupKey = (list, url) => JSON.stringify([listKey(list, url), list.dataset.groupBy]);
+
+  const restoreGroups = (list, url) => {
+    const saved = session.get('groups');
+    if (saved?.key !== groupKey(list, url)) return;
+    const states = new Map(saved.states);
+    for (const row of list.querySelectorAll('tr.row-group[data-group]')) {
+      const key = row.dataset.group;
+      if (states.has(key)) row.classList.toggle('collapsed', states.get(key));
+    }
+  };
+
+  addEventListener('materialGroupToggle', ({target, detail}) => {
+    if (target !== pageList() || !target.dataset.groupBy) return;
+    const key = groupKey(target, location);
+    const saved = session.get('groups');
+    const states = new Map(saved?.key === key ? saved.states : []);
+    states.set(detail.group, detail.collapsed);
+    session.set('groups', {key, states: [...states]});
+  });
 
   const rowBoxes = (list) => [...list.querySelectorAll('tbody .cell-select material-checkbox')];
 
